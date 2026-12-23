@@ -1,0 +1,92 @@
+:root {
+  --grund: #0b0f0d;
+  --text: #f3efe6;
+  --akzent: #e4572e;
+  --gold: #d9b45a;
+  --leise: color-mix(in srgb, var(--text) 60%, transparent);
+  --sans: 'Bricolage Grotesque Variable', 'Helvetica Neue', Arial, sans-serif;
+  --serif: 'Instrument Serif', Georgia, serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--grund); color: var(--text); font-family: var(--sans); -webkit-text-size-adjust: 100%; }
+button, input, select, textarea { font: inherit; color: inherit; }
+
+.nur-vorleser { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---------- Karte ---------- */
+.karte { position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
+.karte-leinwand { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.karte-unten {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 3rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
+  display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center;
+  background: linear-gradient(to top, var(--grund) 55%, transparent);
+  animation: herein 0.6s ease both;
+}
+@keyframes herein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .karte-unten { animation: none; } }
+
+.spruch { margin: 0; max-width: 22ch; font-family: var(--serif); font-size: clamp(1.75rem, 7vw, 2.75rem); line-height: 1.08; text-wrap: balance; }
+.karte-schluss .spruch { max-width: 26ch; font-size: clamp(1.5rem, 6vw, 2.25rem); }
+.hinweis { margin: 0; font-size: 0.875rem; color: color-mix(in srgb, var(--text) 60%, transparent); }
+.absender { margin: 0; max-width: 24ch; font-family: var(--serif); font-style: italic; font-size: clamp(1.15rem, 4.6vw, 1.5rem); line-height: 1.15; color: var(--gold); text-wrap: balance; }
+.leiste { width: 100%; max-width: 26rem; margin-top: 0.75rem; display: flex; align-items: center; justify-content: space-between; }
+.punkte { display: flex; gap: 0.4rem; }
+.punkte i { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: color-mix(in srgb, var(--text) 25%, transparent); }
+.punkte i.an { background: var(--gold); }
+
+.knopf {
+  min-height: 2.75rem; padding: 0 1.4rem; border-radius: 999px; border: 1.5px solid var(--text);
+  background: var(--text); color: var(--grund); font-weight: 700; font-size: 1rem; cursor: pointer;
+}
+.knopf:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.knopf-gross { min-height: 3.5rem; padding: 0 2.6rem; font-size: 1.15rem; margin-bottom: 8vh; }
+.knopf-leise { background: transparent; color: var(--text); }
+
+/* ---------- Versandseite ---------- */
+.versand { max-width: 60rem; margin: 0 auto; padding: 2rem 1rem 5rem; }
+.versand h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
+.versand h2 { margin: 2.5rem 0 0.75rem; font-size: 1.1rem; }
+.versand p { color: var(--leise); margin: 0.25rem 0 1rem; line-height: 1.45; }
+.versand a { color: var(--gold); }
+.zahlen { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: 1rem 0; }
+.filter { border: 1px solid rgba(243, 239, 230, 0.25); background: transparent; border-radius: 999px; padding: 0.4rem 0.9rem; cursor: pointer; }
+.filter[aria-pressed='true'] { background: var(--text); color: var(--grund); border-color: var(--text); font-weight: 700; }
+.zeile { border-top: 1px solid rgba(243, 239, 230, 0.14); padding: 1rem 0; display: grid; gap: 0.6rem; }
+.zeile-kopf { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.6rem; }
+.zeile-kopf strong { font-size: 1.1rem; }
+.zeile small { color: var(--leise); }
+.marke { font-size: 0.75rem; padding: 0.15rem 0.6rem; border-radius: 999px; border: 1px solid rgba(243, 239, 230, 0.3); }
+.marke.angeschrieben { border-color: var(--gold); color: var(--gold); }
+.marke.geoeffnet { background: var(--gold); border-color: var(--gold); color: var(--grund); font-weight: 700; }
+.link { font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; color: var(--leise); word-break: break-all; }
+.tasten { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.taste {
+  display: inline-flex; align-items: center; min-height: 2.5rem; padding: 0 1rem; border-radius: 0.6rem;
+  border: 1px solid rgba(243, 239, 230, 0.3); background: transparent; color: var(--text); text-decoration: none; cursor: pointer; font-size: 0.9rem;
+}
+.taste.haupt { background: var(--text); color: var(--grund) !important; border-color: var(--text); font-weight: 700; }
+.taste:disabled { opacity: 0.4; cursor: default; }
+.taste:focus-visible, .filter:focus-visible, .feld:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.formular { display: grid; gap: 0.75rem; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); align-items: end; }
+.formular label { display: grid; gap: 0.3rem; font-size: 0.85rem; color: var(--leise); }
+.formular .breit { grid-column: 1 / -1; }
+.feld { min-height: 2.75rem; padding: 0.5rem 0.75rem; border-radius: 0.6rem; border: 1px solid rgba(243, 239, 230, 0.3); background: rgba(243, 239, 230, 0.06); color: var(--text); width: 100%; }
+textarea.feld { min-height: 4.5rem; resize: vertical; }
+.meldung { padding: 0.75rem 1rem; border-radius: 0.6rem; border: 1px solid var(--akzent); color: var(--text); margin: 1rem 0; }
+
+/* ---------- Karte anpassen ---------- */
+.anpassen { display: grid; gap: 1.25rem; grid-template-columns: minmax(0, 1fr) 17rem; padding: 1rem; border-radius: 0.8rem; background: rgba(243, 239, 230, 0.05); }
+@media (max-width: 46rem) { .anpassen { grid-template-columns: 1fr; } }
+.anpassen fieldset { border: 0; padding: 0; margin: 0 0 1rem; min-width: 0; }
+.anpassen legend, .anpassen .titel { padding: 0; margin-bottom: 0.4rem; font-size: 0.85rem; color: var(--leise); display: block; }
+.chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.chip { border: 1px solid rgba(243, 239, 230, 0.3); background: transparent; border-radius: 999px; padding: 0.35rem 0.8rem; cursor: pointer; font-size: 0.9rem; }
+.chip[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--grund); font-weight: 700; }
+.chip:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.bausteine { display: grid; gap: 0.35rem; }
+.baustein { display: flex; align-items: center; gap: 0.5rem; font-size: 0.9rem; }
+.baustein label { flex: 1; display: flex; gap: 0.5rem; align-items: center; cursor: pointer; }
+.baustein small { color: var(--leise); }
+.baustein .taste { min-height: 2rem; padding: 0 0.6rem; }
+.vorschau { width: 17rem; height: 34rem; border: 1px solid rgba(243, 239, 230, 0.25); border-radius: 1.2rem; background: #000; display: block; }
