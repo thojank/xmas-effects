@@ -18,6 +18,13 @@ if (!felder.ok) {
 }
 const liste = await felder.json();
 const vorhanden = new Map(liste.map((f) => [f.name, f.type]));
+
+// Vollständige Feldliste der echten Tabelle, zum Abgleich mit Code und Doku.
+console.log(`Tabelle ${tabelle} hat ${liste.length} Felder:`);
+for (const f of liste) console.log(`  ${f.primary ? '*' : ' '} ${f.name}  (${f.type})`);
+const fremd = liste.filter((f) => !soll.includes(f.name)).map((f) => f.name);
+console.log(fremd.length ? `Nicht vom Code genutzt: ${fremd.join(', ')}` : 'Keine Felder außerhalb des Codes.');
+console.log('\nAbgleich mit dem Code:');
 let ok = true;
 for (const name of soll) {
   const typ = vorhanden.get(name);
