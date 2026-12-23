@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "baserow:check": "node --env-file=.env.local scripts/baserow-check.mjs"
+    "baserow:check": "node --env-file=.env.local scripts/baserow-check.mjs",
+    "ki:check": "node --env-file=.env.local scripts/ki-check.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^5.3.2",

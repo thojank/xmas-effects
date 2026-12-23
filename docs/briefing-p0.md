@@ -3,6 +3,8 @@
 Konsolidierte Fassung vom 23.12.2026 mit Thorstens Entscheidungen von 22:40 Uhr, ersetzt alle früheren Stände · Auftraggeber: Thorsten Jankowski · Repo: `thojank/xmas-effects` (Branch `main`)
 Live: https://jankowskis-weihnachtsgruss.vercel.app · Ablaufskizze: https://claude.ai/artifact/EAw5gjogbjuEGymMCCvkJA
 
+**Runde 1 (Ablauf und Daten) ist umgesetzt. Für Gestaltung, Schrift, Farbe und Effekte gilt `docs/briefing-p0-runde-2.md`. Bei Widerspruch geht Runde 2 vor.**
+
 ## 1. Auftrag in einem Satz
 
 Baue die bestehende App so um, dass Thorsten in vier Schritten für jede Person eine eigene Karte gestaltet und einen Kurzlink kopiert, und dass die Karte per Wischen bedienbar ist und einen deutlich größeren Katalog an Schrift-Effekten hat.
