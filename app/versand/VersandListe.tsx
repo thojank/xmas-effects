@@ -1,83 +1,51 @@
 'use client';
 
-import { useActionState, useEffect, useMemo, useState, useTransition } from 'react';
-import { useRouter } from 'next/navigation';
-import type { Empfaenger } from '@/lib/typen';
-import { VORLAGE, telefonFuerWhatsApp } from '@/lib/text';
-import { alsAngeschrieben, neuerEmpfaenger, zuruecksetzen } from './aktionen';
-import Anpassen from './Anpassen';
+import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from 'react';
+import type { FormEvent } from 'react';
+import Link from 'next/link';
+import { LAENGEN } from '@/lib/karte';
+import { ZUSTAENDE, istVerschickt, zustand, type Empfaenger, type Typ, type Zustand } from '@/lib/typen';
+import { neuerEmpfaenger, type AnlegeStand } from './aktionen';
+import KurzLink from './KurzLink';
 
-type Filter = 'alle' | 'offen' | 'angeschrieben' | 'geoeffnet';
+type Filter = 'alle' | Zustand;
 
-const zustand = (e: Empfaenger): Exclude<Filter, 'alle'> =>
-  e.aufrufe > 0 || e.geoeffnet ? 'geoeffnet' : e.angeschrieben || e.status === 'angeschrieben' ? 'angeschrieben' : 'offen';
+const FILTER: Record<Filter, string> = { alle: 'Alle', ...ZUSTAENDE };
+const TYPEN: Record<Typ, string> = { person: 'Person', familie: 'Familie', '': 'Person oder Familie: noch nicht gewählt' };
+const LEER: AnlegeStand = { fehler: '', angelegt: '' };
 
-const NAMEN: Record<Filter, string> = { alle: 'Alle', offen: 'Offen', angeschrieben: 'Angeschrieben', geoeffnet: 'Geöffnet' };
-
-export default function VersandListe({ empfaenger, basis, kiAktiv }: { empfaenger: Empfaenger[]; basis: string; kiAktiv: boolean }) {
-  const [offen, setOffen] = useState<number | null>(null);
-  const router = useRouter();
+export default function VersandListe({ empfaenger, basis }: { empfaenger: Empfaenger[]; basis: string }) {
   const [filter, setFilter] = useState<Filter>('alle');
-  const [vorlage, setVorlage] = useState(VORLAGE);
-  const [kopiert, setKopiert] = useState<number | null>(null);
-  const [, starte] = useTransition();
-  const [fehler, aktion, speichert] = useActionState(neuerEmpfaenger, '');
-
-  useEffect(() => {
-    try {
-      const gemerkt = localStorage.getItem('xmas-vorlage');
-      if (gemerkt) setVorlage({ ...VORLAGE, ...JSON.parse(gemerkt) });
-    } catch {
-      /* ohne Speicher gelten die Standardtexte */
-    }
-  }, []);
-
-  const aendereVorlage = (anrede: 'du' | 'sie', text: string) => {
-    const neu = { ...vorlage, [anrede]: text };
-    setVorlage(neu);
-    try {
-      localStorage.setItem('xmas-vorlage', JSON.stringify(neu));
-    } catch {
-      /* nicht schlimm */
-    }
-  };
+  const [gehalten, setGehalten] = useState<ReadonlySet<number>>(new Set());
+  const [offen, setOffen] = useState(false);
 
   const zahlen = useMemo(() => {
-    const z = { alle: empfaenger.length, offen: 0, angeschrieben: 0, geoeffnet: 0 };
+    const z: Record<Filter, number> = { alle: empfaenger.length, neu: 0, kopiert: 0, verschickt: 0, geoeffnet: 0 };
     for (const e of empfaenger) z[zustand(e)] += 1;
     return z;
   }, [empfaenger]);
 
-  const sichtbar = empfaenger.filter((e) => filter === 'alle' || zustand(e) === filter);
+  const passt = (e: Empfaenger, f: Filter) => f === 'alle' || zustand(e) === f;
 
-  const nachricht = (e: Empfaenger) => {
-    const link = `${basis}/fuer/${e.kuerzel}`;
-    const vorname = e.anrede === 'du' ? e.name.split(/\s+/)[0] : e.name;
-    return vorlage[e.anrede].replaceAll('{name}', vorname).replaceAll('{link}', link);
+  // Beim Kopieren unter „neu“ wechselt der Status. Die Zeile bleibt trotzdem stehen, bis wieder gefiltert
+  // wird, sonst verschwänden Rückmeldung und Tastaturfokus mitten im Klick.
+  const filtere = (f: Filter) => {
+    setFilter(f);
+    setGehalten(new Set(empfaenger.filter((e) => passt(e, f)).map((e) => e.id)));
   };
-
-  const markiere = (id: number) =>
-    starte(async () => {
-      await alsAngeschrieben(id);
-      router.refresh();
-    });
-
-  const kopiere = async (e: Empfaenger) => {
-    try {
-      await navigator.clipboard.writeText(nachricht(e));
-      setKopiert(e.id);
-      setTimeout(() => setKopiert(null), 1800);
-    } catch {
-      window.prompt('Text zum Kopieren', nachricht(e));
-    }
-  };
+  const sichtbar = empfaenger.filter((e) => passt(e, filter) || gehalten.has(e.id));
 
   return (
     <>
-      <div className="zahlen" role="group" aria-label="Filter">
-        {(Object.keys(NAMEN) as Filter[]).map((f) => (
-          <button key={f} className="filter" aria-pressed={filter === f} onClick={() => setFilter(f)}>
-            {NAMEN[f]} {zahlen[f]}
+      <button type="button" className="taste haupt" aria-expanded={offen} aria-controls="anlegen" onClick={() => setOffen(!offen)}>
+        + Neue Person/Familie
+      </button>
+      <div id="anlegen" hidden={!offen}>{offen && <Anlegen />}</div>
+
+      <div className="zahlen" role="group" aria-label="Nach Status filtern">
+        {(Object.keys(FILTER) as Filter[]).map((f) => (
+          <button type="button" key={f} className="filter" aria-pressed={filter === f} onClick={() => filtere(f)}>
+            {FILTER[f]} {zahlen[f]}
           </button>
         ))}
       </div>
@@ -86,76 +54,62 @@ export default function VersandListe({ empfaenger, basis, kiAktiv }: { empfaenge
 
       {sichtbar.map((e) => {
         const z = zustand(e);
-        const nummer = telefonFuerWhatsApp(e.telefon);
-        const link = `${basis}/fuer/${e.kuerzel}`;
+        const zeiten = [
+          e.angeschrieben && `verschickt ${e.angeschrieben}`,
+          z === 'geoeffnet' && `geöffnet ${e.geoeffnet} (${e.aufrufe === 1 ? '1 Aufruf' : `${e.aufrufe} Aufrufe`})`,
+          e.danke && `Danke ${e.danke}`,
+        ].filter(Boolean);
         return (
-          <div className="zeile" key={e.id}>
+          <article className="zeile" key={e.id} aria-labelledby={`person-${e.id}`}>
             <div className="zeile-kopf">
-              <strong>{e.name}</strong>
-              <span className={`marke ${z}`}>{NAMEN[z]}</span>
-              <small>{e.anrede === 'sie' ? 'Sie' : 'Du'}{e.telefon ? ` · ${e.telefon}` : ' · keine Nummer'}</small>
+              {/* Ohne Vorabladen, sonst fragt jede sichtbare Zeile den Server nach ihrer Gestaltungsseite. */}
+              <h2 id={`person-${e.id}`}><Link href={`/versand/${e.id}`} prefetch={false}>{e.name}</Link></h2>
+              <span className={`marke ${z}`}>{ZUSTAENDE[z]}</span>
+              <small>{TYPEN[e.typ]}</small>
             </div>
-            <small>
-              {e.angeschrieben ? `Angeschrieben ${e.angeschrieben}` : 'Noch nicht angeschrieben'}
-              {e.geoeffnet ? ` · zuerst geöffnet ${e.geoeffnet} · ${e.aufrufe} Aufrufe` : ''}
-              {e.gruss ? ` · eigener Satz: „${e.gruss}“` : ''}
-            </small>
-            <span className="link">{link}</span>
-            <div className="tasten">
-              {nummer ? (
-                <a
-                  className="taste haupt"
-                  href={`https://wa.me/${nummer}?text=${encodeURIComponent(nachricht(e))}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  onClick={() => markiere(e.id)}
-                >
-                  WhatsApp öffnen
-                </a>
-              ) : null}
-              <button className="taste" onClick={() => kopiere(e)}>{kopiert === e.id ? 'Kopiert' : 'Text mit Link kopieren'}</button>
-              <button className="taste" aria-expanded={offen === e.id} onClick={() => setOffen(offen === e.id ? null : e.id)}>
-                {offen === e.id ? 'Anpassen schließen' : 'Karte anpassen'}
-              </button>
-              <a className="taste" href={`/fuer/${e.kuerzel}?vorschau=1`} target="_blank" rel="noreferrer">Vorschau</a>
-              {z === 'offen' ? (
-                <button className="taste" onClick={() => markiere(e.id)}>Als angeschrieben merken</button>
-              ) : (
-                <button
-                  className="taste"
-                  onClick={() => starte(async () => { await zuruecksetzen(e.id); router.refresh(); })}
-                >
-                  Zurücksetzen
-                </button>
-              )}
-            </div>
-            {offen === e.id && <Anpassen e={e} kiAktiv={kiAktiv} />}
-          </div>
+            {zeiten.length > 0 && <small>{zeiten.join(' · ')}</small>}
+            {/* Ohne Kürzel zeigte der Link auf die allgemeine Karte. */}
+            {e.kuerzel ? (
+              <KurzLink id={e.id} link={`${basis}/${e.kuerzel}`} verschickt={istVerschickt(e)} />
+            ) : (
+              <small>Noch kein Kurzlink. Er entsteht beim nächsten Laden dieser Seite.</small>
+            )}
+          </article>
         );
       })}
-
-      <h2>Neuer Empfänger</h2>
-      <form action={aktion} className="formular">
-        <label>Name auf der Karte<input className="feld" name="name" required autoComplete="off" /></label>
-        <label>Telefon<input className="feld" name="telefon" type="tel" autoComplete="off" placeholder="0171 1234567" /></label>
-        <label>
-          Anrede
-          <select className="feld" name="anrede" defaultValue="du">
-            <option value="du">Du</option>
-            <option value="sie">Sie</option>
-          </select>
-        </label>
-        <label className="breit">Eigener Satz am Ende (leer lassen für den Standardgruß)<textarea className="feld" name="gruss" /></label>
-        <button className="taste haupt" disabled={speichert}>Anlegen</button>
-        {fehler && <p className="meldung breit" role="alert">{fehler}</p>}
-      </form>
-
-      <h2>Nachrichtentext</h2>
-      <p>Platzhalter: {'{name}'} und {'{link}'}. Die Texte bleiben in diesem Browser gespeichert.</p>
-      <div className="formular">
-        <label className="breit">Du<textarea className="feld" value={vorlage.du} onChange={(ev) => aendereVorlage('du', ev.target.value)} /></label>
-        <label className="breit">Sie<textarea className="feld" value={vorlage.sie} onChange={(ev) => aendereVorlage('sie', ev.target.value)} /></label>
-      </div>
     </>
+  );
+}
+
+function Anlegen() {
+  const [stand, aktion, speichert] = useActionState(neuerEmpfaenger, LEER);
+  const formular = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    if (stand.angelegt) formular.current?.reset();
+  }, [stand]);
+
+  // Nicht über `action`: React leert das Formular danach immer, auch nach einem Fehler.
+  const sende = (ev: FormEvent<HTMLFormElement>) => {
+    ev.preventDefault();
+    if (speichert) return;
+    const daten = new FormData(ev.currentTarget);
+    startTransition(() => aktion(daten));
+  };
+
+  return (
+    <form ref={formular} onSubmit={sende} className="formular">
+      <label className="breit">Name auf der Karte<input className="feld" name="name" required maxLength={LAENGEN.name} autoComplete="off" autoFocus /></label>
+      <fieldset className="breit">
+        <legend>Ansprache auf der Karte (ohne Auswahl gilt „euch“)</legend>
+        <label><input type="radio" name="typ" value="person" />Person, „dir“</label>
+        <label><input type="radio" name="typ" value="familie" />Familie, „euch“</label>
+      </fieldset>
+      <label>Link zur Person (freiwillig)<input className="feld" name="link" maxLength={LAENGEN.link} autoComplete="off" placeholder="https://www.instagram.com/…" /></label>
+      <label>Telefon (freiwillig)<input className="feld" name="telefon" type="tel" maxLength={LAENGEN.telefon} autoComplete="off" /></label>
+      <button className="taste haupt" aria-disabled={speichert}>Anlegen</button>
+      <span className="rueckmeldung breit" role="status">{speichert ? 'Wird angelegt …' : stand.angelegt && `Angelegt: ${stand.angelegt}`}</span>
+      {stand.fehler && <p className="meldung breit" role="alert">{stand.fehler}</p>}
+    </form>
   );
 }

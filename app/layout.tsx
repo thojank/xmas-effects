@@ -5,7 +5,7 @@ import '@fontsource/instrument-serif/400-italic.css';
 import './globals.css';
 
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXT_PUBLIC_BASIS_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(process.env.NEXT_PUBLIC_BASIS_URL || 'http://localhost:3000'),
   title: 'Frohe Weihnachten',
   description: 'Ein kleiner Weihnachtsgruß zum Antippen.',
   robots: { index: false, follow: false },

@@ -2,7 +2,11 @@
 const basis = (process.env.BASEROW_API_URL ?? 'https://api.baserow.io').replace(/\/$/, '');
 const token = process.env.BASEROW_TOKEN;
 const tabelle = process.env.BASEROW_TABLE_GRUESSE;
-const soll = ['Name', 'Anrede', 'Telefon', 'Kuerzel', 'Gruss', 'Status', 'Angeschrieben', 'Geoeffnet', 'Aufrufe', 'Notiz', 'Karte'];
+const soll = [
+  'Name', 'Typ', 'Telefon', 'Link', 'Kuerzel', 'KuerzelAlt', 'Anschreiben', 'Gruss',
+  'Status', 'Angeschrieben', 'Geoeffnet', 'Aufrufe', 'Danke', 'Notiz', 'Karte',
+];
+const lang = ['Anschreiben', 'Gruss', 'Notiz', 'Karte'];
 
 if (!token || !tabelle) {
   console.error('BASEROW_TOKEN oder BASEROW_TABLE_GRUESSE fehlt in .env.local');
@@ -30,7 +34,7 @@ for (const name of soll) {
   const typ = vorhanden.get(name);
   if (!typ) {
     ok = false;
-    console.log(`fehlt      ${name}`);
+    console.log(`fehlt      ${name}, anlegen als „${lang.includes(name) ? 'Langer Text' : 'Einzeiliger Text'}“`);
   } else if (!['text', 'long_text'].includes(typ)) {
     console.log(`Hinweis    ${name} hat den Typ ${typ}. Sicher funktioniert Text.`);
   } else {
@@ -38,7 +42,7 @@ for (const name of soll) {
   }
 }
 if (!ok) {
-  console.log('\nFehlende Felder in Baserow als „Einzeiliger Text“ anlegen und erneut prüfen.');
+  console.log('\nFehlende Felder in Baserow mit dem genannten Typ anlegen, Schreibweise genau so, und erneut prüfen.');
   process.exit(1);
 }
 

@@ -1,34 +1,81 @@
 // Einstellungen einer Karte: was pro Empfänger wählbar ist und was daraus für die Darstellung folgt.
-// Läuft im Browser und auf dem Server, deshalb ohne Abhängigkeiten.
+// Läuft im Browser und auf dem Server, deshalb ohne Pakete und ohne Serverzugriff.
+
+import { SPRUECHE } from './sprueche';
+import { ABSENDER, standardAnschreiben } from './text';
+import type { Empfaenger, Typ } from './typen';
+
+/** Höchstlängen der freien Texte. Formulare und Prüfung nutzen dieselben Werte. */
+export const LAENGEN = { name: 80, anschreiben: 400, gruss: 400, notiz: 800, link: 300, telefon: 40 } as const;
 
 export type Einstellung = {
   eigenschaften: string[];
+  /** Immer eine ID aus PALETTEN. */
   palette: string;
   szenen: string[];
+  /** IDs aus SPRUECHE in der Reihenfolge des Anhakens. Ist etwas gewählt, gelten eigene Sprüche nicht mehr. */
+  spruchwahl: string[];
   worte: string[];
+  /** Instagram-Name alter Karten, dient nur noch als Vorgabe für den Link. */
   insta: string;
   saat: number;
-  /** Eigene Sprüche je Baustein; leer bedeutet Standardspruch. */
+  /** Eigene Sprüche alter Karten je Baustein. */
   sprueche: Record<string, string>;
   /** Notizen zur Person, als Futter für den KI-Vorschlag. Erscheint nicht auf der Karte. */
   notiz: string;
 };
 
+/** Der ganze Stand einer Karte, wie ihn die Versandseite bearbeitet. Enthält Privates. */
+export type Kartenstand = {
+  name: string;
+  typ: Typ;
+  /** Leer bedeutet Standardtext. */
+  anschreiben: string;
+  /** Leer bedeutet keine Zeile am Schluss. */
+  gruss: string;
+  einstellung: Einstellung;
+};
+
+export type KartenSzene = { effekt: string; spruch: string; hinweis: string };
+
+/**
+ * Das Einzige, was die öffentliche Karte bekommt. Alles hier steht im Quelltext der Seite,
+ * deshalb gehören Notizen, Link, Telefon und Instagram-Name nie hinein.
+ */
+export type KartenDaten = {
+  name: string;
+  anschreiben: string;
+  absender: string;
+  gruss: string;
+  szenen: KartenSzene[];
+  worte: string[];
+  look: Look;
+};
+
+export const FAMILIEN = [
+  { id: 'bahnen', name: 'Bahnen' },
+  { id: 'verzerrung', name: 'Verzerrung' },
+  { id: 'physik', name: 'Physik' },
+  { id: 'layout', name: 'Layout' },
+] as const;
+
+// Gespeicherte Karten verweisen auf die IDs, deshalb ändern sich nur die Anzeigenamen.
+// `spruch` ist die ID des Spruchs, der am besten zum Effekt passt.
 export const BAUSTEINE = [
-  { id: 'kugel', name: 'Schneekugel', text: 'Buchstaben des Namens purzeln in einer Kugel' },
-  { id: 'baum', name: 'Textbaum', text: 'Laufschrift in Baumform mit Lichterkette' },
-  { id: 'kranz', name: 'Kranz', text: 'Drei gegenläufige Textringe' },
-  { id: 'echo', name: 'Echo', text: 'Der Name als gestaffelte Welle' },
-  { id: 'worte', name: 'Wortkugel', text: 'Stichworte kreisen als Kugel' },
+  { id: 'kranz', name: 'Kreis', familie: 'bahnen', spruch: 'alle-jahre', text: 'gegenläufige Kreisbahnen' },
+  { id: 'worte', name: 'Kugel', familie: 'bahnen', spruch: 'zaehlt', text: 'Wörter auf einer Kugel' },
+  { id: 'echo', name: 'Echo', familie: 'verzerrung', spruch: 'nachhall', text: 'gestaffelte Umrisse' },
+  { id: 'kugel', name: 'Schwerkraft', familie: 'physik', spruch: 'schuetteln', text: 'purzeln, Schütteln wirbelt' },
+  { id: 'baum', name: 'Textbaum', familie: 'layout', spruch: 'lametta', text: 'Laufschrift in Baumform' },
 ] as const;
 
 export const EIGENSCHAFTEN = [
   { id: 'ruhig', name: 'ruhig', text: 'langsamer, weniger Bewegung' },
-  { id: 'gediegen', name: 'gediegen', text: 'Serifenschrift, Tannengrün' },
-  { id: 'festlich', name: 'festlich', text: 'Serifenschrift, Weihnachtsrot' },
-  { id: 'verspielt', name: 'verspielt', text: 'schneller, bunter, mehr Trubel' },
-  { id: 'progressiv', name: 'progressiv', text: 'Neonfarben, zügig' },
-  { id: 'minimalistisch', name: 'minimalistisch', text: 'hell, schwarz auf weiß, ein Akzent' },
+  { id: 'gediegen', name: 'gediegen', text: 'Serifenschrift, etwas langsamer' },
+  { id: 'festlich', name: 'festlich', text: 'Serifenschrift' },
+  { id: 'verspielt', name: 'verspielt', text: 'schneller, mehr Trubel' },
+  { id: 'progressiv', name: 'progressiv', text: 'zügig, nie mit Serifen' },
+  { id: 'minimalistisch', name: 'minimalistisch', text: 'ändert die Bewegung nicht, Hinweis für die KI' },
   { id: 'reizarm', name: 'reizarm', text: 'kein Blinken, keine Windstöße, sehr langsam' },
 ] as const;
 
@@ -45,8 +92,9 @@ export const PALETTEN: Record<string, Farben & { name: string }> = {
 
 export const STANDARD: Einstellung = {
   eigenschaften: [],
-  palette: 'auto',
+  palette: 'nacht',
   szenen: ['kugel', 'baum', 'kranz'],
+  spruchwahl: [],
   worte: [],
   insta: '',
   saat: 1,
@@ -54,28 +102,15 @@ export const STANDARD: Einstellung = {
   notiz: '',
 };
 
-const SPRUECHE: Record<string, string[]> = {
-  kugel: ['Bitte nicht schütteln. Doch, schütteln.', 'Kurz durchschütteln, dann wird es ruhig.', 'Ein bisschen Chaos gehört dazu.'],
-  baum: ['Mehr Lametta. Weniger Termine.', 'O Tannenbaum, o Feierabend.', 'Schön, wenn mal alles stillsteht.'],
-  kranz: ['Alle Jahre wieder. Dieses Jahr besonders.', 'Rundum gute Wünsche.', 'Einmal im Kreis und wieder von vorn.'],
-  echo: ['Ein Gruß mit Nachhall.', 'Laut gedacht, leise gewünscht.', 'Frohes Fest. Frohes Fest. Frohes Fest.'],
-  worte: ['Alles, was jetzt zählt.', 'Die schönen Dinge kreisen lassen.', 'Worum es sich gerade dreht.'],
-};
-
-export const HINWEISE: Record<string, string> = {
+const HINWEISE: Record<string, string> = {
   kugel: 'Schütteln oder mit dem Finger rühren',
 };
 
 export const STANDARD_WORTE = ['Ruhe', 'Plätzchen', 'Lametta', 'Kerzen', 'Zeit', 'Schnee', 'Punsch', 'Freunde', 'Lichter', 'Pause'];
 
-export function spruchFuer(szene: string, saat: number): string {
-  const liste = SPRUECHE[szene] ?? [''];
-  return liste[Math.abs(Math.floor(saat)) % liste.length];
-}
-
 /** Aus „https://www.instagram.com/name/“, „@name“ oder „name“ wird „name“. */
-export function instaName(eingabe: string): string {
-  const roh = String(eingabe ?? '').trim();
+function instaName(eingabe: string): string {
+  const roh = eingabe.trim();
   const ausLink = roh.match(/instagram\.com\/([A-Za-z0-9._]+)/i)?.[1];
   const name = (ausLink ?? roh.replace(/^@/, '')).toLowerCase();
   return /^[a-z0-9._]{1,30}$/.test(name) && !['p', 'reel', 'reels', 'explore', 'stories'].includes(name) ? name : '';
@@ -86,46 +121,55 @@ export function leseWorte(eingabe: string | string[]): string[] {
   return teile.map((w) => String(w).trim().replace(/\s+/g, ' ').slice(0, 24)).filter(Boolean).slice(0, 8);
 }
 
+/** Alte Karten haben oft keine feste Farbe. Diese Ableitung galt bei ihrer Entstehung und erhält ihr Aussehen. */
+function paletteAusEigenschaften(eigenschaften: string[]): string {
+  const hat = (id: string) => eigenschaften.includes(id);
+  return hat('minimalistisch') ? 'schnee' : hat('progressiv') ? 'neon' : hat('verspielt') ? 'bonbon' : hat('festlich') ? 'rot' : hat('gediegen') ? 'tanne' : 'nacht';
+}
+
 /** Macht aus gespeichertem JSON oder einem Entwurf immer eine gültige Einstellung. */
 export function leseEinstellung(roh: unknown): Einstellung {
   let d: Record<string, unknown> = {};
   try {
-    const wert = typeof roh === 'string' ? (roh.trim() ? JSON.parse(roh) : {}) : roh;
-    if (wert && typeof wert === 'object') d = wert as Record<string, unknown>;
+    const wert: unknown = typeof roh === 'string' ? (roh.trim() ? JSON.parse(roh) : {}) : roh;
+    if (istObjekt(wert)) d = wert;
   } catch {
+    // Kaputtes JSON gilt als leere Karte, damit der Link trotzdem etwas zeigt.
     d = {};
   }
   const kennt = <T extends { id: string }>(liste: readonly T[], werte: unknown) =>
     Array.isArray(werte) ? [...new Set(werte.map(String))].filter((w) => liste.some((l) => l.id === w)) : [];
   const szenen = kennt(BAUSTEINE, d.szenen);
-  const palette = typeof d.palette === 'string' && (d.palette === 'auto' || d.palette in PALETTEN) ? d.palette : 'auto';
+  const eigenschaften = kennt(EIGENSCHAFTEN, d.eigenschaften);
+  const palette = typeof d.palette === 'string' && Object.hasOwn(PALETTEN, d.palette) ? d.palette : paletteAusEigenschaften(eigenschaften);
   const sprueche: Record<string, string> = {};
-  if (d.sprueche && typeof d.sprueche === 'object') {
+  if (istObjekt(d.sprueche)) {
     for (const b of BAUSTEINE) {
-      const wert = (d.sprueche as Record<string, unknown>)[b.id];
+      const wert = d.sprueche[b.id];
       if (typeof wert === 'string' && wert.trim()) sprueche[b.id] = wert.trim().replace(/\s+/g, ' ').slice(0, 90);
     }
   }
   return {
     sprueche,
-    notiz: typeof d.notiz === 'string' ? d.notiz.slice(0, 800) : '',
-    eigenschaften: kennt(EIGENSCHAFTEN, d.eigenschaften),
+    notiz: typeof d.notiz === 'string' ? d.notiz.slice(0, LAENGEN.notiz) : '',
+    eigenschaften,
     palette,
-    szenen: szenen.length ? szenen : STANDARD.szenen,
-    worte: leseWorte(Array.isArray(d.worte) ? (d.worte as string[]) : []),
+    szenen: szenen.length ? szenen : [...STANDARD.szenen],
+    spruchwahl: kennt(SPRUECHE, d.spruchwahl),
+    worte: leseWorte(Array.isArray(d.worte) ? d.worte.map(String) : []),
     insta: instaName(typeof d.insta === 'string' ? d.insta : ''),
     saat: Number.isFinite(Number(d.saat)) ? Math.abs(Math.floor(Number(d.saat))) % 100000 : 1,
   };
 }
 
+function istObjekt(wert: unknown): wert is Record<string, unknown> {
+  return typeof wert === 'object' && wert !== null && !Array.isArray(wert);
+}
+
 export type Look = { farben: Farben; paletteId: string; tempo: number; unruhe: number; blinken: boolean; serif: boolean };
 
-export function ableiten(e: Einstellung): Look {
+function ableiten(e: Einstellung): Look {
   const hat = (id: string) => e.eigenschaften.includes(id);
-  let paletteId = e.palette;
-  if (paletteId === 'auto') {
-    paletteId = hat('minimalistisch') ? 'schnee' : hat('progressiv') ? 'neon' : hat('verspielt') ? 'bonbon' : hat('festlich') ? 'rot' : hat('gediegen') ? 'tanne' : 'nacht';
-  }
   let tempo = 1;
   if (hat('ruhig')) tempo *= 0.6;
   if (hat('gediegen')) tempo *= 0.85;
@@ -136,10 +180,10 @@ export function ableiten(e: Einstellung): Look {
   if (hat('ruhig')) unruhe = 0.4;
   if (hat('verspielt')) unruhe = 1.4;
   if (hat('reizarm')) unruhe = 0;
-  const { grund, text, akzent, gold } = PALETTEN[paletteId] ?? PALETTEN.nacht;
+  const { grund, text, akzent, gold } = PALETTEN[e.palette] ?? PALETTEN.nacht;
   return {
     farben: { grund, text, akzent, gold },
-    paletteId,
+    paletteId: e.palette,
     tempo: Math.max(0.35, Math.min(1.4, tempo)),
     unruhe,
     blinken: !hat('reizarm'),
@@ -147,7 +191,84 @@ export function ableiten(e: Einstellung): Look {
   };
 }
 
-/** Zufallsvorschlag: Stichworte und Instagram-Name bleiben, alles andere wird neu gewürfelt. */
+export type SzeneMitSpruch = { effekt: string; spruch: string; quelle: 'gewaehlt' | 'eigen' | 'ergaenzt' };
+
+/**
+ * Verteilt Sprüche auf die Szenen. Gewählte Sprüche gehen der Reihe nach, sonst gelten eigene Sprüche
+ * alter Karten. Lücken füllt die freigegebene Liste ohne Wiederholung und immer gleich, damit Vorschau
+ * und verschickte Karte übereinstimmen.
+ */
+export function szenenMitSpruch(e: Einstellung): SzeneMitSpruch[] {
+  const textZu = (id: string | undefined) => SPRUECHE.find((s) => s.id === id)?.text;
+  const fest = e.szenen.map((effekt, i) => (e.spruchwahl.length ? textZu(e.spruchwahl[i]) : e.sprueche[effekt]));
+  // Feste Sprüche späterer Szenen gelten von Anfang an als vergeben, sonst nähme eine Lücke davor sie weg.
+  const vergeben = new Set(fest.filter(Boolean));
+  const naechsterFreier = () => {
+    for (let i = 0; i < SPRUECHE.length; i++) {
+      const { text } = SPRUECHE[(e.saat + i) % SPRUECHE.length];
+      if (!vergeben.has(text)) return text;
+    }
+    return '';
+  };
+  return e.szenen.map((effekt, i) => {
+    const eigener = fest[i];
+    if (eigener) return { effekt, spruch: eigener, quelle: e.spruchwahl.length ? 'gewaehlt' : 'eigen' };
+    const wunsch = textZu(BAUSTEINE.find((b) => b.id === effekt)?.spruch);
+    const spruch = wunsch && !vergeben.has(wunsch) ? wunsch : naechsterFreier();
+    vergeben.add(spruch);
+    return { effekt, spruch, quelle: 'ergaenzt' };
+  });
+}
+
+export function standVon(e: Empfaenger): Kartenstand {
+  return { name: e.name, typ: e.typ, anschreiben: e.anschreiben, gruss: e.gruss, einstellung: leseEinstellung(e.karte) };
+}
+
+/** Baut auf dem Server das Objekt für die öffentliche Karte, Feld für Feld, damit nichts Privates mitrutscht. */
+export function fuerKarte(stand: Kartenstand): KartenDaten {
+  return {
+    name: stand.name,
+    anschreiben: stand.anschreiben.trim() || standardAnschreiben(stand.typ),
+    absender: ABSENDER,
+    gruss: stand.gruss.trim(),
+    szenen: szenenMitSpruch(stand.einstellung).map(({ effekt, spruch }) => ({ effekt, spruch, hinweis: HINWEISE[effekt] ?? '' })),
+    worte: stand.einstellung.worte,
+    look: ableiten(stand.einstellung),
+  };
+}
+
+/** Prüft einen Stand aus dem Browser oder von der KI. Fehlendes und Ungültiges kommt aus `bisher`. */
+export function pruefeStand(roh: unknown, bisher: Kartenstand): Kartenstand {
+  if (!istObjekt(roh)) return bisher;
+  const text = (wert: unknown, sonst: string, laenge: number) =>
+    typeof wert === 'string' ? wert.replace(/\r\n?/g, '\n').trim().slice(0, laenge) : sonst;
+  return {
+    name: text(roh.name, bisher.name, LAENGEN.name).replace(/\s+/g, ' '),
+    typ: roh.typ === 'person' || roh.typ === 'familie' || roh.typ === '' ? roh.typ : bisher.typ,
+    anschreiben: text(roh.anschreiben, bisher.anschreiben, LAENGEN.anschreiben),
+    gruss: text(roh.gruss, bisher.gruss, LAENGEN.gruss),
+    einstellung: istObjekt(roh.einstellung) ? leseEinstellung(roh.einstellung) : bisher.einstellung,
+  };
+}
+
+/** JSON für `?entwurf=`. Adressen landen in Serverprotokollen, deshalb ohne Notizen und Instagram-Namen. */
+export function alsEntwurf(stand: Kartenstand): string {
+  const { name, typ, anschreiben, gruss, einstellung } = stand;
+  return JSON.stringify({ e: { ...einstellung, notiz: '', insta: '' }, gruss, anschreiben, name, typ });
+}
+
+export function leseEntwurf(roh: unknown, gespeichert: Kartenstand): Kartenstand {
+  if (typeof roh !== 'string') return gespeichert;
+  try {
+    const d: unknown = JSON.parse(roh);
+    return istObjekt(d) ? pruefeStand({ ...d, einstellung: d.e }, gespeichert) : gespeichert;
+  } catch {
+    // Kaputter Entwurf: Die gespeicherte Karte ist besser als eine Fehlerseite.
+    return gespeichert;
+  }
+}
+
+/** Zufallsvorschlag: Stichworte, Notizen und Instagram-Name bleiben, alles andere wird neu gewürfelt. */
 export function zufallsVorschlag(bisher: Einstellung): Einstellung {
   const w = () => Math.random();
   const mische = <T,>(liste: readonly T[]) => [...liste].sort(() => w() - 0.5);
@@ -157,8 +278,8 @@ export function zufallsVorschlag(bisher: Einstellung): Einstellung {
   return {
     ...bisher,
     eigenschaften: [...stimmungen[Math.floor(w() * stimmungen.length)], ...(bisher.eigenschaften.includes('reizarm') ? ['reizarm'] : [])],
-    palette: w() < 0.6 ? 'auto' : mische(Object.keys(PALETTEN))[0],
+    palette: mische(Object.keys(PALETTEN))[0],
     szenen: mische(BAUSTEINE.map((b) => b.id)).slice(0, anzahl),
-    saat: Math.floor(w() * 99999),
+    spruchwahl: mische(SPRUECHE.map((s) => s.id)).slice(0, anzahl),
   };
 }
