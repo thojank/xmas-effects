@@ -1,12 +1,16 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { aendereEmpfaenger, legeEmpfaengerAn } from '@/lib/baserow';
-import { leseEinstellung, type Einstellung } from '@/lib/karte';
-import { kiVorschlag } from '@/lib/ki';
-import { jetztInBerlin, neuesKuerzel } from '@/lib/text';
-import type { Anrede } from '@/lib/typen';
+import { aendereEmpfaenger, empfaengerPerId, ladeTabelle, legeEmpfaengerAn } from '@/lib/baserow';
+import { LAENGEN } from '@/lib/karte';
+import { jetztInBerlin, neuerCode } from '@/lib/text';
+import { ZUSTAENDE, zustand, type Typ } from '@/lib/typen';
 import { codeStimmt, istAngemeldet, merkeAnmeldung } from '@/lib/zugang';
+
+const NICHT_ANGEMELDET = 'Nicht angemeldet.';
+const UNBEKANNT = 'Diese Person gibt es in der Tabelle nicht mehr. Bitte die Seite neu laden.';
+
+const alsText = (fehler: unknown) => `Speichern fehlgeschlagen: ${fehler instanceof Error ? fehler.message : 'unbekannter Fehler'}`;
 
 export async function anmelden(_vorher: string, daten: FormData): Promise<string> {
   const eingabe = String(daten.get('code') ?? '');
@@ -16,56 +20,67 @@ export async function anmelden(_vorher: string, daten: FormData): Promise<string
   return '';
 }
 
-export async function alsAngeschrieben(id: number): Promise<void> {
-  if (!(await istAngemeldet())) throw new Error('Nicht angemeldet');
-  await aendereEmpfaenger(id, { status: 'angeschrieben', angeschrieben: jetztInBerlin() });
-  revalidatePath('/versand');
-}
+/** `angelegt` ist der Name nach Erfolg, sonst leer. */
+export type AnlegeStand = { fehler: string; angelegt: string };
 
-export async function zuruecksetzen(id: number): Promise<void> {
-  if (!(await istAngemeldet())) throw new Error('Nicht angemeldet');
-  await aendereEmpfaenger(id, { status: '', angeschrieben: '' });
-  revalidatePath('/versand');
-}
-
-export async function neuerEmpfaenger(_vorher: string, daten: FormData): Promise<string> {
-  if (!(await istAngemeldet())) return 'Nicht angemeldet.';
-  const name = String(daten.get('name') ?? '').trim();
-  if (!name) return 'Bitte einen Namen eintragen.';
+export async function neuerEmpfaenger(_vorher: AnlegeStand, daten: FormData): Promise<AnlegeStand> {
+  if (!(await istAngemeldet())) return { fehler: NICHT_ANGEMELDET, angelegt: '' };
+  const feld = (schluessel: string, laenge: number) =>
+    String(daten.get(schluessel) ?? '').trim().replace(/\s+/g, ' ').slice(0, laenge);
+  const name = feld('name', LAENGEN.name);
+  if (!name) return { fehler: 'Bitte einen Namen eintragen.', angelegt: '' };
+  const wahl = daten.get('typ');
+  const typ: Typ = wahl === 'person' || wahl === 'familie' ? wahl : '';
+  const link = feld('link', LAENGEN.link);
+  const telefon = feld('telefon', LAENGEN.telefon);
   try {
+    const { vergeben } = await ladeTabelle();
+    // Leeres bleibt weg. So klappt das Anlegen nur mit Namen auch, solange ein neues Feld in Baserow fehlt.
     await legeEmpfaengerAn({
       name,
-      telefon: String(daten.get('telefon') ?? '').trim(),
-      anrede: daten.get('anrede') === 'sie' ? 'sie' : 'du',
-      gruss: String(daten.get('gruss') ?? '').trim(),
-      kuerzel: neuesKuerzel(name),
+      kuerzel: neuerCode(vergeben),
+      ...(typ && { typ }),
+      ...(link && { link }),
+      ...(telefon && { telefon }),
     });
   } catch (fehler) {
-    return `Speichern fehlgeschlagen: ${fehler instanceof Error ? fehler.message : 'unbekannter Fehler'}`;
+    // Fehlt nur ein Feld, ist die Zeile trotzdem entstanden. Die Liste soll sie zeigen, sonst legt man sie doppelt an.
+    revalidatePath('/versand');
+    return { fehler: alsText(fehler), angelegt: '' };
+  }
+  revalidatePath('/versand');
+  return { fehler: '', angelegt: name };
+}
+
+export async function merkeKopiert(id: number): Promise<string> {
+  if (!(await istAngemeldet())) return NICHT_ANGEMELDET;
+  try {
+    const e = await empfaengerPerId(id);
+    if (!e) return UNBEKANNT;
+    if (zustand(e) !== 'neu') return '';
+    await aendereEmpfaenger(e.id, { status: ZUSTAENDE.kopiert });
+  } catch (fehler) {
+    return alsText(fehler);
   }
   revalidatePath('/versand');
   return '';
 }
 
-export async function speichereKarte(id: number, gruss: string, roh: unknown): Promise<string> {
-  if (!(await istAngemeldet())) return 'Nicht angemeldet.';
+export async function setzeVerschickt(id: number, an: boolean): Promise<string> {
+  if (!(await istAngemeldet())) return NICHT_ANGEMELDET;
   try {
-    await aendereEmpfaenger(id, { gruss: gruss.trim().slice(0, 400), karte: JSON.stringify(leseEinstellung(roh)) });
+    const e = await empfaengerPerId(id);
+    if (!e) return UNBEKANNT;
+    // Geöffnet bleibt geöffnet, auch wenn „verschickt“ zurückgenommen wird.
+    const status = ZUSTAENDE[zustand(e) === 'geoeffnet' ? 'geoeffnet' : an ? 'verschickt' : 'kopiert'];
+    await aendereEmpfaenger(e.id, {
+      // Ein zweiter Klick aus einem alten Fenster verschiebt den Zeitpunkt nicht.
+      angeschrieben: an ? e.angeschrieben || jetztInBerlin() : '',
+      ...(status !== e.status && { status }),
+    });
   } catch (fehler) {
-    return `Speichern fehlgeschlagen: ${fehler instanceof Error ? fehler.message : 'unbekannter Fehler'}`;
+    return alsText(fehler);
   }
   revalidatePath('/versand');
   return '';
-}
-
-export async function holeKiVorschlag(
-  name: string, anrede: Anrede, roh: unknown,
-): Promise<{ fehler: string; einstellung?: Einstellung; gruss?: string }> {
-  if (!(await istAngemeldet())) return { fehler: 'Nicht angemeldet.' };
-  try {
-    const ergebnis = await kiVorschlag({ name: name.slice(0, 80), anrede, bisher: leseEinstellung(roh) });
-    return { fehler: '', ...ergebnis };
-  } catch (fehler) {
-    return { fehler: fehler instanceof Error ? fehler.message : 'Unbekannter Fehler' };
-  }
 }

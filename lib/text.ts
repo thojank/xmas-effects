@@ -1,28 +1,28 @@
-import type { Anrede } from './typen';
+import { CODE_MUSTER, CODE_ZEICHEN, type Empfaenger, type Typ } from './typen';
 
-/** Vorname in Kleinbuchstaben plus vier Zufallszeichen, damit Links nicht erratbar sind. */
-export function neuesKuerzel(name: string): string {
-  const vorname = name.trim().split(/\s+/)[0] ?? '';
-  const basis = vorname
-    .toLowerCase()
-    .replace(/ä/g, 'ae').replace(/ö/g, 'oe').replace(/ü/g, 'ue').replace(/ß/g, 'ss')
-    .normalize('NFD').replace(/[^a-z0-9]/g, '')
-    .slice(0, 20) || 'gruss';
-  const zeichen = 'abcdefghjkmnpqrstuvwxyz23456789';
-  const zufall = new Uint32Array(4);
-  crypto.getRandomValues(zufall);
-  let ende = '';
-  for (const z of zufall) ende += zeichen[z % zeichen.length];
-  return `${basis}-${ende}`;
+/** Sechs Zufallszeichen ohne Namen. Würfelt neu, solange der Code schon vergeben ist. */
+export function neuerCode(vergeben: ReadonlySet<string>): string {
+  for (;;) {
+    const zufall = crypto.getRandomValues(new Uint32Array(6));
+    const code = Array.from(zufall, (z) => CODE_ZEICHEN[z % CODE_ZEICHEN.length]).join('');
+    if (!vergeben.has(code)) return code;
+  }
 }
 
-/** Deutsche Nummern in das Format für wa.me bringen: nur Ziffern, mit Ländervorwahl. */
-export function telefonFuerWhatsApp(telefon: string): string {
-  let n = telefon.replace(/[^\d+]/g, '');
-  if (n.startsWith('+')) n = n.slice(1);
-  else if (n.startsWith('00')) n = n.slice(2);
-  else if (n.startsWith('0')) n = `49${n.slice(1)}`;
-  return n.replace(/\D/g, '');
+/**
+ * Entscheidet, ob eine Zeile einen neuen Kurzcode bekommt. `null` heißt: nichts ändern.
+ *
+ * Alte Kürzel stehen in Links, die schon verschickt sind. Sie werden deshalb nur ersetzt, wenn das
+ * alte Kürzel sicher nach `KuerzelAlt` wandert. Ein gefülltes `KuerzelAlt` wird nie überschrieben.
+ */
+export function planeUmzug(
+  e: Pick<Empfaenger, 'kuerzel' | 'kuerzelAlt'>,
+  lage: { altFeldDa: boolean; erlaubt: boolean; vergeben: ReadonlySet<string> },
+): { kuerzel: string; kuerzelAlt?: string } | null {
+  if (!e.kuerzel) return { kuerzel: neuerCode(lage.vergeben) };
+  if (CODE_MUSTER.test(e.kuerzel)) return null;
+  if (!lage.altFeldDa || !lage.erlaubt || e.kuerzelAlt) return null;
+  return { kuerzel: neuerCode(lage.vergeben), kuerzelAlt: e.kuerzel };
 }
 
 export function jetztInBerlin(): string {
@@ -31,15 +31,11 @@ export function jetztInBerlin(): string {
   }).format(new Date());
 }
 
-export function standardGruss(anrede: Anrede): string {
-  return anrede === 'sie'
-    ? 'Wir wünschen Ihnen ruhige Tage und einen guten Start ins neue Jahr.'
-    : 'Wir wünschen dir ruhige Tage und einen guten Start ins neue Jahr.';
+/** Beide Fassungen sind ausgeschrieben, damit niemand „euch“ per Ersetzung in „dir“ verwandelt. */
+export function standardAnschreiben(typ: Typ): string {
+  return typ === 'person'
+    ? 'Wir wünschen dir frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.'
+    : 'Wir wünschen euch frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.';
 }
 
-export const VORLAGE: Record<Anrede, string> = {
-  du: 'Hallo {name}, wir haben dir etwas Kleines zu Weihnachten gebaut: {link}',
-  sie: 'Hallo {name}, ein kleiner Weihnachtsgruß von uns für Sie: {link}',
-};
-
-export const ABSENDER = process.env.NEXT_PUBLIC_ABSENDER ?? 'Claudi, Thorsten, Arthur und Richard Jankowski';
+export const ABSENDER = process.env.NEXT_PUBLIC_ABSENDER?.trim() || 'Die Jankowskis: Claudia, Thorsten, Arthur, Richard';

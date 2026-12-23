@@ -5,7 +5,7 @@ export const alt = 'Frohe Weihnachten';
 export const size = { width: 1200, height: 630 };
 export const contentType = 'image/png';
 
-// Vorschaubild für WhatsApp, iMessage und Co.: der Name steht schon im Link.
+// Vorschaubild für Messenger: Der Name ist schon zu sehen, bevor jemand den Link antippt.
 export default async function Bild({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
   const e = await empfaengerPerKuerzel(code).catch(() => null);

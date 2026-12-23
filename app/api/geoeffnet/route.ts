@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { aendereEmpfaenger, empfaengerPerKuerzel } from '@/lib/baserow';
 import { jetztInBerlin } from '@/lib/text';
 
-// Wird von der Karte beim Tipp auf „Öffnen“ aufgerufen. So zählen Vorschau-Abrufe der Messenger nicht mit.
+// Die Karte ruft das beim ersten Wechsel vom Auftakt auf, nicht beim Laden. So zählen Vorschau-Abrufe der Messenger nicht mit.
 export async function POST(anfrage: Request) {
   try {
     const { code } = (await anfrage.json()) as { code?: string };

@@ -123,7 +123,8 @@ export function baueKugel(W: number, H: number, name: string): Kugel {
   const R = Math.min(W * 0.42, H * 0.3);
   const cx = W / 2;
   const cy = H * 0.38;
-  const buchstaben = name.toUpperCase().replace(/[^A-ZÄÖÜ0-9]/g, '') || 'FROH';
+  // Buchstaben aller Sprachen behalten, sonst wird aus „René“ „REN“.
+  const buchstaben = Array.from(name.toUpperCase().replace(/[^\p{L}\p{N}]/gu, '') || 'FROH');
   const anzahl = Math.max(22, Math.min(38, buchstaben.length * Math.ceil(22 / buchstaben.length)));
   const r = R * Math.sqrt(0.36 / anzahl);
   const koerper: Koerper[] = [];
@@ -144,8 +145,9 @@ export function baueKugel(W: number, H: number, name: string): Kugel {
   return { koerper, cx, cy, R, boe: 0 };
 }
 
-export function zeichneKugel(
-  ctx: Ctx, t: number, dt: number, k: Kugel, zeiger: Zeiger, stoss: { x: number; y: number }, ruhig: boolean,
+/** Rechnet die Buchstaben um `dt` weiter, ohne zu zeichnen. */
+export function bewegeKugel(
+  t: number, dt: number, k: Kugel, zeiger: Zeiger, stoss: { x: number; y: number }, ruhig: boolean,
 ) {
   const { koerper, cx, cy, R } = k;
   const schwere = R * 5.5;
@@ -240,6 +242,10 @@ export function zeichneKugel(
       }
     }
   }
+}
+
+export function zeichneKugel(ctx: Ctx, k: Kugel) {
+  const { koerper, cx, cy, R } = k;
 
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
