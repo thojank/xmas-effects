@@ -11,9 +11,8 @@ import { saetze } from '@/lib/text';
 import { meldeAn } from './schleife';
 import type { Zeitwahl } from './stand';
 
-/** Logische Größe der Karte, wie in der Vorschau von „Karte gestalten“. */
-const BREITE = 390;
-const HOEHE = 780;
+import { PRUEFBILDER, zaehleUnterFuss, type Befund } from './fusskante';
+import type { Format } from './stand';
 
 /** Name und Umrisse, die zusammen geladen sind. `umriss: null` ergibt das Ersatzplakat. */
 export type Vorlage = { name: string; schrift: string; umriss: Umriss | null };
@@ -30,6 +29,10 @@ type Props = {
   aktiv: boolean;
   /** Das Plakat reagiert auf Finger und Maus. */
   beruehrbar?: boolean;
+  /** Logische Größe der Karte in px. */
+  format: Format;
+  /** Zählt einmal je Bau über eine ganze Runde, was unter die Fußkante fiele, und meldet das Ergebnis. */
+  pruefe?: (befund: Befund) => void;
 };
 
 type Szene = {
@@ -43,7 +46,8 @@ type Szene = {
 };
 
 /** Eine Station der Karte in Handygröße, verkleinert auf die Breite des Elternelements. Nur `span`, passt in Knöpfe. */
-export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, beruehrbar = false }: Props) {
+export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, beruehrbar = false, format, pruefe }: Props) {
+  const { b: BREITE, h: HOEHE } = format;
   const { look, worte } = karte;
   const { farben, unruhe } = look;
   const absender = karte.absender.gross;
@@ -79,7 +83,16 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
   // Gebaut wird erst unten, wenn die Kachel zu sehen ist.
   useEffect(() => {
     szene.current = null;
-  }, [masse, vorlage, station, worte, absender]);
+  }, [masse, vorlage, station, worte, absender, BREITE, HOEHE]);
+
+  useEffect(() => {
+    if (!pruefe || !masse?.breite || !vorlage) return;
+    const feld = plakatFeld(BREITE, HOEHE, masse.fuss);
+    const baue = () => bauePlakat(station, { feld, umriss: vorlage.umriss, name: vorlage.name, worte, absender });
+    // Nach dem ersten Bild der Kachel, damit die Seite beim Zählen nicht leer steht.
+    const warte = setTimeout(() => pruefe(zaehleUnterFuss(baue, BREITE, HOEHE, aktuelleFarben.current, PRUEFBILDER)), 50);
+    return () => clearTimeout(warte);
+  }, [pruefe, masse, vorlage, station, worte, absender, BREITE, HOEHE]);
 
   useEffect(() => {
     const cv = leinwand.current;
@@ -125,7 +138,7 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
       zeiger.current.vx *= 0.8;
       zeiger.current.vy *= 0.8;
     });
-  }, [masse, vorlage, station, worte, absender, unruhe, t, ruhig, aktiv]);
+  }, [masse, vorlage, station, worte, absender, unruhe, t, ruhig, aktiv, BREITE, HOEHE]);
 
   const bewegt = (e: ZeigerEreignis<HTMLElement>) => {
     const { left, top, width } = e.currentTarget.getBoundingClientRect();
@@ -142,7 +155,7 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
   return (
     <span
       className={`muster-karte${beruehrbar ? ' beruehrbar' : ''}`}
-      style={{ '--muster-grund': farben.grund, '--muster-schrift': farben.schrift } as CSSProperties}
+      style={{ '--muster-grund': farben.grund, '--muster-schrift': farben.schrift, '--muster-b': BREITE, '--muster-h': HOEHE } as CSSProperties}
       {...(beruehrbar && { onPointerDown: bewegt, onPointerMove: bewegt, onPointerUp: weg, onPointerCancel: weg, onPointerLeave: weg })}
     >
       <canvas ref={leinwand} aria-hidden="true" />

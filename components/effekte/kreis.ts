@@ -1,6 +1,8 @@
 // Kreis (Baustein `kranz`): gegenläufige Textringe um eine Mitte, nach außen wachsend und am Bildrand angeschnitten.
 // Die Stärke hängt am Ort im Kreis: Wer umläuft, schwillt an und ab. Der Namensring ist oben am kräftigsten, seine
 // Nachbarn sind es unten. So steht der Name im Ruhepunkt fett zwischen feinen Zeilen.
+// Zum Fuß hin ist nichts angeschnitten: Im Hochformat steht ein ganzer Ring genau auf der Fußkante, größere Ringe
+// zeigen nur ihren oberen Bogen und verlassen das Bild an den Seiten.
 
 import { kantenVon, laengeVon, setzeText, versalien, zeichneAufBahn, type Feld, type Satz, type Umriss } from '../umriss';
 import { PERIODE, weich, type Ctx, type Effekt } from './vertrag';
@@ -23,8 +25,6 @@ const KLEINSTE_SCHRIFT = 12.5;
 const KLEINE_SCHRIFT = 32;
 const GROSSE_SCHRIFT = 100;
 const HAUCHFEIN = 0.05;
-/** So weit darf die Mitte der Ringe von der Feldmitte abweichen, als Anteil der Feldhöhe. */
-const HOECHSTVERSATZ = 0.12;
 /** Halbe Breite eines Zeichens und Strecke des Auslaufs vor dem Fuß, beide in Schriftgrößen. */
 const HALBE_ZEICHENBREITE = 0.4;
 const AUSLAUF = 0.1;
@@ -58,8 +58,11 @@ type Ring = {
   weg: number;
 };
 
-/** `versatz` ist die Drehung im Ruhepunkt als Anteil des Textes. */
-type Lage = { ring: Ring; radius: number; versatz: number; akzent: boolean };
+/**
+ * `versatz` ist die Drehung im Ruhepunkt als Anteil des Textes. `bogen` heißt: Der Ring reicht unter die Fußkante,
+ * gezeichnet wird nur, was über der Mitte liegt.
+ */
+type Lage = { ring: Ring; radius: number; versatz: number; akzent: boolean; bogen?: boolean };
 
 /** Höhe eines Winkels im Kreis. 0 ist oben, es geht im Uhrzeigersinn. */
 const hoeheBei = (winkel: number) => (1 + Math.cos(winkel)) / 2;
@@ -123,8 +126,11 @@ function stelleRing(ring: Ring, drehung: number) {
   };
 }
 
-/** `unten` ist die Kante zum Fuß. Davor lösen sich Zeichen auf, denn dort darf nichts angeschnitten sein. */
-function zeichneRing(ctx: Ctx, { ring, radius }: Lage, drehung: number, cx: number, cy: number, unten: number): void {
+/**
+ * `auslaufVor` gibt es nur im Querformat: die Kante zum Fuß, vor der sich die Zeichen halber Ringe auflösen.
+ * Im Hochformat liegen ganze Ringe über dem Fuß, und von einem `bogen` entfällt alles unter der Mitte.
+ */
+function zeichneRing(ctx: Ctx, { ring, radius, bogen }: Lage, drehung: number, cx: number, cy: number, auslaufVor: number | null): void {
   const { breite, staerke, anfang, jeEinheit } = stelleRing(ring, drehung);
   const groesse = ring.groesse * radius;
   const aussen = ring.aussen * radius;
@@ -136,12 +142,24 @@ function zeichneRing(ctx: Ctx, { ring, radius }: Lage, drehung: number, cx: numb
       const winkel = anfang + (weg / groesse) * jeEinheit;
       const [quer, hoch] = [Math.sin(winkel), Math.cos(winkel)];
       const neben = Math.abs(quer) * radius - groesse;
-      if (neben > cx || cy - hoch * radius > unten + groesse) return null;
+      if (neben > cx || (bogen && hoch <= 0)) return null;
+      if (auslaufVor === null) return { x: cx + quer * radius, y: cy - hoch * radius, winkel };
+      if (cy - hoch * radius > auslaufVor + groesse) return null;
       const tiefster = cy - hoch * (hoch < 0 ? aussen : radius) + Math.abs(quer) * groesse * HALBE_ZEICHENBREITE;
-      const deckkraft = weich((unten - tiefster) / (groesse * AUSLAUF));
+      const deckkraft = weich((auslaufVor - tiefster) / (groesse * AUSLAUF));
       return { x: cx + quer * radius, y: cy - hoch * radius, winkel, deckkraft };
     },
   });
+}
+
+/** Halbe Breite des breitesten Zeichens in Schriftgrößen, in der Stärke und Breite ganz unten im Kreis. */
+function halbeBreiteIn({ satz, breite, staerke }: Ring): number {
+  let breitestes = 0;
+  satz.zeichen.forEach((zeichen, i) => {
+    const { links, rechts } = kantenVon(anfangVon({ ...satz, zeichen: [zeichen], paare: [satz.paare[i]] }, 1), () => breite(0), () => staerke(0));
+    breitestes = Math.max(breitestes, rechts - links);
+  });
+  return breitestes / 2000;
 }
 
 /** Dreht die ersten `anzahl` Zeichen mit ihrer Mitte an den Scheitel. `halb` ist ihr Winkel nach jeder Seite. */
@@ -218,19 +236,35 @@ function baueRinge(u: Umriss, name: string, texte: readonly [string, string], fe
     ringe.push({ ring: { ...ring, weg: ring.weg * richtung }, radius, versatz: nummer * 0.31, akzent: false });
   };
 
-  // Im Querformat geht die Mitte auf die Fußlinie, halbe Ringe werden dort doppelt so groß wie ganze. Sonst steht
-  // der erste Ring um den Namen genau auf dem Fuß, solange der Name dabei nicht aus der Mitte rückt.
+  // Im Querformat geht die Mitte auf die Fußlinie, halbe Ringe werden dort doppelt so groß wie ganze.
   let cy = quer ? unten : feld.y + feld.h / 2;
+  // Tiefster Punkt eines Rings unter seiner Mitte. Ein Zeichen steht mit seinen Ecken tiefer als der Ring, ein
+  // breites W oder M weiter als die meisten: Gerechnet wird mit dem breitesten Zeichen des Rings.
+  const tiefe = (lage: Lage) => Math.hypot(lage.ring.aussen, lage.ring.groesse * halbeBreiteIn(lage.ring)) * lage.radius + 1;
+  const weiteste = Math.hypot(feld.x + feld.w / 2, unten);
   let rand = mitte.radius * mitte.ring.aussen;
-  for (let nummer = 0; nummer === 0 || rand < Math.hypot(feld.x + feld.w / 2, cy); nummer++) {
+  for (let nummer = 0; nummer === 0 || rand < weiteste; nummer++) {
     const ring = nachbar(nummer, rand);
     const radius = (rand * (1 + LUFT)) / ring.innen;
     ordne(nummer, ring, radius, nummer % 2 ? 1 : -1);
     rand = radius * ring.aussen;
-    if (nummer > 0 || quer) continue;
-    // Ein Zeichen steht mit seinen Ecken tiefer als der Ring, deshalb der doppelte Auslauf.
-    const stehend = unten - rand - 2 * ring.groesse * radius * AUSLAUF;
-    if (Math.abs(stehend - cy) < feld.h * HOECHSTVERSATZ) cy = stehend;
+  }
+  if (!quer) {
+    // Einer der Ringe steht genau auf der Fußkante: der, mit dem die Mitte der Feldmitte am nächsten bleibt.
+    // Der Namensring selbst geht immer, sein Radius ist höchstens die halbe Feldhöhe.
+    const oberste = feld.y + tiefe(ringe[0]);
+    let stehend = 0;
+    ringe.forEach((lage, nummer) => {
+      const mitteDann = unten - tiefe(lage);
+      if (mitteDann >= oberste && Math.abs(mitteDann - cy) < Math.abs(unten - tiefe(ringe[stehend]) - cy)) stehend = nummer;
+    });
+    cy = unten - tiefe(ringe[stehend]);
+    // Größere Ringe kämen von der Seite zurück ins Bild und träfen den Fuß. Von ihnen bleibt der obere Bogen.
+    // Er muss das Bild an den Seiten verlassen: Liegt sein innerer Rand auf Höhe der Mitte noch im Bild, endete
+    // er dort sichtbar, und der Ring entfällt.
+    const halbeBreite = feld.x + feld.w / 2;
+    const aussen = ringe.splice(stehend + 1).filter((lage) => lage.ring.innen * lage.radius > halbeBreite + 2);
+    ringe.push(...aussen.map((lage) => ({ ...lage, bogen: true })));
   }
   rand = mitte.radius * mitte.ring.innen;
   for (let nummer = 1; ; nummer++) {
@@ -254,6 +288,7 @@ export const kreis: Effekt = {
   ruhe: RUHE,
   baue: ({ feld, umriss, name, worte }) => {
     const cx = feld.x + feld.w / 2;
+    const quer = feld.w > feld.h;
     const { cy, ringe } = baueRinge(umriss, name, ['Frohe Weihnachten', worte.join(' · ') || jahreszeile()], feld);
     return {
       zeichne: (ctx, a) => {
@@ -262,7 +297,7 @@ export const kreis: Effekt = {
         const gedreht = weich(seit / (PERIODE - (RUHE.bis - RUHE.von)));
         for (const lage of ringe) {
           ctx.fillStyle = lage.akzent ? a.farben.akzent : a.farben.schrift;
-          zeichneRing(ctx, lage, lage.versatz + (gedreht % 1) * lage.ring.weg, cx, cy, feld.y + feld.h);
+          zeichneRing(ctx, lage, lage.versatz + (gedreht % 1) * lage.ring.weg, cx, cy, quer ? feld.y + feld.h : null);
         }
       },
     };

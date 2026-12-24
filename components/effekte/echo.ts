@@ -21,8 +21,11 @@ const LUFT = { anteil: 0.07, fest: 1.5 };
 /** Wo die Welle hält, als Anteil der Wiederholungen: etwas über der Mitte. */
 const HALT = 0.42;
 
-/** So weit bleibt die unterste Grundlinie vom Rand weg, als Anteil der Zeilenhöhe: Runde Zeichen reichen tiefer. */
-const UEBERHANG = 0.02;
+/**
+ * So weit bleibt die unterste Grundlinie vom Fuß weg, als Anteil der Zeilenhöhe. Runde Zeichen reichen bis zu 6 Prozent
+ * unter die Grundlinie, erst darüber passt `passeEin` sie ein. Unter der Fußkante darf nichts stehen.
+ */
+const UEBERHANG = 0.065;
 
 type Zeichen = { zeichen: Umrisszeichen; form: Form; kern: number; ragt: boolean };
 

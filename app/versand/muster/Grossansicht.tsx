@@ -3,7 +3,7 @@
 import { useEffect, useId, useRef } from 'react';
 import type { KartenDaten } from '@/lib/karte';
 import Kartenbild, { type Vorlage } from './Kartenbild';
-import type { Zeitwahl } from './stand';
+import type { Format, Zeitwahl } from './stand';
 
 type Props = {
   id: string;
@@ -12,11 +12,12 @@ type Props = {
   vorlage: Vorlage | null;
   t: Zeitwahl;
   ruhig: boolean;
+  format: Format;
   /** Nach Knopf oder Escape. */
   geschlossen: () => void;
 };
 
-export default function Grossansicht({ id, name, karte, vorlage, t, ruhig, geschlossen }: Props) {
+export default function Grossansicht({ id, name, karte, vorlage, t, ruhig, format, geschlossen }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const titel = useId();
 
@@ -32,7 +33,7 @@ export default function Grossansicht({ id, name, karte, vorlage, t, ruhig, gesch
         <button type="button" className="taste" onClick={() => dialog.current?.close()}>Schließen</button>
       </div>
       <div className="muster-gross-bild">
-        <Kartenbild karte={karte} station={id} vorlage={vorlage} t={t} ruhig={ruhig} aktiv beruehrbar />
+        <Kartenbild karte={karte} station={id} vorlage={vorlage} t={t} ruhig={ruhig} format={format} aktiv beruehrbar />
       </div>
     </dialog>
   );

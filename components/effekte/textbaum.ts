@@ -15,8 +15,11 @@ const SPITZE = 0.07;
 const NEIGUNG = 0.27;
 /** Luft zwischen zwei Zeilen als Anteil der Höhe der unteren, dazu ein fester Teil in px. */
 const LUFT = { anteil: 0.055, fest: 1.5 };
-/** So weit bleibt die unterste Grundlinie vom Rand weg, als Anteil der Zeilenhöhe: Runde Zeichen reichen tiefer. */
-const UEBERHANG = 0.02;
+/**
+ * So weit bleibt die unterste Grundlinie vom Fuß weg, als Anteil der Zeilenhöhe. Runde Zeichen reichen bis zu 6 Prozent
+ * unter die Grundlinie, erst darüber passt `passeEin` sie ein. Unter der Fußkante darf nichts stehen.
+ */
+const UEBERHANG = 0.065;
 /** Unter dieser Schriftgröße in px beginnt keine Zeile mehr. */
 const KLEINSTE = 12;
 /** Unter dieser Schriftgröße in px wird keine Zeile feiner als normal. */

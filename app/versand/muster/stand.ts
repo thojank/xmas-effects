@@ -19,7 +19,26 @@ export type Stand = {
   gross: string | null;
   /** Textlänge in der Kachel „Anschreiben“. */
   brief: Brieflaenge;
+  /** Logische Größe der Karte in den Kacheln. */
+  format: Format;
 };
+
+/** Größe einer Karte in px. */
+export type Format = { b: number; h: number };
+
+/**
+ * Die Größen zur Wahl. Die erste ist die Vorgabe, wie in der Vorschau von „Karte gestalten“. Die übrigen sind die
+ * der Abnahme: iPhone 14 in Safari mit Leisten, im Browser von WhatsApp, ohne Leisten, dazu ein kleines Android.
+ */
+export const FORMATE: readonly (Format & { name: string })[] = [
+  { b: 390, h: 780, name: '390 × 780' },
+  { b: 390, h: 664, name: '390 × 664' },
+  { b: 390, h: 750, name: '390 × 750' },
+  { b: 390, h: 844, name: '390 × 844' },
+  { b: 360, h: 640, name: '360 × 640' },
+];
+export const formatName = ({ b, h }: Format) => `${b}x${h}`;
+const leseFormat = (wert: string | undefined): Format => FORMATE.find((format) => formatName(format) === wert) ?? FORMATE[0];
 
 /** Drei Längen für die Kachel „Anschreiben“: der Standardtext, ein üblicher eigener Text und die volle Länge. */
 export const BRIEFTEXTE = {
@@ -87,15 +106,17 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
     t: leseZeit(wert('t')),
     gross: STATIONEN.find(({ id }) => id === wert('gross'))?.id ?? null,
     brief: leseBrief(wert('brief')),
+    format: leseFormat(wert('format')),
   };
 }
 
 /** Gegenstück zu `leseStand`, mit führendem Fragezeichen. */
-export function alsAdresse({ name, schrift, farben, t, gross, brief }: Stand): string {
+export function alsAdresse({ name, schrift, farben, t, gross, brief, format }: Stand): string {
   const angaben = new URLSearchParams({ name, schrift, grund: farben.grund.slice(1), farbe: farben.schrift.slice(1) });
   if (farben.akzent) angaben.set('akzent', farben.akzent.slice(1));
   if (t !== null) angaben.set('t', String(t));
   if (gross) angaben.set('gross', gross);
   if (brief !== 'kurz') angaben.set('brief', brief);
+  if (formatName(format) !== formatName(FORMATE[0])) angaben.set('format', formatName(format));
   return `?${angaben}`;
 }

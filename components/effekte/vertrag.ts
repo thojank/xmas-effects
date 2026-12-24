@@ -22,8 +22,11 @@
 //
 // Zeichnen
 // - Alles ergibt sich aus `v.feld` in logischen Pixeln, Pixeldichte und Verkleinerung sind schon eingerechnet.
-//   Das Bild reicht von x = 0 bis `feld.w + 2 * feld.x` und beginnt bei y = 0. Anschnitt ist oben, links und rechts
-//   erlaubt. Unter `feld.y + feld.h` beginnt der Fuß, dort schneidet `szenen.ts` ab.
+//   Das Bild reicht von x = 0 bis `feld.w + 2 * feld.x` und beginnt bei y = 0. Anschnitt gibt es nur an echten
+//   Bildschirmkanten: oben, links und rechts.
+// - Unter `feld.y + feld.h` beginnt der Fuß. Dort ist nichts angeschnitten: Was unten zu sehen ist, ist vollständig.
+//   Jeder Effekt hält die Kante selbst ein, durch seine Anordnung oder indem er Zeichen vorher ausblendet.
+//   `szenen.ts` schneidet dort nur noch zur Sicherheit ab. `/versand/muster/fusskante` zählt, was darunter fiele.
 // - Farben kommen nur aus `a.farben`, jeder Effekt setzt `ctx.fillStyle` selbst. `akzent` ist nie leer: Ohne Akzent
 //   steht dort die Schriftfarbe. Nur Kreis, Kugel, Textbaum und Echo benutzen ihn, und nur für den Namen.
 // - Abstufungen entstehen nur über `ctx.globalAlpha`, das danach wieder 1 ist.
