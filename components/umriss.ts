@@ -54,8 +54,11 @@ export type Satz = { umriss: Umriss; zeichen: readonly Umrisszeichen[]; paare: r
 /** Sichtbare Kanten einer gesetzten Zeile in Einheiten des Gevierts, y nach oben, Grundlinie bei 0. */
 export type Kanten = { links: number; rechts: number; oben: number; unten: number };
 
-/** Lage einer Bahn: Maßstab in px je Einheit, dazu die linke Kante (gedreht) oder die Grundlinie (waagerecht). */
-export type Bahnlage = { s: number; an: number };
+/**
+ * Lage einer Bahn: Maßstab in px je Einheit, dazu die linke Kante (gedreht) oder die Grundlinie (waagerecht).
+ * `ab` rückt den Anfang in Leserichtung um so viele px ein, ohne Angabe beginnt die Bahn am Feldrand.
+ */
+export type Bahnlage = { s: number; an: number; ab?: number };
 
 /** Lage eines Zeichens auf der Grundlinie. `winkel` im Bogenmaß, wie bei ctx.rotate. */
 export type Ort = { x: number; y: number; winkel: number; sx?: number; sy?: number; deckkraft?: number };
@@ -147,22 +150,25 @@ function entpackeDatei(datei: UmrissDatei): Umriss {
   };
 }
 
-async function holeJson(adresse: string): Promise<unknown> {
+/** Holt den Inhalt einer Datei unter /umrisse. `null` heißt: nicht da oder nicht lesbar. */
+export type Holer = (adresse: string) => Promise<unknown>;
+
+const holeJson: Holer = async (adresse) => {
   try {
     const antwort = await fetch(adresse);
     return antwort.ok ? await antwort.json() : null;
   } catch {
     return null;
   }
-}
+};
 
-async function ladeGrundsatz(schrift: string, adresse: string): Promise<Umriss | null> {
-  const inhalt = await holeJson(adresse);
+async function ladeGrundsatz(schrift: string, adresse: string, hole: Holer): Promise<Umriss | null> {
+  const inhalt = await hole(adresse);
   return istUmrissDatei(inhalt) && inhalt.schrift === schrift ? entpackeDatei(inhalt) : null;
 }
 
-async function ladeErweitert(grundsatz: Umriss, adresse: string): Promise<Umriss | null> {
-  const inhalt = await holeJson(adresse);
+async function ladeErweitert(grundsatz: Umriss, adresse: string, hole: Holer): Promise<Umriss | null> {
+  const inhalt = await hole(adresse);
   if (!istUmrissteil(inhalt) || inhalt.schrift !== grundsatz.schrift) return null;
   return { ...grundsatz, zeichen: new Map([...entpackeZeichen(inhalt), ...grundsatz.zeichen]) };
 }
@@ -181,15 +187,16 @@ async function ladeEinmal(adresse: string, lade: () => Promise<Umriss | null>): 
 /**
  * Lädt die Umrisse einer Schrift, die erweiterte Datei nur, wenn ein Zeichen aus `texte` im Grundsatz fehlt.
  * Großbuchstaben zählen mit, weil Effekte in Versalien setzen: ÿ liegt im Grundsatz, Ÿ nicht.
+ * `hole` ist im Browser der Abruf über das Netz. Der Server liest die Dateien selbst, siehe `lib/vorschaubild.tsx`.
  */
-export async function ladeUmriss(schrift: string, texte: readonly string[]): Promise<Umriss | null> {
+export async function ladeUmriss(schrift: string, texte: readonly string[], hole: Holer = holeJson): Promise<Umriss | null> {
   if (!Object.hasOwn(UMRISSDATEIEN, schrift)) return null;
   const adressen = UMRISSDATEIEN[schrift];
-  const grundsatz = await ladeEinmal(adressen.grundsatz, () => ladeGrundsatz(schrift, adressen.grundsatz));
+  const grundsatz = await ladeEinmal(adressen.grundsatz, () => ladeGrundsatz(schrift, adressen.grundsatz, hole));
   if (!grundsatz) return null;
   const fehlt = texte.some((text) => zerlege(text + versalien(grundsatz, text)).some((z) => !grundsatz.zeichen.has(z)));
   if (!fehlt) return grundsatz;
-  return (await ladeEinmal(adressen.erweitert, () => ladeErweitert(grundsatz, adressen.erweitert))) ?? grundsatz;
+  return (await ladeEinmal(adressen.erweitert, () => ladeErweitert(grundsatz, adressen.erweitert, hole))) ?? grundsatz;
 }
 
 // ---------------------------------------------------------------- Text zerlegen
@@ -560,12 +567,20 @@ export function kantenVon(satz: Satz, breite: Verlauf, staerke: Verlauf): Kanten
  * Setzt je Satz eine Bahn ohne Verzerrung und mit Kerning: gedreht über die ganze Höhe, sonst als waagerechte Zeile.
  * `lfd` zählt die Zeichen über alle Bahnen fort. `luecke` ist der kleinste Abstand gedrehter Bahnen in px,
  * waagerecht ergibt sich der Zeilenabstand aus der Schriftgröße.
+ * Mit `stelle` bestimmt der Aufrufer die Lage jeder Bahn selbst, aus den Kanten, wie sie in diesem Bild gemischt
+ * sind. Dann muss jede Bahn ein sichtbares Zeichen haben.
  */
 export function zeichneQuer(
   ctx: Ctx,
   bahnen: readonly Satz[],
   feld: Feld,
-  a: { staerke: (bahn: number, lfd: number) => number; gedreht: boolean; breite?: number; luecke?: number },
+  a: {
+    staerke: (bahn: number, lfd: number) => number;
+    gedreht: boolean;
+    breite?: number;
+    luecke?: number;
+    stelle?: (kanten: readonly Kanten[]) => readonly Bahnlage[];
+  },
 ): void {
   let anfang = 0;
   const gesetzt = bahnen.map((satz, bahn) => {
@@ -574,12 +589,12 @@ export function zeichneQuer(
     return setzeZeile(satz, bahn, () => a.breite ?? satz.umriss.normal.breite, (i) => a.staerke(bahn, ab + i));
   }).filter((zeile) => zeile.rechts > zeile.links);
   if (!gesetzt.length) return;
-  const lagen = stelleQuer(gesetzt, feld, a);
+  const lagen = a.stelle && gesetzt.length === bahnen.length ? a.stelle(gesetzt) : stelleQuer(gesetzt, feld, a);
   gesetzt.forEach((zeile, i) => {
-    const { s, an } = lagen[i];
+    const { s, an, ab = 0 } = lagen[i];
     ctx.beginPath();
     zeile.formen.forEach((form, n) => {
-      const weg = (zeile.x[n] - zeile.links) * s;
+      const weg = ab + (zeile.x[n] - zeile.links) * s;
       if (a.gedreht) pfadMitMatrix(ctx, form, 0, -s, -s, 0, an + zeile.oben * s, feld.y + feld.h - weg);
       else pfadMitMatrix(ctx, form, s, 0, 0, -s, feld.x + weg, an);
     });
@@ -611,6 +626,18 @@ export function zeichneAufBahn(
     ctx.fill();
   });
   ctx.globalAlpha = deckkraft;
+}
+
+/** Ein gesetztes Zeichen: seine Mitte ab Textanfang und seine sichtbaren Kanten um diese Mitte, in Einheiten des Gevierts. */
+export type Kasten = { mitte: number; x0: number; x1: number; y0: number; y1: number };
+
+/** Kästen aller Zeichen eines Satzes. `mitte` ist der Weg, den `zeichneAufBahn` an `ort` übergibt, vor dem Maßstab. */
+export function kaestenVon(satz: Satz, breite: Verlauf, staerke: Verlauf): Kasten[] {
+  const zeile = setzeZeile(satz, 0, breite, staerke);
+  return zeile.formen.map((form, i) => {
+    const halb = form.b / 2;
+    return { mitte: zeile.x[i] + halb, x0: form.x0 - halb, x1: form.x1 - halb, y0: form.y0, y1: form.y1 };
+  });
 }
 
 /** Länge eines Satzes in px samt Kerning, von Laufweite zu Laufweite. */

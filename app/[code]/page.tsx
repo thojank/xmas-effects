@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Karte from '@/components/Karte';
 import { empfaengerPerKuerzel } from '@/lib/baserow';
 import { fuerKarte, leseEntwurf, standVon } from '@/lib/karte';
+import { LINKTEXT } from '@/lib/text';
 import { istAngemeldet } from '@/lib/zugang';
 
 export const dynamic = 'force-dynamic';
@@ -20,8 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const e = await empfaengerPerKuerzel(code).catch(() => null);
   if (!e) return { title: 'Frohe Weihnachten' };
   const titel = `Für ${e.name}`;
-  const text = 'Ein kleiner Weihnachtsgruß zum Antippen.';
-  return { title: titel, description: text, openGraph: { title: titel, description: text, type: 'website' } };
+  return { title: titel, description: LINKTEXT, openGraph: { title: titel, description: LINKTEXT, type: 'website' } };
 }
 
 export default async function Seite({ params, searchParams }: Props) {
@@ -36,5 +36,8 @@ export default async function Seite({ params, searchParams }: Props) {
   // Ungespeicherte Entwürfe zeigt nur die Versandseite, also nur für Angemeldete.
   if (vorschau && entwurf && (await istAngemeldet())) stand = leseEntwurf(entwurf, stand);
   // `code` ist der aufgerufene Code, auch ein altes Kürzel. Beim Zählen wird er genauso gefunden wie hier.
-  return <Karte karte={fuerKarte(stand)} code={vorschau ? undefined : code} vorschau={vorschau} ab={einzeln(anfrage.ab)} />;
+  // Die Karte erfährt nur, ob es den Rückkanal gibt. Eine schon gespeicherte Antwort verlässt den Server nicht.
+  return (
+    <Karte karte={fuerKarte(stand)} code={vorschau ? undefined : code} vorschau={vorschau} rueckkanal={e.antwort !== null} ab={einzeln(anfrage.ab)} />
+  );
 }

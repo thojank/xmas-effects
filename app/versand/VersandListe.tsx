@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import Link from 'next/link';
+import { antwortStand, leseAntwort } from '@/lib/antwort';
 import { LAENGEN } from '@/lib/karte';
 import { ZUSTAENDE, istVerschickt, zustand, type Empfaenger, type Typ, type Zustand } from '@/lib/typen';
 import { neuerEmpfaenger, type AnlegeStand } from './aktionen';
@@ -20,7 +21,7 @@ export default function VersandListe({ empfaenger, basis }: { empfaenger: Empfae
   const [offen, setOffen] = useState(false);
 
   const zahlen = useMemo(() => {
-    const z: Record<Filter, number> = { alle: empfaenger.length, neu: 0, kopiert: 0, verschickt: 0, geoeffnet: 0 };
+    const z: Record<Filter, number> = { alle: empfaenger.length, neu: 0, kopiert: 0, verschickt: 0, geoeffnet: 0, geantwortet: 0 };
     for (const e of empfaenger) z[zustand(e)] += 1;
     return z;
   }, [empfaenger]);
@@ -33,7 +34,12 @@ export default function VersandListe({ empfaenger, basis }: { empfaenger: Empfae
     setFilter(f);
     setGehalten(new Set(empfaenger.filter((e) => passt(e, f)).map((e) => e.id)));
   };
-  const sichtbar = empfaenger.filter((e) => passt(e, filter) || gehalten.has(e.id));
+  // Neue Antworten stehen oben, die jüngste zuerst. Alle anderen behalten die Reihenfolge der Tabelle.
+  const geordnet = useMemo(() => {
+    const mitAntwort = empfaenger.map((e) => ({ e, antwort: leseAntwort(e.antwort) }));
+    return mitAntwort.sort((a, b) => antwortStand(b.antwort) - antwortStand(a.antwort));
+  }, [empfaenger]);
+  const sichtbar = geordnet.filter(({ e }) => passt(e, filter) || gehalten.has(e.id));
 
   return (
     <>
@@ -52,11 +58,11 @@ export default function VersandListe({ empfaenger, basis }: { empfaenger: Empfae
 
       {sichtbar.length === 0 && <p>Keine Einträge in dieser Ansicht.</p>}
 
-      {sichtbar.map((e) => {
+      {sichtbar.map(({ e, antwort }) => {
         const z = zustand(e);
         const zeiten = [
           e.angeschrieben && `verschickt ${e.angeschrieben}`,
-          z === 'geoeffnet' && `geöffnet ${e.geoeffnet} (${e.aufrufe === 1 ? '1 Aufruf' : `${e.aufrufe} Aufrufe`})`,
+          (e.aufrufe > 0 || e.geoeffnet) && `geöffnet ${e.geoeffnet} (${e.aufrufe === 1 ? '1 Aufruf' : `${e.aufrufe} Aufrufe`})`,
           e.danke && `Danke ${e.danke}`,
         ].filter(Boolean);
         return (
@@ -68,6 +74,13 @@ export default function VersandListe({ empfaenger, basis }: { empfaenger: Empfae
               <small>{TYPEN[e.typ]}</small>
             </div>
             {zeiten.length > 0 && <small>{zeiten.join(' · ')}</small>}
+            {antwort.text && (
+              <figure className="antwort">
+                {/* Reiner Text von außen. React gibt ihn maskiert aus, Zeilenumbrüche setzt das Stylesheet. */}
+                <blockquote>{antwort.text}</blockquote>
+                <figcaption>Antwort von der Karte{antwort.zeit && `, ${antwort.zeit}`}</figcaption>
+              </figure>
+            )}
             {/* Ohne Kürzel zeigte der Link auf die allgemeine Karte. */}
             {e.kuerzel ? (
               <KurzLink id={e.id} link={`${basis}/${e.kuerzel}`} verschickt={istVerschickt(e)} />

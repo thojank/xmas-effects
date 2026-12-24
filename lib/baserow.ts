@@ -32,11 +32,12 @@ const FELD = {
   geoeffnet: 'Geoeffnet',
   aufrufe: 'Aufrufe',
   danke: 'Danke',
+  antwort: 'Antwort',
   notiz: 'Notiz',
   karte: 'Karte',
 } as const;
 
-const LANGE_FELDER: string[] = [FELD.anschreiben, FELD.gruss, FELD.notiz, FELD.karte];
+const LANGE_FELDER: string[] = [FELD.anschreiben, FELD.gruss, FELD.antwort, FELD.notiz, FELD.karte];
 
 /** Feldtyp, wie er in Baserow heißt, für Hinweise auf fehlende Felder. */
 export function feldTyp(feld: string): string {
@@ -77,6 +78,8 @@ function ausZeile(z: Zeile): Empfaenger {
     geoeffnet: text(z[FELD.geoeffnet]),
     aufrufe: Number.parseInt(text(z[FELD.aufrufe]), 10) || 0,
     danke: text(z[FELD.danke]),
+    // Baserow liefert jedes Feld der Tabelle mit, auch leer. Fehlt der Schlüssel, gibt es das Feld nicht.
+    antwort: FELD.antwort in z ? text(z[FELD.antwort]) : null,
     notiz: text(z[FELD.notiz]),
     karte: text(z[FELD.karte]),
   };
@@ -225,7 +228,7 @@ export type Aenderung = Partial<Omit<Empfaenger, 'id'>>;
 function alsFelder(a: Aenderung): Record<string, string> {
   const felder: Record<string, string> = {};
   for (const [schluessel, wert] of Object.entries({ ...a, typ: a.typ === undefined ? undefined : TYP_IN_BASEROW[a.typ] })) {
-    if (wert === undefined) continue;
+    if (wert === undefined || wert === null) continue;
     felder[FELD[schluessel as keyof typeof FELD]] = String(wert);
   }
   return felder;
@@ -247,7 +250,7 @@ export async function legeEmpfaengerAn(neu: Aenderung): Promise<void> {
     BEISPIELE.push({
       id: Math.max(0, ...BEISPIELE.map((b) => b.id)) + 1,
       name: '', typ: '', telefon: '', link: '', kuerzel: '', kuerzelAlt: '', anschreiben: '', gruss: '', status: '',
-      angeschrieben: '', geoeffnet: '', aufrufe: 0, danke: '', notiz: '', karte: '',
+      angeschrieben: '', geoeffnet: '', aufrufe: 0, danke: '', antwort: '', notiz: '', karte: '',
       ...neu,
     });
     return;

@@ -32,31 +32,53 @@
 .muster-zeit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; min-height: 2.75rem; margin-bottom: 1rem; }
 .muster-zeit .taste { min-height: 2.75rem; }
 .muster-zeit p { margin: 0; }
+.muster-vorschau { max-width: 30rem; margin: 0 0 1.5rem; }
+.muster-vorschau img { display: block; width: 100%; height: auto; border-radius: 0.5rem; box-shadow: 0 0 0 1px var(--rand); }
+.muster-vorschau figcaption { padding: 0.6rem 0 0.25rem; font-weight: 700; line-height: 1.2; }
 .muster-bogen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.75rem; margin: 0; padding: 0; list-style: none; }
 .muster-kachel { display: block; width: 100%; padding: 0; border: 0; border-radius: 0.5rem; background: none; text-align: left; cursor: pointer; }
 .muster-name { display: block; padding: 0.6rem 0 0.25rem; font-weight: 700; line-height: 1.2; }
 
 /* Layout in echter Handygröße, als Ganzes verkleinert. So stimmen Umbrüche und Verhältnisse. */
 .muster-karte {
-  position: relative; display: block; container-type: inline-size; width: 100%; aspect-ratio: 1 / 2; overflow: hidden;
+  position: relative; display: block; container-type: inline-size; width: 100%; aspect-ratio: var(--muster-b, 390) / var(--muster-h, 780); overflow: hidden;
   border-radius: 0.5rem; background: var(--muster-grund); color: var(--muster-schrift); box-shadow: 0 0 0 1px var(--rand);
 }
 .muster-karte canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
 .muster-karte.beruehrbar { touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
 .muster-fuss {
-  position: absolute; left: 0; bottom: 0; display: block; width: 390px; padding: 0 20px 10px; text-align: left;
+  position: absolute; left: 0; bottom: 0; display: block; width: calc(var(--muster-b, 390) * 1px); padding: 0 20px 10px; text-align: left;
   font-family: 'Instrument Serif', Georgia, serif; font-size: 1.1875rem; font-weight: 400; line-height: 1.3; transform-origin: 0 100%;
   /* Der Winkel ist ein Umweg, um aus zwei Längen eine Zahl ohne Einheit zu machen. */
-  transform: scale(tan(atan2(100cqw, 390px)));
+  transform: scale(tan(atan2(100cqw, var(--muster-b, 390) * 1px)));
 }
 .muster-klein { display: block; text-wrap: balance; overflow-wrap: break-word; }
 .muster-klein + .muster-klein { margin-top: 0.125rem; }
+.muster-hinweis { opacity: 0.6; }
 .muster-dank { min-height: 1.3em; }
 .muster-leiste { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 4px; }
 .muster-weg { display: flex; gap: 5px; }
 .muster-weg i { width: 16px; height: 2px; background: currentColor; opacity: 0.3; }
 .muster-weg .an { opacity: 1; }
 .muster-worte { display: flex; gap: 22px; }
+
+/* Die Seite „Anschreiben“ mit den Klassen der Karte. Dort ist `.karte` der ganze Bildschirm, hier ein Feld in
+   Handygröße, als Ganzes verkleinert. */
+.muster-brief.karte {
+  position: absolute; inset: 0 auto auto 0; width: calc(var(--muster-b) * 1px); height: calc(var(--muster-h) * 1px);
+  transform-origin: 0 0; transform: scale(tan(atan2(100cqw, var(--muster-b) * 1px))); text-align: left;
+}
+.muster-brief .ansage-text, .muster-brief .leiste { animation: none; }
+.muster-knopf { display: inline-flex; align-items: center; cursor: default; }
+.muster-laengen { margin-top: 0.35rem; }
+.muster-laengen .chip { min-height: 2.75rem; }
+
+/* ---------- Fußkante ---------- */
+.muster-pruefung { max-width: 100rem; }
+.muster-pruefung h2 { margin: 2rem 0 0.75rem; font-size: 1.15rem; }
+.muster-pruefung .muster-bogen { grid-template-columns: repeat(auto-fill, minmax(9rem, 1fr)); }
+.muster-befund { display: block; font-variant-numeric: tabular-nums; line-height: 1.3; }
+.muster-befund.schlecht { color: #ff8a6a; font-weight: 700; }
 
 /* ---------- Großansicht ---------- */
 html:has(.muster-gross[open]) { overflow: hidden; }
@@ -69,7 +91,7 @@ html:has(.muster-gross[open]) { overflow: hidden; }
 .muster-gross-kopf h2 { margin: 0; font-size: 1.25rem; line-height: 1.2; }
 .muster-gross-kopf .taste { min-height: 2.75rem; }
 .muster-gross-bild { container-type: size; display: grid; place-items: center; }
-.muster-gross .muster-karte { width: min(100cqw, 50cqh); }
+.muster-gross .muster-karte { width: min(100cqw, 100cqh * var(--muster-b, 390) / var(--muster-h, 780)); }
 
 @media (hover: hover) {
   .muster .taste:hover, .muster .chip:hover { border-color: var(--text); }

@@ -6,18 +6,18 @@ const ANFANG: Empfaenger[] = [
   {
     id: 1, name: 'Mara', typ: 'person', telefon: '0171 0000001', link: 'https://www.instagram.com/merktext.link.mara',
     kuerzel: 'k7m3xq', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
-    aufrufe: 0, danke: '', notiz: 'merktext-notiz-mara', karte: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-mara', karte: '',
   },
   {
     id: 2, name: 'Familie Müller', typ: '', telefon: '', link: '',
     kuerzel: 'mueller-h4tz', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
-    aufrufe: 0, danke: '', notiz: '', karte: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: '', karte: '',
   },
   {
     // Karte aus der Zeit vor den Kurzlinks: ohne Palette, mit eigenen Sprüchen und Instagram-Namen.
     id: 3, name: 'Jonas Beispiel', typ: 'person', telefon: '+49 171 0000003', link: '',
     kuerzel: 'jonas-p7wd', kuerzelAlt: '', anschreiben: '', gruss: 'Danke für die gemeinsamen Touren in diesem Jahr.',
-    status: '', angeschrieben: '', geoeffnet: '', aufrufe: 0, danke: '', notiz: 'merktext-notiz-jonas',
+    status: '', angeschrieben: '', geoeffnet: '', aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-jonas',
     karte: JSON.stringify({
       eigenschaften: ['gediegen'],
       szenen: ['echo', 'worte', 'kranz'],

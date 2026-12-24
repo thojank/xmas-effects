@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { aendereEmpfaenger, empfaengerPerKuerzel } from '@/lib/baserow';
 import { jetztInBerlin } from '@/lib/text';
+import { ZUSTAENDE, hatGeantwortet } from '@/lib/typen';
 
 // Die Karte ruft das beim ersten Wechsel vom Auftakt auf, nicht beim Laden. So zählen Vorschau-Abrufe der Messenger nicht mit.
 export async function POST(anfrage: Request) {
@@ -11,7 +12,8 @@ export async function POST(anfrage: Request) {
       await aendereEmpfaenger(e.id, {
         aufrufe: e.aufrufe + 1,
         geoeffnet: e.geoeffnet || jetztInBerlin(),
-        status: 'geöffnet',
+        // Wer schon geantwortet hat und die Karte noch einmal öffnet, bleibt „geantwortet“.
+        status: ZUSTAENDE[hatGeantwortet(e) ? 'geantwortet' : 'geoeffnet'],
       });
     }
   } catch (fehler) {

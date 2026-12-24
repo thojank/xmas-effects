@@ -38,7 +38,15 @@ export function standardAnschreiben(typ: Typ): string {
     : 'Wir wünschen euch frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.';
 }
 
+/** Frage nach dem Tipp auf „Danke“. Wie beim Anschreiben sind beide Fassungen ausgeschrieben. */
+export function rueckfrage(typ: Typ): string {
+  return typ === 'person' ? 'Magst du uns etwas zurückschreiben?' : 'Mögt ihr uns etwas zurückschreiben?';
+}
+
 export const ABSENDER = process.env.NEXT_PUBLIC_ABSENDER?.trim() || 'Die Jankowskis: Claudia, Thorsten, Arthur, Richard';
+
+/** Beschreibung des Links im Messenger, unter dem Titel „Für {Name}“. */
+export const LINKTEXT = 'Frohe Weihnachten von den Jankowskis';
 
 export type Absender = { gross: string; klein: string };
 

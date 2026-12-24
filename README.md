@@ -29,7 +29,7 @@ Auf der Karte:
 1. **Auftakt**: Der Name füllt das ganze Bild und bewegt sich sofort. Im Hochformat läuft er gedreht, im Querformat waagerecht. Ein Tipp, ein Wisch oder „Weiter“ führt weiter.
 2. **Anschreiben**: unser Text, darunter groß „Die Jankowskis“ und klein die Zeile mit unseren Namen.
 3. **Szenen**: je ein Effekt und ein Spruch.
-4. **Schluss**: der Absender als Plakat, darunter der Gruß, falls ausgefüllt, „Danke“ und „Nochmal“.
+4. **Schluss**: der Absender als Plakat, darunter der Gruß, falls ausgefüllt, „Danke“ und „Nochmal“. Nach „Danke“ fragt die Karte „Magst du uns etwas zurückschreiben?“ und zeigt ein Textfeld, siehe „Antworten von der Karte“.
 
 Wischen geht in beide Richtungen, am Rechner auch mit den Pfeiltasten. Nichts läuft von selbst weiter. Wer am Gerät reduzierte Bewegung eingestellt hat, sieht jedes Plakat als Standbild.
 
@@ -59,7 +59,7 @@ Auf Vercel stehen dieselben Variablen. Die beiden mit `NEXT_PUBLIC_` wirken erst
 
 ## Baserow-Tabelle
 
-Fünfzehn Felder, alle als Text:
+Sechzehn Felder, alle als Text:
 
 | Feld | Typ | Inhalt |
 |---|---|---|
@@ -76,6 +76,7 @@ Fünfzehn Felder, alle als Text:
 | `Geoeffnet` | Einzeiliger Text | Zeitpunkt des ersten Öffnens |
 | `Aufrufe` | Einzeiliger Text | Zahl der Aufrufe |
 | `Danke` | Einzeiliger Text | Zeitpunkt des ersten Tipps auf „Danke“ |
+| `Antwort` | Langer Text | Nachricht von der Karte. Die erste Zeile schreibt die App, darunter steht der Text. Fehlt das Feld, bleibt „Danke“ ein Zähler ohne Textfeld. |
 | `Notiz` | Langer Text | Freie Notiz. Die App zeigt sie nirgends an, auch die KI bekommt sie nicht. |
 | `Karte` | Langer Text | Gestaltung als JSON. Nicht von Hand pflegen. |
 
@@ -93,10 +94,23 @@ Telefon, Link und Notizen erscheinen nie auf der Karte und nie in ihrem Quelltex
 | Link kopiert | Beim ersten „Kopieren“. Ein späterer Status wird nicht zurückgestuft. |
 | verschickt | Wenn du den Schalter setzt. Zurücknehmen führt auf „Link kopiert“. |
 | geöffnet | Beim ersten Weiterblättern auf der Karte. Bleibt danach immer stehen. |
+| geantwortet | Sobald von der Karte eine Nachricht gekommen ist. Bleibt danach stehen. |
 
 - Bloßes Laden zählt nicht. Vorschau-Abrufe der Messenger zählen dadurch nicht mit.
-- Links mit `?vorschau=1` zählen weder Öffnen noch „Danke“.
+- Links mit `?vorschau=1` zählen weder Öffnen noch „Danke“ und senden keine Antwort.
 - Ein Tipp auf „Danke“ erscheint in der Übersicht mit Zeitpunkt. Der erste bleibt stehen.
+
+## Antworten von der Karte
+
+Wer am Schluss „Danke“ tippt, kann bis zu 280 Zeichen zurückschreiben. Die Übersicht zeigt die Nachricht beim Empfänger, Karten mit Antwort stehen oben, die jüngste zuerst.
+
+- Voraussetzung ist das Feld `Antwort` in Baserow. Ohne das Feld zeigt die Karte nach „Danke“ wie bisher „Danke zurück! Wir freuen uns.“, und die Versandseite nennt das fehlende Feld.
+- Je Karte gibt es eine Antwort. Wer noch einmal schreibt, ersetzt die alte.
+- Schreiben kann nur, wer den Link der Karte hat. Je Karte gehen höchstens fünf Nachrichten in einer Stunde durch, danach bittet die Karte um Geduld.
+- Die Nachricht ist reiner Text. Steuerzeichen fallen weg, die Übersicht gibt sie maskiert aus.
+- Die Karte zeigt eine gespeicherte Antwort nie wieder an, auch nicht im Quelltext.
+- In der Vorschau (`?vorschau=1` und auf der Gestaltungsseite) erscheint das Textfeld, es wird aber nichts gesendet.
+- Die erste Zeile im Feld gehört der App: Zeitpunkt und die Schreibvorgänge der letzten Stunde. Bitte nicht ändern, der Text darunter lässt sich in Baserow bearbeiten oder löschen.
 
 ## Kurzlinks und alte Links
 
@@ -120,10 +134,10 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
   - Stichworte laufen auf der Karte in Textbaum, Kreis und Kugel mit.
   - Notizen sind nur für die KI. Sie stehen im Feld `Karte`, nicht im Feld `Notiz`.
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit der Ansprache.
-- **Szenen**: sechs Effekte, siehe unten. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
-- **Sprüche**: 25 zur Auswahl, verteilt in der Reihenfolge des Anhakens. Fehlen welche, ergänzt die App passende. Eigene Sprüche alter Karten gelten, bis du einen aus der Liste wählst.
+- **Szenen**: sechs Effekte, siehe unten. Neue Karten beginnen mit allen sechs in der Reihenfolge Textbaum, Kreis, Echo, Kugel, Schwerkraft, Zusammenfinden. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
+- **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
-- **Zufallsvorschlag** würfelt Szenen, Sprüche, Farben, Schrift und Eigenschaften. Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI. Änderungen von Hand nimmt es nicht zurück.
+- **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI. Änderungen von Hand nimmt es nicht zurück.
 
 ### Farben
 
@@ -134,7 +148,7 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
 
 ### Schrift
 
-Jede Karte hat eine Schrift für alle Plakate: Bricolage Grotesque (Standard), Anybody, Archivo, Big Shoulders Display, Unbounded, Fraunces, Playfair oder Martian Mono. Die Liste zeigt jede am Namen der Karte. Anschreiben, Sprüche und Bedienung stehen immer in Instrument Serif.
+Jede Karte hat eine Schrift für alle Plakate: Bricolage Grotesque (Standard), Anybody, Archivo, Big Shoulders Display, Unbounded, Fraunces, Playfair oder Martian Mono. Die Liste zeigt jede am Namen der Karte. Auch der Text des Anschreibens steht in dieser Schrift und füllt seinen Platz: kurze Texte groß, lange klein, was auch klein nicht passt, rollt. Sprüche, Absender, Gruß und Bedienung stehen immer in Instrument Serif. Das Vorschaubild im Messenger zeigt den Namen in der Schrift und den Farben der Karte.
 
 ### Schnee und Eigenschaften
 
@@ -154,7 +168,9 @@ Jede Karte hat eine Schrift für alle Plakate: Bricolage Grotesque (Standard), A
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts.
+
+`/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`.
 
 
 ## KI
@@ -209,6 +225,15 @@ Danach:
 7. Mit KI-Schlüssel beide KI-Knöpfe einmal ausprobieren.
 
 **Schon verschickte Links sehen nach dem Zusammenführen neu aus.** Alte Karten rechnet die App beim Lesen um: Aus der Farbstimmung oder den Eigenschaften werden Grund und Schriftfarbe, dazu kommt die Standardschrift, ohne Akzent und ohne Schnee. In Baserow ändert sich dabei nichts, erst „Speichern“ schreibt die neue Form.
+
+## Umstellung auf Runde 3
+
+1. In Baserow das Feld `Antwort` als „Langer Text“ anlegen, genau so geschrieben. Die Reihenfolge ist frei: Solange das Feld fehlt, bleibt „Danke“ wie bisher und die Versandseite nennt das fehlende Feld.
+2. Zusammenführen und das Deployment abwarten.
+3. Eine Karte im Messenger verschicken und das Vorschaubild ansehen. WhatsApp merkt sich Vorschaubilder, bei schon verschickten Links bleibt oft das alte stehen.
+4. Auf einem iPhone am Schluss „Danke“ tippen, etwas schreiben und senden. Die Nachricht muss in der Übersicht oben erscheinen.
+
+Karten, bei denen nie Szenen gespeichert wurden, zeigen danach sechs statt drei Szenen. Gespeicherte Karten behalten ihre Szenen und Sprüche.
 
 ## Anpassen
 

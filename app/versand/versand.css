@@ -24,6 +24,11 @@
 .marke.kopiert { border-color: var(--text); }
 .marke.verschickt { border-color: var(--gold); color: var(--gold); }
 .marke.geoeffnet { background: var(--gold); border-color: var(--gold); color: var(--grund); font-weight: 700; }
+.marke.geantwortet { background: var(--text); border-color: var(--text); color: var(--grund); font-weight: 700; }
+/* Antwort von der Karte: fremder Text, deshalb mit Umbruch an jeder Stelle und ohne Auszeichnung. */
+.zeile .antwort { margin: 0; padding-left: 0.9rem; border-left: 2px solid var(--gold); display: grid; gap: 0.25rem; }
+.zeile .antwort blockquote { margin: 0; max-width: 40rem; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; }
+.zeile .antwort figcaption { font-size: 0.8rem; color: var(--leise); }
 .kurzlink { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .link { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; color: var(--leise); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .rueckmeldung { font-size: 0.9rem; color: var(--gold); }
@@ -129,7 +134,7 @@ html:has(.gestalten) { scroll-padding-bottom: 10rem; }
 .familie { margin-top: 0.75rem; }
 .familie h4 { margin-bottom: 0.3rem; font-size: 0.85rem; font-weight: 500; color: var(--gold); }
 .raster { display: grid; grid-template-columns: repeat(auto-fill, minmax(13.5rem, 1fr)); gap: 0.15rem 0.5rem; }
-.unter + .raster, .hinweis-eigen + .raster { margin-top: 0.5rem; }
+.unter + .raster { margin-top: 0.5rem; }
 .wahl { display: flex; align-items: flex-start; gap: 0.6rem; min-height: 2.5rem; padding: 0.5rem; border-radius: 0.5rem; cursor: pointer; }
 .wahl input {
   appearance: none; flex: none; display: grid; place-items: center; width: 1.15rem; height: 1.15rem; margin: 0.1rem 0 0;
@@ -140,10 +145,15 @@ html:has(.gestalten) { scroll-padding-bottom: 10rem; }
   content: ''; width: 0.34rem; height: 0.62rem; margin-top: -0.12rem;
   border: solid var(--grund); border-width: 0 2.5px 2.5px 0; transform: rotate(45deg);
 }
+/* Eines von vielen ist rund, mehrere von vielen eckig. */
+.wahl input[type='radio'] { border-radius: 50%; }
+.wahl input[type='radio']:checked { background: transparent; }
+.wahl input[type='radio']:checked::after { width: 0.55rem; height: 0.55rem; margin: 0; border: 0; border-radius: 50%; background: var(--gold); transform: none; }
 .wahl span { flex: 1; min-width: 0; line-height: 1.3; }
 .wahl b { margin-top: 0.15rem; font-size: 0.75rem; color: var(--gold); white-space: nowrap; }
 .wahl b.ohne { color: var(--leise); font-weight: 400; }
-.gestalten .hinweis-eigen { margin-top: 0.5rem; padding: 0.6rem 0.75rem; border-left: 3px solid var(--gold); background: var(--hauch); font-size: 0.9rem; }
+.eigener-spruch { margin-top: 0.5rem; }
+.folge li[aria-current] { border-color: var(--gold); }
 
 .dock {
   position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.4rem 1rem;

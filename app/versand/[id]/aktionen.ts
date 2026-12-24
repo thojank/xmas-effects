@@ -2,7 +2,7 @@
 
 import { revalidatePath } from 'next/cache';
 import { aendereEmpfaenger, empfaengerPerId } from '@/lib/baserow';
-import { LAENGEN, STANDARD, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
+import { LAENGEN, STANDARD, alsKartenJson, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
 import { kiAnschreiben, kiAnweisung } from '@/lib/ki';
 import type { Typ } from '@/lib/typen';
 import { istAngemeldet } from '@/lib/zugang';
@@ -31,7 +31,7 @@ export async function speichereKarte(id: number, roh: Eingaben): Promise<string>
       link,
       telefon: zeile(roh?.telefon, LAENGEN.telefon),
       // Der alte Instagram-Name belegt einen leeren Link vor. Wer den Link leert, will ihn nicht zurückbekommen.
-      karte: JSON.stringify(link ? einstellung : { ...einstellung, insta: '' }),
+      karte: alsKartenJson(link ? einstellung : { ...einstellung, insta: '' }),
     });
   } catch (fehler) {
     // Fehlt nur ein Feld in Baserow, ist der Rest gespeichert. Die Übersicht soll das zeigen.

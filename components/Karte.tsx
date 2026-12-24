@@ -1,9 +1,11 @@
 'use client';
 
 import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
-import type { CSSProperties, MouseEvent, PointerEvent as ZeigerEreignis } from 'react';
+import type { CSSProperties, FormEvent, MouseEvent, PointerEvent as ZeigerEreignis } from 'react';
+import { ANTWORT } from '@/lib/antwort';
 import { kartenDatenAus, type KartenDaten } from '@/lib/karte';
 import { saetze } from '@/lib/text';
+import Brief, { ladeKartenschrift } from './Brief';
 import {
   bauePlakat, baueSchnee, ladeErsatzschrift, plakatFeld, richteLeinwand, spuleVor, zeichneBild,
   type Augenblick, type Plakat, type Schnee, type Zeiger,
@@ -14,8 +16,10 @@ type Props = {
   karte: KartenDaten;
   /** Kürzel des Empfängers; nur wenn gesetzt, zählen Öffnen und „Danke“. */
   code?: string;
-  /** Vorschau der Versandseite: zeigt „Danke“, sendet aber nichts. */
+  /** Vorschau der Versandseite: zeigt „Danke“ und das Textfeld, sendet aber nichts. */
   vorschau?: boolean;
+  /** Nach „Danke“ folgt ein Textfeld für eine Nachricht zurück. Ohne das Feld `Antwort` in Baserow bleibt es weg. */
+  rueckkanal?: boolean;
   /** Startstation, nur mit `vorschau`. */
   ab?: string;
 };
@@ -60,7 +64,12 @@ function melde(pfad: '/api/geoeffnet' | '/api/danke', code: string) {
   });
 }
 
-/** Lange Texte und solche mit vielen Absätzen brauchen kleinere Schrift. */
+/** Ab so wenigen freien Zeichen nennt das Textfeld den Rest. */
+const REST_ZEIGEN = 40;
+const NICHT_GEKLAPPT = 'Das hat nicht geklappt. Bitte gleich noch einmal senden.';
+const ZU_OFT = 'Das waren viele Nachrichten. In einer Stunde geht es wieder.';
+
+/** Lange Grüße am Schluss und solche mit vielen Absätzen rollen. */
 function istLang(text: string) {
   return text.length + 35 * (text.split('\n').length - 1) > 160;
 }
@@ -69,7 +78,7 @@ function stationenVon(karte: KartenDaten) {
   return ['auftakt', 'anschreiben', ...karte.szenen.map((s) => s.effekt), 'schluss'];
 }
 
-export default function Karte({ karte: geladen, code, vorschau = false, ab }: Props) {
+export default function Karte({ karte: geladen, code, vorschau = false, rueckkanal = false, ab }: Props) {
   // Ungespeicherter Stand der Versandseite, nur in der Vorschau.
   const [entwurf, setEntwurf] = useState<KartenDaten | null>(null);
   const karte = entwurf ?? geladen;
@@ -79,6 +88,10 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
   const stationen = stationenVon(karte);
   const [station, setStation] = useState(() => (vorschau && ab && stationen.includes(ab) ? ab : 'auftakt'));
   const [gedankt, setGedankt] = useState(false);
+  const [nachricht, setNachricht] = useState('');
+  const [sendung, setSendung] = useState<'offen' | 'sendet' | 'angekommen'>('offen');
+  const [stoerung, setStoerung] = useState('');
+  const dankzeile = useRef<HTMLParagraphElement>(null);
   const flaeche = useRef<HTMLElement>(null);
   const leinwand = useRef<HTMLCanvasElement>(null);
   const fuss = useRef<HTMLDivElement>(null);
@@ -132,7 +145,8 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
 
   const gedrueckt = (e: ZeigerEreignis) => {
     // Zwei Finger vergrößern die Seite. Der erste darf dann weder als Wisch noch als Tipp enden.
-    if (!e.isPrimary) {
+    // Im Textfeld gehört der Finger dem Schreiben und Markieren, nicht dem Wischen.
+    if (!e.isPrimary || (e.target as Element).closest('.rueckkanal')) {
       druck.current = null;
       return;
     }
@@ -179,10 +193,46 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
     if (code) melde('/api/danke', code);
   };
 
+  const sende = async (ev: FormEvent) => {
+    ev.preventDefault();
+    const text = nachricht.trim();
+    if (!text || sendung !== 'offen') return;
+    setStoerung('');
+    // In der Vorschau geht nichts hinaus. Die Bestätigung erscheint trotzdem, damit man sie ansehen kann.
+    if (!code) {
+      setSendung('angekommen');
+      return;
+    }
+    setSendung('sendet');
+    try {
+      const antwort = await fetch('/api/antwort', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ code, text }),
+      });
+      if (antwort.ok) {
+        setSendung('angekommen');
+        return;
+      }
+      setStoerung(antwort.status === 429 ? ZU_OFT : NICHT_GEKLAPPT);
+    } catch {
+      setStoerung(NICHT_GEKLAPPT);
+    }
+    // Der Text bleibt im Feld stehen, damit ihn niemand zweimal tippen muss.
+    setSendung('offen');
+  };
+
+  // Mit dem Formular verschwindet der Knopf, der den Fokus hatte. Er geht an die Bestätigung.
+  useEffect(() => {
+    if (sendung === 'angekommen') dankzeile.current?.focus({ preventScroll: true });
+  }, [sendung]);
+
   useEffect(() => {
     const taste = (e: KeyboardEvent) => {
       // Mit Zusatztaste gehören die Pfeile dem Browser, etwa Alt und Pfeil links für den Verlauf.
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+      // Im Textfeld bewegen die Pfeile die Schreibmarke.
+      if (e.target instanceof Element && e.target.closest('textarea, input')) return;
       if (e.key === 'ArrowRight') gehe(1);
       if (e.key === 'ArrowLeft') gehe(-1);
     };
@@ -270,6 +320,11 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
       clearTimeout(frist);
     };
   }, [look.schrift, textSchluessel]);
+
+  // Die Schrift des Anschreibens lädt schon am Auftakt, sonst stünde der Text erst in der Ersatzschrift.
+  useEffect(() => {
+    void ladeKartenschrift(look.schrift, anschreiben);
+  }, [look.schrift, anschreiben]);
 
   useEffect(() => {
     const cv = leinwand.current;
@@ -452,6 +507,9 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
   const amSchluss = station === 'schluss';
   const imBrief = station === 'anschreiben';
   const mitDanke = amSchluss && (Boolean(code) || vorschau);
+  const schreibt = mitDanke && rueckkanal && gedankt && sendung !== 'angekommen';
+  const dankText = !gedankt ? '' : sendung === 'angekommen' ? `Angekommen. Danke, ${name}!` : rueckkanal ? karte.rueckfrage : 'Danke zurück! Wir freuen uns.';
+  const rest = ANTWORT.laenge - nachricht.length;
   const szene = szenen.find((s) => s.effekt === station);
   const werte = {
     '--grund': look.farben.grund, '--text': look.farben.schrift, '--akzent': look.farben.akzent, '--stationen': stationen.length,
@@ -473,27 +531,57 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
     >
       <canvas ref={leinwand} className="leinwand" aria-hidden="true" />
 
-      <div ref={fuss} className={`fuss${imBrief ? ' fuss-brief' : ''}${imBrief && istLang(anschreiben) ? ' lang' : ''}${mitDanke ? ' fuss-danke' : ''}`}>
+      <div ref={fuss} className={`fuss${imBrief ? ' fuss-brief' : ''}${mitDanke ? ' fuss-danke' : ''}`}>
         {/* Die Zeile hält ihren Platz von Anfang an frei, damit sich das Plakat nach „Danke“ nicht verschiebt. */}
-        {mitDanke && <p className="klein dank" role="status">{gedankt && 'Danke zurück! Wir freuen uns.'}</p>}
+        {mitDanke && (
+          <div className="dank">
+            {/* Solange das Formular offen ist, steht die Frage sichtbar an seinem Textfeld. */}
+            <p ref={dankzeile} className={`klein${schreibt ? ' nur-vorleser' : ''}`} role="status" tabIndex={-1}>{dankText}</p>
+            {schreibt && (
+              <form className="rueckkanal" onSubmit={sende}>
+                <div className="rueckkanal-kopf">
+                  <label className="klein" htmlFor="rueckkanal-text">{karte.rueckfrage}</label>
+                  <button className="knopf" aria-disabled={!nachricht.trim() || sendung === 'sendet'}>
+                    {sendung === 'sendet' ? 'Sendet …' : 'Senden'}
+                  </button>
+                </div>
+                {/* Der Platzhalter aus einem Leerzeichen lässt das Stylesheet erkennen, ob etwas im Feld steht. */}
+                <textarea
+                  id="rueckkanal-text"
+                  rows={1}
+                  maxLength={ANTWORT.laenge}
+                  placeholder=" "
+                  autoComplete="off"
+                  value={nachricht}
+                  onChange={(ev) => setNachricht(ev.target.value)}
+                  aria-describedby="rueckkanal-rest"
+                />
+                <p id="rueckkanal-rest" className="klein rueckkanal-rest">
+                  <span role="alert">{stoerung}</span>
+                  {!stoerung && rest <= REST_ZEIGEN && <span className="hinweis">Noch {rest} Zeichen</span>}
+                </p>
+              </form>
+            )}
+          </div>
+        )}
         <div className="ansage" role="status">
           <div className="ansage-text" key={station}>
             <p className="nur-vorleser">Seite {nr + 1} von {stationen.length}</p>
             {imBrief && (
               <>
-                <p className="anschreiben">{anschreiben}</p>
+                <Brief text={anschreiben} schrift={look.schrift} />
                 <p className="absender" style={zeichen(absender.gross)}>{absender.gross}</p>
               </>
             )}
             {amSchluss && <h1 className="nur-vorleser">{absender.gross}</h1>}
             <div className="kleintext">
               {station === 'auftakt' && <h1 className="klein">Für {name}</h1>}
-              {szene && (
+              {szene?.spruch && (
                 <p className="klein spruch">
                   {saetze(szene.spruch).map((satz, i) => <Fragment key={i}><span>{satz}</span>{' '}</Fragment>)}
                 </p>
               )}
-              {szene?.hinweis && <p className="klein">{szene.hinweis}</p>}
+              {szene?.hinweis && <p className="klein hinweis">{szene.hinweis}</p>}
               {amSchluss && gruss && <p className={`klein gruss${istLang(gruss) ? ' lang' : ''}`}>{gruss}</p>}
               {(imBrief || amSchluss) && namen}
             </div>

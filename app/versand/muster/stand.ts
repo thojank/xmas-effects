@@ -3,6 +3,7 @@
 import { FARBVORLAGEN, leseHex, type Farben } from '@/lib/farben';
 import { BAUSTEINE, LAENGEN } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
+import { standardAnschreiben } from '@/lib/text';
 
 /** Fester Zeitpunkt für alle Kacheln, `ruhe` für das Standbild je Effekt, `null` für die laufende Schleife. */
 export type Zeitwahl = number | 'ruhe' | null;
@@ -16,7 +17,47 @@ export type Stand = {
   t: Zeitwahl;
   /** Station der Großansicht. */
   gross: string | null;
+  /** Textlänge in der Kachel „Anschreiben“. */
+  brief: Brieflaenge;
+  /** Logische Größe der Karte in den Kacheln. */
+  format: Format;
 };
+
+/** Größe einer Karte in px. */
+export type Format = { b: number; h: number };
+
+/**
+ * Die Größen zur Wahl. Die erste ist die Vorgabe, wie in der Vorschau von „Karte gestalten“. Die übrigen sind die
+ * der Abnahme: iPhone 14 in Safari mit Leisten, im Browser von WhatsApp, ohne Leisten, dazu ein kleines Android.
+ */
+export const FORMATE: readonly (Format & { name: string })[] = [
+  { b: 390, h: 780, name: '390 × 780' },
+  { b: 390, h: 664, name: '390 × 664' },
+  { b: 390, h: 750, name: '390 × 750' },
+  { b: 390, h: 844, name: '390 × 844' },
+  { b: 360, h: 640, name: '360 × 640' },
+];
+export const formatName = ({ b, h }: Format) => `${b}x${h}`;
+const leseFormat = (wert: string | undefined): Format => FORMATE.find((format) => formatName(format) === wert) ?? FORMATE[0];
+
+/** Drei Längen für die Kachel „Anschreiben“: der Standardtext, ein üblicher eigener Text und die volle Länge. */
+export const BRIEFTEXTE = {
+  kurz: { name: 'kurz', text: standardAnschreiben('familie') },
+  mittel: {
+    name: 'mittel',
+    text: 'Ihr Lieben, was für ein Jahr! Danke für die Abende am Küchentisch, für euren Übermut und für jedes Stück Kuchen. '
+      + 'Wir wünschen euch frohe Weihnachten und ruhige Tage zwischen den Jahren. Auf ein Wiedersehen im Januar!',
+  },
+  lang: {
+    name: 'lang',
+    text: 'Ihr Lieben, was für ein Jahr! Danke für die Abende am Küchentisch, für euren Übermut und für jedes Stück Kuchen '
+      + 'über den Gartenzaun.\nWir denken gern an den Sommer zurück: an das Straßenfest und an den '
+      + 'Abend, an dem niemand nach Hause wollte.\nFrohe Weihnachten, ruhige Tage zwischen den '
+      + 'Jahren und einen guten Start ins neue Jahr. Auf ein Wiedersehen im Januar, wir freuen uns schon darauf!',
+  },
+} as const;
+export type Brieflaenge = keyof typeof BRIEFTEXTE;
+const leseBrief = (wert: string | undefined): Brieflaenge => (wert !== undefined && Object.hasOwn(BRIEFTEXTE, wert) ? (wert as Brieflaenge) : 'kurz');
 
 /** Alle Kacheln in der Reihenfolge des Bogens. */
 export const STATIONEN: readonly { id: string; name: string }[] = [
@@ -64,14 +105,18 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
     },
     t: leseZeit(wert('t')),
     gross: STATIONEN.find(({ id }) => id === wert('gross'))?.id ?? null,
+    brief: leseBrief(wert('brief')),
+    format: leseFormat(wert('format')),
   };
 }
 
 /** Gegenstück zu `leseStand`, mit führendem Fragezeichen. */
-export function alsAdresse({ name, schrift, farben, t, gross }: Stand): string {
+export function alsAdresse({ name, schrift, farben, t, gross, brief, format }: Stand): string {
   const angaben = new URLSearchParams({ name, schrift, grund: farben.grund.slice(1), farbe: farben.schrift.slice(1) });
   if (farben.akzent) angaben.set('akzent', farben.akzent.slice(1));
   if (t !== null) angaben.set('t', String(t));
   if (gross) angaben.set('gross', gross);
+  if (brief !== 'kurz') angaben.set('brief', brief);
+  if (formatName(format) !== formatName(FORMATE[0])) angaben.set('format', formatName(format));
   return `?${angaben}`;
 }

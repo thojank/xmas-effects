@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { ladeErsatzschrift } from '@/components/szenen';
 import { ladeUmriss } from '@/components/umriss';
@@ -10,10 +10,11 @@ import { BAUSTEINE, LAENGEN, STANDARD, fuerKarte } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
 import Farbwahl from '../Farbwahl';
 import Schriftwahl from '../Schriftwahl';
+import Briefkachel from './Briefkachel';
 import Grossansicht from './Grossansicht';
 import Kachel, { kachelId } from './Kachel';
 import type { Vorlage } from './Kartenbild';
-import { SCHNELLWAHL, STATIONEN, alsAdresse, gezeigterName, leseStand, type Stand } from './stand';
+import { FORMATE, SCHNELLWAHL, STATIONEN, alsAdresse, formatName, gezeigterName, leseStand, type Stand } from './stand';
 
 /** Safari erlaubt nur rund 100 neue Adressen in 30 Sekunden, der Farbwähler liefert beim Ziehen weit mehr. */
 const WARTE_ADRESSE = 400;
@@ -27,11 +28,13 @@ const hoereBewegung = (melde: () => void) => {
 
 export default function Muster({ anfang }: { anfang: Stand }) {
   const [stand, setStand] = useState(anfang);
+  /** Stand für das Vorschaubild. Folgt mit Abstand, damit der Farbwähler beim Ziehen nicht je Schritt ein Bild abruft. */
+  const [gebremst, setGebremst] = useState(anfang);
   const [vorlage, setVorlage] = useState<Vorlage | null>(null);
   /** Aufgeklappte Auswahl auf schmalen Geräten. Am Rechner stehen beide immer offen. */
   const [offen, setOffen] = useState<'farben' | 'schrift' | null>(null);
   const ruhig = useSyncExternalStore(hoereBewegung, () => window.matchMedia(WENIGER_BEWEGUNG).matches, () => false);
-  const { schrift, farben, t, gross } = stand;
+  const { schrift, farben, t, gross, format } = stand;
   const name = gezeigterName(stand.name);
   const aendere = (teil: Partial<Stand>) => setStand((bisher) => ({ ...bisher, ...teil }));
 
@@ -50,6 +53,7 @@ export default function Muster({ anfang }: { anfang: Stand }) {
     const warte = setTimeout(() => {
       const adresse = alsAdresse(stand);
       if (adresse !== window.location.search) window.history.replaceState(null, '', adresse);
+      setGebremst(stand);
     }, WARTE_ADRESSE);
     return () => clearTimeout(warte);
   }, [stand]);
@@ -70,7 +74,7 @@ export default function Muster({ anfang }: { anfang: Stand }) {
 
   const offeneStation = STATIONEN.find(({ id }) => id === gross);
   const farbname = FARBVORLAGEN.find((v) => v.grund === farben.grund && v.schrift === farben.schrift)?.name ?? 'eigene';
-  const bild = { karte, vorlage, t, ruhig };
+  const bild = { karte, vorlage, t, ruhig, format };
 
   return (
     <div className="versand muster">
@@ -117,15 +121,30 @@ export default function Muster({ anfang }: { anfang: Stand }) {
               </button>
             )}
           {typeof t === 'number' && <p>Festes Bild bei t = {String(t).replace('.', ',')}</p>}
+          <div className="chips" role="group" aria-label="Größe der Karte in Pixeln">
+            {FORMATE.map((wahl) => (
+              <button key={wahl.name} type="button" className="chip" aria-pressed={formatName(wahl) === formatName(format)} onClick={() => aendere({ format: { b: wahl.b, h: wahl.h } })}>{wahl.name}</button>
+            ))}
+          </div>
+          <Link href={`/versand/muster/fusskante${alsAdresse({ ...gebremst, gross: null })}`} prefetch={false}>Fußkante prüfen</Link>
         </div>
         <div role="status">
           {vorlage && !vorlage.umriss && (
             <p className="meldung">Die Umrisse für {schriftZu(vorlage.schrift).name} ließen sich nicht laden. Zu sehen ist das Ersatzplakat.</p>
           )}
         </div>
+        <figure className="muster-vorschau">
+          {/* Kein next/image: Das Bild entsteht je Anfrage auf dem Server und soll unverändert ankommen. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/versand/muster/vorschaubild${alsAdresse({ ...gebremst, t: null, gross: null, brief: 'kurz' })}`} width={1200} height={630} alt={`Vorschaubild für ${gezeigterName(gebremst.name)}`} />
+          <figcaption>Linkvorschau im Messenger</figcaption>
+        </figure>
         <ul className="muster-bogen" aria-busy={vorlage?.name !== name || vorlage.schrift !== schrift}>
           {STATIONEN.map((station) => (
-            <Kachel key={station.id} {...station} {...bild} verdeckt={gross !== null} oeffne={() => aendere({ gross: station.id })} />
+            <Fragment key={station.id}>
+              <Kachel {...station} {...bild} verdeckt={gross !== null} oeffne={() => aendere({ gross: station.id })} />
+              {station.id === 'auftakt' && <Briefkachel karte={karte} laenge={stand.brief} waehle={(brief) => aendere({ brief })} format={format} />}
+            </Fragment>
           ))}
         </ul>
       </main>

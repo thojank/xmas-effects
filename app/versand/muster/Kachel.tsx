@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KartenDaten } from '@/lib/karte';
 import Kartenbild, { type Vorlage } from './Kartenbild';
-import type { Zeitwahl } from './stand';
+import type { Format, Zeitwahl } from './stand';
 
 type Props = {
   id: string;
@@ -12,6 +12,7 @@ type Props = {
   vorlage: Vorlage | null;
   t: Zeitwahl;
   ruhig: boolean;
+  format: Format;
   /** Eine Großansicht liegt darüber. */
   verdeckt: boolean;
   oeffne: () => void;
@@ -20,7 +21,7 @@ type Props = {
 /** Nach der Großansicht geht der Fokus an diese Stelle zurück, auch wenn sie aus der Adresse kam. */
 export const kachelId = (station: string) => `kachel-${station}`;
 
-export default function Kachel({ id, name, karte, vorlage, t, ruhig, verdeckt, oeffne }: Props) {
+export default function Kachel({ id, name, karte, vorlage, t, ruhig, format, verdeckt, oeffne }: Props) {
   const knopf = useRef<HTMLButtonElement>(null);
   const [sichtbar, setSichtbar] = useState(false);
 
@@ -42,7 +43,7 @@ export default function Kachel({ id, name, karte, vorlage, t, ruhig, verdeckt, o
         aria-label={`${name} groß zeigen`}
         onClick={oeffne}
       >
-        <Kartenbild karte={karte} station={id} vorlage={vorlage} t={t} ruhig={ruhig} aktiv={sichtbar && !verdeckt} />
+        <Kartenbild karte={karte} station={id} vorlage={vorlage} t={t} ruhig={ruhig} format={format} aktiv={sichtbar && !verdeckt} />
         <span className="muster-name">{name}</span>
       </button>
     </li>

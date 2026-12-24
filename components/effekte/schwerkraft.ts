@@ -1,10 +1,13 @@
-// Schwerkraft (Baustein `kugel`): Buchstaben in einem Kreis. Ein Windstoß wirbelt sie auf, sie purzeln, dann steigt ein
-// Satz Buchstaben auf und stellt sich zum Namen, der Rest bleibt darunter liegen. Wer fliegt, wird leicht und fein, wer
-// liegt oder steht, schwer und fett. Der einzige Effekt mit Gedächtnis: Zustand ändert sich nur in `rechne`.
+// Schwerkraft (Baustein `kugel`): Das Plakatfeld ist das Gefäß. Buchstaben fallen an seinen unteren Rand, ein Windstoß
+// wirbelt sie durch das ganze Feld, dann steigt ein Satz Buchstaben auf und stellt sich oben groß zum Namen, der Rest
+// bleibt unten liegen. Wer fliegt, wird leicht und fein, wer liegt oder steht, schwer und fett. Der einzige Effekt mit
+// Gedächtnis: Zustand ändert sich nur in `rechne`.
+//
+// Gerechnet wird um die Mitte des Felds. Längen der Bewegung zählen in `einheit`, der halben kurzen Seite.
 
 import {
   kantenVon, laengeVon, mischeZeichen, pfad, setzeText, versalien,
-  type Feld, type Form, type Umriss, type Umrisszeichen,
+  type Form, type Umriss, type Umrisszeichen,
 } from '../umriss';
 import { PERIODE, namenszeilen, weich, zufall, type Augenblick, type Ctx, type Effekt } from './vertrag';
 
@@ -24,6 +27,9 @@ const RUHE = { von: 4.6, bis: 8.8 };
 /** Zweiter Windstoß derselben Runde, nur bei voller Unruhe. */
 const ZWEITER_STOSS = 1.2;
 
+/** So weit pendelt die Richtung der Schwere, im Bogenmaß. Auf dem flachen Boden rutscht sonst alles in eine Ecke. */
+const NEIGUNG = 0.3;
+
 const SAAT = 7;
 const TEILSCHRITTE = 2;
 /** So oft löst jeder Teilschritt die Überschneidungen auf. Weniger, und der Haufen sackt in sich zusammen. */
@@ -32,34 +38,45 @@ const DURCHGAENGE = 4;
 const FUGE = 2;
 /** Liegen zwei Mitten näher, stecken die Buchstaben ineinander. Anteil der beiden Umkreise. */
 const VERKEILT = 0.2;
-/** Zufällige Plätze je Buchstabe beim Aufschütten. */
+/** Zufällige Plätze je Buchstabe beim Verteilen. */
 const VERSUCHE = 40;
 const BREITENSTUFEN = 6;
 /** Schmaler als so viele Schriftgrößen je Zeichen wird der Name nicht, fett liefen seine Innenräume sonst zu. */
 const SCHMALSTES_ZEICHEN = 0.43;
-const STRICH = 2;
-/** Luft zwischen Kreislinie und Name sowie zwischen seinen Zeilen, als Anteil des Radius. */
+/** Luft zwischen den Zeilen des Namens und unter ihm, als Anteil der Einheit. */
 const LUFT = 0.045;
-/** Der Name reicht höchstens so weit unter die Kreismitte, als Anteil des Radius. Darunter liegt der Rest. */
-const NAMENSRAND = 0.36;
+/** Der Name belegt höchstens so viel der Feldhöhe. Darunter liegt der Rest. */
+const NAMENSANTEIL = 0.5;
 /** So viel des Raums unter dem Namen füllen die übrigen Buchstaben. */
-const FUELLUNG = 0.5;
+const FUELLUNG = 0.4;
 const HOECHSTENS_UEBRIGE = 30;
+/** Die übrigen Buchstaben sind höchstens so groß wie die kleinste Zeile des Namens und höchstens so hoch, als Anteil der Feldbreite. */
+const UEBRIGE = { zumNamen: 1, zurBreite: 0.2 };
+/**
+ * Richtungen, in denen die Ausdehnung eines Zeichens vermessen ist. Scheiben decken Ecken und feine Serifen nicht
+ * ab, am Boden zählt deshalb die Form selbst: Nichts reicht unter die Fußkante.
+ */
+const RICHTUNGEN = 32;
+/** Zuschlag, weil zwischen zwei Richtungen die größere gilt, und Luft zur Fußkante in px. */
+const ZWISCHEN_RICHTUNGEN = 1 / Math.cos(Math.PI / RICHTUNGEN);
+const BODENLUFT = 1;
 const KLEINSTE_SCHRIFT = 20;
 /** Darunter gilt mindestens die normale Stärke. */
 const KLEINE_SCHRIFT = 24;
 /** Reihen von Scheiben, aus denen ein Zeichen für den Zusammenstoß besteht. */
 const REIHEN = 4;
-/** Fallbeschleunigung in Radien je Sekunde im Quadrat. */
+/** Fallbeschleunigung in Einheiten je Sekunde im Quadrat. */
 const SCHWERE = 5.5;
 /** Was je Teilschritt von Tempo und Drall bleibt. */
 const DAEMPFUNG = 0.994;
 const DREHDAEMPFUNG = 0.975;
-/** So viel Stärke verliert ein Buchstabe im Flug, und ab diesem Tempo in Radien je Sekunde ist es so weit. */
+/** So viel Stärke verliert ein Buchstabe im Flug, und ab diesem Tempo in Einheiten je Sekunde ist es so weit. */
 const LEICHTER = 0.9;
 const FLUGTEMPO = 2.2;
 
 type Scheibe = { x: number; y: number };
+/** Halbe Breite und halbe Höhe des Felds. */
+type Halb = { b: number; h: number };
 type Pose = { x: number; y: number; winkel: number };
 
 type Koerper = Pose & {
@@ -78,6 +95,8 @@ type Koerper = Pose & {
   /** Die Scheiben gedreht, relativ zur Mitte des Körpers. Stimmt nach `richteScheiben`. */
   gedreht: Scheibe[];
   scheibenradius: number;
+  /** Ausdehnung der Form ab ihrer Mitte je Richtung, in Einheiten des Gevierts. Siehe `RICHTUNGEN`. */
+  ausdehnung: Float32Array;
   umkreis: number;
   masse: number;
   traegheit: number;
@@ -89,7 +108,7 @@ type Koerper = Pose & {
 
 type Zeichenkasten = { vorlage: Umrisszeichen; form: Form; x: number };
 type Namenszeile = { kaesten: Zeichenkasten[]; links: number; rechts: number; oben: number; unten: number };
-/** Namenszeile mit Maßstab und Oberkante relativ zur Kreismitte. */
+/** Namenszeile mit Maßstab und Oberkante relativ zur Feldmitte. */
 type Zeilenlage = { zeile: Namenszeile; massstab: number; y: number };
 
 function messeZeile(u: Umriss, text: string, breite: number): Namenszeile {
@@ -104,30 +123,14 @@ function messeZeile(u: Umriss, text: string, breite: number): Namenszeile {
   return { kaesten: kaesten.filter(({ form }) => form.p), ...kantenVon(satz, weit, fett) };
 }
 
-/** Reiht Zeilen ab `y` in einem Kreis vom Radius `r` untereinander, jede so groß, wie die Sehne an ihrer Stelle erlaubt. */
-function stapele(zeilen: readonly Namenszeile[], r: number, y: number, luft: number): Zeilenlage[] {
-  let oben = y;
-  return zeilen.map((zeile) => {
-    const je = { breit: zeile.rechts - zeile.links, hoch: zeile.oben - zeile.unten };
-    let [klein, gross] = [0, (2 * r) / je.breit];
-    for (let i = 0; i < 24; i++) {
-      const s = (klein + gross) / 2;
-      const weitester = Math.max(Math.abs(oben), Math.abs(oben + s * je.hoch));
-      if (weitester < r && s * je.breit <= 2 * Math.sqrt(r * r - weitester * weitester)) klein = s;
-      else gross = s;
-    }
-    const lage = { zeile, massstab: klein, y: oben };
-    oben += klein * je.hoch + luft;
-    return lage;
-  });
-}
-
-/** Der Name so groß wie möglich im oberen Teil des Kreises. Schriften mit Breitenachse dürfen dafür schmaler werden. */
-function setzeNamen(u: Umriss, name: string, radius: number): { zeilen: Zeilenlage[]; breite: number; unterkante: number } {
+/**
+ * Der Name oben im Feld: jede Zeile über die volle Breite, linksbündig. Wird der Stapel höher als `NAMENSANTEIL`,
+ * schrumpfen alle Zeilen gemeinsam. Schriften mit Breitenachse dürfen schmaler und damit höher werden.
+ */
+function setzeNamen(u: Umriss, name: string, halb: Halb, luft: number): { zeilen: Zeilenlage[]; breite: number; unterkante: number } {
   const teile = namenszeilen(name);
-  const r = radius * (1 - LUFT);
-  const unterkante = ({ zeile, massstab, y }: Zeilenlage) => y + massstab * (zeile.oben - zeile.unten);
-  let beste = { zeilen: [] as Zeilenlage[], breite: u.normal.breite, unterkante: 0 };
+  const fugen = luft * (teile.length - 1);
+  let beste = { zeilen: [] as Zeilenlage[], breite: u.normal.breite, unterkante: -halb.h };
   let groesste = 0;
   for (let stufe = 0; stufe <= (u.hatBreite ? BREITENSTUFEN : 0); stufe++) {
     const breite = u.normal.breite * (1 - stufe / BREITENSTUFEN);
@@ -136,17 +139,21 @@ function setzeNamen(u: Umriss, name: string, radius: number): { zeilen: Zeilenla
       rechts - links < 1000 * SCHMALSTES_ZEICHEN * kaesten.length
     ));
     if (stufe && zuSchmal) break;
-    for (let y = -0.96; y < NAMENSRAND; y += 0.02) {
-      const zeilen = stapele(gemessen, r, y * radius, LUFT * radius);
-      const unten = unterkante(zeilen[zeilen.length - 1]);
-      if (unten > NAMENSRAND * radius) continue;
-      // Fläche der Schrift, und die kleinste Zeile zählt mit, sonst gewinnt eine riesige neben einer winzigen.
-      const flaeche = zeilen.reduce((summe, { zeile, massstab }) => (
-        summe + massstab ** 2 * (zeile.oben - zeile.unten) * (zeile.rechts - zeile.links)
-      ), 0);
-      const wert = flaeche * Math.sqrt(Math.min(...zeilen.map(({ massstab }) => massstab)));
-      if (wert > groesste) [groesste, beste] = [wert, { zeilen, breite, unterkante: unten }];
-    }
+    const voll = gemessen.map(({ links, rechts }) => (2 * halb.b) / Math.max(1, rechts - links));
+    const hoch = gemessen.reduce((summe, { oben, unten }, i) => summe + voll[i] * (oben - unten), 0);
+    const anteil = Math.min(1, Math.max(0, NAMENSANTEIL * 2 * halb.h - fugen) / Math.max(1, hoch));
+    let y = -halb.h;
+    const zeilen = gemessen.map((zeile, i) => {
+      const lage = { zeile, massstab: voll[i] * anteil, y };
+      y += lage.massstab * (zeile.oben - zeile.unten) + luft;
+      return lage;
+    });
+    // Fläche der Schrift, und die kleinste Zeile zählt mit, sonst gewinnt eine riesige neben einer winzigen.
+    const flaeche = zeilen.reduce((summe, { zeile, massstab }) => (
+      summe + massstab ** 2 * (zeile.oben - zeile.unten) * (zeile.rechts - zeile.links)
+    ), 0);
+    const wert = flaeche * Math.sqrt(Math.min(...zeilen.map(({ massstab }) => massstab)));
+    if (wert > groesste) [groesste, beste] = [wert, { zeilen, breite, unterkante: y - luft }];
   }
   return beste;
 }
@@ -178,7 +185,7 @@ function liegtIn({ p, k }: Form, px: number, py: number): boolean {
 }
 
 /** Bedeckt die Tinte eines Zeichens mit Scheiben. So greifen L und A ineinander, statt sich als Kreise abzustoßen. */
-function baueScheiben(form: Form): { scheiben: Scheibe[]; radius: number } {
+function baueScheiben(form: Form): { scheiben: Scheibe[]; radius: number; ausdehnung: Float32Array } {
   const [breit, hoch] = [form.x1 - form.x0, form.y1 - form.y0];
   const radius = Math.max(hoch, breit / 3) / (2 * REIHEN);
   const teile = (laenge: number) => Math.max(1, Math.round(laenge / (2 * radius)));
@@ -198,11 +205,32 @@ function baueScheiben(form: Form): { scheiben: Scheibe[]; radius: number } {
     }
     return treffer >= 2;
   });
-  return { scheiben: scheiben.length ? scheiben : alle, radius };
+  // Kontrollpunkte liegen außerhalb der Kurve oder auf ihr, die Ausdehnung ist damit nie zu klein.
+  const ausdehnung = new Float32Array(RICHTUNGEN);
+  for (let richtung = 0; richtung < RICHTUNGEN; richtung++) {
+    const [cos, sin] = [Math.cos((2 * Math.PI * richtung) / RICHTUNGEN), Math.sin((2 * Math.PI * richtung) / RICHTUNGEN)];
+    for (let i = 0; i < form.k.length; i += 2) {
+      ausdehnung[richtung] = Math.max(ausdehnung[richtung], (form.k[i] - mx) * cos + (my - form.k[i + 1]) * sin);
+    }
+  }
+  return { scheiben: scheiben.length ? scheiben : alle, radius, ausdehnung };
 }
 
-function baueKoerper(vorlage: Umrisszeichen, fett: Form, massstab: number, platz: Koerper['platz']): Koerper {
-  const { scheiben, radius } = baueScheiben(fett);
+/** So weit reicht die Form eines Körpers in seiner Lage unter seine Mitte, in px. */
+function tiefe(k: Koerper): number {
+  // Ein Punkt (dx, dy) der Form liegt gedreht um dx · sin + dy · cos unter der Mitte: die Richtung 90° − Winkel.
+  const stelle = ((Math.PI / 2 - k.winkel) / (2 * Math.PI)) * RICHTUNGEN;
+  const i = ((Math.floor(stelle) % RICHTUNGEN) + RICHTUNGEN) % RICHTUNGEN;
+  return Math.max(k.ausdehnung[i], k.ausdehnung[(i + 1) % RICHTUNGEN]) * ZWISCHEN_RICHTUNGEN * k.massstab;
+}
+
+/** Scheiben je Zeichen. Ein Zeichen kommt im Haufen oft vor, und das Abtasten seiner Form ist der teure Teil. */
+type Scheibenvorrat = Map<Umrisszeichen, ReturnType<typeof baueScheiben>>;
+
+/** `fett` ist das Zeichen in der Breite des Haufens und in voller Stärke, je Vorlage also immer dieselbe Form. */
+function baueKoerper(vorlage: Umrisszeichen, fett: Form, massstab: number, platz: Koerper['platz'], vorrat: Scheibenvorrat): Koerper {
+  const { scheiben, radius, ausdehnung } = vorrat.get(vorlage) ?? baueScheiben(fett);
+  vorrat.set(vorlage, { scheiben, radius, ausdehnung });
   const [breit, hoch] = [(fett.x1 - fett.x0) * massstab, (fett.y1 - fett.y0) * massstab];
   const masse = breit * hoch;
   const pose = { x: 0, y: 0, winkel: 0 };
@@ -220,6 +248,7 @@ function baueKoerper(vorlage: Umrisszeichen, fett: Form, massstab: number, platz
     scheiben: scheiben.map(({ x, y }) => ({ x: x * massstab, y: y * massstab })),
     gedreht: scheiben.map(() => ({ x: 0, y: 0 })),
     scheibenradius: radius * massstab,
+    ausdehnung,
     umkreis: Math.max(...scheiben.map(({ x, y }) => Math.hypot(x, y) + radius)) * massstab,
     masse,
     traegheit: (masse * (breit * breit + hoch * hoch)) / 12,
@@ -228,31 +257,30 @@ function baueKoerper(vorlage: Umrisszeichen, fett: Form, massstab: number, platz
   };
 }
 
-/** Fläche des Kreises unterhalb von `y`. */
-function flaecheUnter(y: number, radius: number): number {
-  const h = Math.max(-1, Math.min(1, y / radius));
-  return radius * radius * (Math.acos(h) - h * Math.sqrt(1 - h * h));
-}
+/** `normal` ist die normale Stärke der Schrift, `unterkante` die des Namens. */
+type Haufen = { koerper: Koerper[]; halb: Halb; einheit: number; breite: number; normal: number; unterkante: number };
 
-/** `normal` ist die normale Stärke der Schrift. */
-type Haufen = { koerper: Koerper[]; radius: number; breite: number; normal: number; unterkante: number };
-
-/** Ein Satz Buchstaben für den Namen, dazu kleinere Kopien, die den Raum darunter füllen. Mitte des Kreises ist 0, 0. */
-function baueHaufen(u: Umriss, name: string, radius: number): Haufen {
-  const { zeilen, breite, unterkante } = setzeNamen(u, name, radius);
+/** Ein Satz Buchstaben für den Namen, dazu kleinere Kopien, die den Raum darunter füllen. Mitte des Felds ist 0, 0. */
+function baueHaufen(u: Umriss, name: string, halb: Halb): Haufen {
+  const einheit = Math.min(halb.b, halb.h);
+  const { zeilen, breite, unterkante } = setzeNamen(u, name, halb, LUFT * einheit);
   const anzahl = zeilen.reduce((summe, { zeile }) => summe + zeile.kaesten.length, 0);
   let nummer = 0;
+  const vorrat: Scheibenvorrat = new Map();
   const imNamen = zeilen.flatMap(({ zeile, massstab, y }) => zeile.kaesten.map(({ vorlage, form, x }) => (
     baueKoerper(vorlage, form, massstab, {
-      x: (x + (form.x0 + form.x1) / 2 - (zeile.links + zeile.rechts) / 2) * massstab,
+      x: -halb.b + (x + (form.x0 + form.x1) / 2 - zeile.links) * massstab,
       y: y + (zeile.oben - (form.y0 + form.y1) / 2) * massstab,
       versatz: (VERSATZ * nummer++) / anzahl,
-    })
+    }, vorrat)
   )));
 
   const flaeche = imNamen.reduce((summe, k) => summe + k.masse / k.massstab ** 2, 0);
-  const raum = flaecheUnter(unterkante + LUFT * radius, radius) * FUELLUNG;
-  const hoechste = Math.min(...zeilen.map(({ massstab }) => massstab)) * 0.8;
+  const raum = 2 * halb.b * Math.max(0, halb.h - unterkante - LUFT * einheit) * FUELLUNG;
+  const hoechste = Math.min(
+    Math.min(...zeilen.map(({ massstab }) => massstab)) * UEBRIGE.zumNamen,
+    (UEBRIGE.zurBreite * 2 * halb.b) / u.masse.versal,
+  );
   let uebrige = 0;
   let massstab = Infinity;
   while (uebrige < HOECHSTENS_UEBRIGE && massstab > hoechste) {
@@ -262,9 +290,9 @@ function baueHaufen(u: Umriss, name: string, radius: number): Haufen {
   massstab = Math.max(KLEINSTE_SCHRIFT / 1000, Math.min(massstab, hoechste));
   const kopien = Array.from({ length: uebrige }, (_, i) => {
     const { vorlage } = imNamen[i % anzahl];
-    return baueKoerper(vorlage, mischeZeichen(vorlage, breite, 1), massstab, null);
+    return baueKoerper(vorlage, mischeZeichen(vorlage, breite, 1), massstab, null, vorrat);
   });
-  return { koerper: [...imNamen, ...kopien], radius, breite, normal: u.normal.staerke, unterkante };
+  return { koerper: [...imNamen, ...kopien], halb, einheit, breite, normal: u.normal.staerke, unterkante };
 }
 
 // ---------------------------------------------------------------- Bewegung
@@ -330,24 +358,32 @@ function trenne(a: Koerper, b: Koerper): void {
   richteScheiben(b);
 }
 
-/** Hält einen Körper im Kreis und unter `decke`, der Unterkante des Namens. */
-function begrenze(k: Koerper, radius: number, decke: number): void {
-  const innen = radius - k.scheibenradius - FUGE;
+/** Schiebt einen Körper an einer Scheibe um `tiefe` gegen die Richtung `nx`, `ny` zurück, mit dem Drall, der daraus folgt. */
+function schiebe(k: Koerper, { x, y }: Scheibe, nx: number, ny: number, tiefe: number): void {
+  const hebel = x * ny - y * nx;
+  const druck = tiefe / (1 / k.masse + (hebel * hebel) / k.traegheit);
+  k.x -= (nx * druck) / k.masse;
+  k.y -= (ny * druck) / k.masse;
+  k.winkel -= (hebel * druck) / k.traegheit;
+}
+
+/**
+ * Hält einen Körper im Feld und unter `decke`, der Unterkante des Namens. Der Boden ist die Fußkante: Dort zählt
+ * zuletzt die Form selbst, und sie geht der Decke vor, falls der Raum unter dem Namen einmal zu knapp ist.
+ */
+function begrenze(k: Koerper, { b, h }: Halb, decke: number): void {
+  const seite = b - k.scheibenradius - FUGE;
+  const boden = h - k.scheibenradius - FUGE;
+  const oben = Math.max(decke, -h) + k.scheibenradius;
   let zuHoch = 0;
-  for (const { x, y } of k.gedreht) {
-    const [px, py] = [k.x + x, k.y + y];
-    const d = Math.hypot(px, py);
-    if (d > innen) {
-      const [nx, ny] = [px / d, py / d];
-      const hebel = x * ny - y * nx;
-      const druck = (d - innen) / (1 / k.masse + (hebel * hebel) / k.traegheit);
-      k.x -= (nx * druck) / k.masse;
-      k.y -= (ny * druck) / k.masse;
-      k.winkel -= (hebel * druck) / k.traegheit;
-    }
-    zuHoch = Math.max(zuHoch, decke - py + k.scheibenradius);
+  for (const scheibe of k.gedreht) {
+    const [px, py] = [k.x + scheibe.x, k.y + scheibe.y];
+    if (px > seite) schiebe(k, scheibe, 1, 0, px - seite);
+    else if (px < -seite) schiebe(k, scheibe, -1, 0, -seite - px);
+    if (py > boden) schiebe(k, scheibe, 0, 1, py - boden);
+    zuHoch = Math.max(zuHoch, oben - py);
   }
-  k.y += zuHoch;
+  k.y = Math.min(k.y + zuHoch, h - BODENLUFT - tiefe(k));
   richteScheiben(k);
 }
 
@@ -370,7 +406,7 @@ type Lauf = {
 };
 
 /** Ein Teilschritt der freien Körper. `kraft` beschleunigt, danach werden Überschneidungen aufgelöst. */
-function bewege(koerper: readonly Koerper[], h: number, radius: number, decke: number, kraft: (k: Koerper) => void): void {
+function bewege(koerper: readonly Koerper[], h: number, { halb, einheit }: Haufen, decke: number, kraft: (k: Koerper) => void): void {
   for (const k of koerper) {
     kraft(k);
     k.alt.x = k.x;
@@ -385,9 +421,9 @@ function bewege(koerper: readonly Koerper[], h: number, radius: number, decke: n
     for (let i = 0; i < koerper.length; i++) {
       for (let j = i + 1; j < koerper.length; j++) trenne(koerper[i], koerper[j]);
     }
-    for (const k of koerper) begrenze(k, radius, decke);
+    for (const k of koerper) begrenze(k, halb, decke);
   }
-  const hoechstens = 9 * radius;
+  const hoechstens = 9 * einheit;
   const begrenzt = (wert: number, grenze: number) => Math.max(-grenze, Math.min(grenze, wert));
   for (const k of koerper) {
     k.vx = begrenzt(((k.x - k.alt.x) / h) * DAEMPFUNG, hoechstens);
@@ -396,34 +432,32 @@ function bewege(koerper: readonly Koerper[], h: number, radius: number, decke: n
   }
 }
 
-/** Verteilt alle Körper im Kreis und lässt sie fallen. Das erste Bild zeigt den liegenden Haufen. */
-function schuetteAuf({ koerper, radius }: Haufen, wuerfel: () => number): void {
+/**
+ * Verteilt alle Körper über das Feld. Von dort fallen sie in den ersten Bildern sichtbar an den unteren Rand.
+ * Vorgerechnet wird nichts: Ein liegender Haufen kostete beim Betreten der Szene spürbar Zeit.
+ */
+function verteile({ koerper, halb }: Haufen, wuerfel: () => number): void {
   koerper.forEach((k, i) => {
     // Der freieste von vielen zufälligen Plätzen. Steckte einer im anderen, käme er nicht mehr heraus.
     let bester = { x: 0, y: 0, luft: -Infinity };
+    const [weit, hoch] = [Math.max(0, halb.b - k.umkreis), Math.max(0, halb.h - k.umkreis)];
     for (let versuch = 0; versuch < VERSUCHE; versuch++) {
-      const winkel = wuerfel() * 2 * Math.PI;
-      const abstand = Math.sqrt(wuerfel()) * Math.max(0, radius - k.umkreis);
-      const [x, y] = [Math.cos(winkel) * abstand, Math.sin(winkel) * abstand];
+      const [x, y] = [(2 * wuerfel() - 1) * weit, (2 * wuerfel() - 1) * hoch];
       const luft = Math.min(...koerper.slice(0, i).map((b) => Math.hypot(b.x - x, b.y - y) - b.umkreis - k.umkreis), 0);
       if (luft > bester.luft) bester = { x, y, luft };
     }
     k.x = bester.x;
-    k.y = bester.y;
     k.winkel = (wuerfel() - 0.5) * 2 * Math.PI;
+    // Der Umkreis folgt den Scheiben. Akzente und Serifen ragen darüber hinaus, auch im ersten Bild.
+    k.y = Math.min(bester.y, halb.h - BODENLUFT - tiefe(k));
+    richteScheiben(k);
   });
-  const h = 1 / 120;
-  for (let i = 0; i < 220; i++) {
-    bewege(koerper, h, radius, -Infinity, (k) => {
-      k.vy += SCHWERE * radius * h;
-    });
-  }
 }
 
-function stosse({ haufen: { koerper, radius }, wuerfel }: Lauf, staerke: number): void {
+function stosse({ haufen: { koerper, einheit }, wuerfel }: Lauf, staerke: number): void {
   for (const k of koerper) {
-    k.vx += (wuerfel() - 0.5) * radius * 8 * staerke;
-    k.vy -= (0.25 + 0.75 * wuerfel()) * radius * 6 * staerke;
+    k.vx += (wuerfel() - 0.5) * einheit * 8 * staerke;
+    k.vy -= (0.25 + 0.75 * wuerfel()) * einheit * 6 * staerke;
     k.drall += (wuerfel() - 0.5) * 24 * staerke;
   }
 }
@@ -434,9 +468,9 @@ function loese(lauf: Lauf, pause: number): void {
   lauf.sammelnAb = Math.max(lauf.sammelnAb, lauf.uhr + pause);
 }
 
-/** Windstöße, Schütteln und Rühren. Wer nur auf dem Bild ruht, stört nicht, erst Bewegung im Kreis. */
+/** Windstöße, Schütteln und Rühren. Wer nur auf dem Bild ruht, stört nicht, erst Bewegung im Feld. */
 function stoere(lauf: Lauf, a: Augenblick, ruehrtBei: { x: number; y: number }): void {
-  const { haufen: { koerper, radius }, wuerfel } = lauf;
+  const { haufen: { koerper, halb, einheit }, wuerfel } = lauf;
   const runde = Math.floor(lauf.uhr / PERIODE);
   if (runde !== lauf.runde) {
     lauf.runde = runde;
@@ -455,24 +489,26 @@ function stoere(lauf: Lauf, a: Augenblick, ruehrtBei: { x: number; y: number }):
   if (a.stoss.x || a.stoss.y) {
     loese(lauf, NACHWIRKEN);
     for (const k of koerper) {
-      k.vx += a.stoss.x * radius * (0.6 + wuerfel() * 0.8);
-      k.vy += a.stoss.y * radius * (0.6 + wuerfel() * 0.8);
+      k.vx += a.stoss.x * einheit * (0.6 + wuerfel() * 0.8);
+      k.vy += a.stoss.y * einheit * (0.6 + wuerfel() * 0.8);
     }
   }
   const weg = Math.hypot(a.zeiger.x - lauf.zeiger.x, a.zeiger.y - lauf.zeiger.y);
-  if (a.zeiger.aktiv && weg > 0.5 && Math.hypot(ruehrtBei.x, ruehrtBei.y) < radius) loese(lauf, NACHWIRKEN);
+  if (a.zeiger.aktiv && weg > 0.5 && Math.abs(ruehrtBei.x) < halb.b && Math.abs(ruehrtBei.y) < halb.h) loese(lauf, NACHWIRKEN);
   lauf.zeiger = { x: a.zeiger.x, y: a.zeiger.y };
 }
 
 /** Führt die Buchstaben des Namens auf ihre Plätze. Eine feste Bahn statt einer Feder, damit er sicher ankommt. */
-function fuehre(koerper: readonly Koerper[], seit: number, dt: number): void {
+function fuehre(koerper: readonly Koerper[], seit: number, dt: number, boden: number): void {
   for (const k of koerper) {
     if (!k.platz) continue;
     const weg = weich((seit - k.platz.versatz) / FLUG);
-    const [x, y] = [k.abflug.x + (k.platz.x - k.abflug.x) * weg, k.abflug.y + (k.platz.y - k.abflug.y) * weg];
+    k.winkel = k.abflug.winkel + (aufrecht(k.abflug.winkel) - k.abflug.winkel) * weg;
+    const x = k.abflug.x + (k.platz.x - k.abflug.x) * weg;
+    // Wer sich am Boden aufrichtet, dreht dabei keine Ecke unter die Fußkante.
+    const y = Math.min(k.abflug.y + (k.platz.y - k.abflug.y) * weg, boden - BODENLUFT - tiefe(k));
     [k.vx, k.vy, k.drall] = [(x - k.x) / dt, (y - k.y) / dt, 0];
     [k.x, k.y] = [x, y];
-    k.winkel = k.abflug.winkel + (aufrecht(k.abflug.winkel) - k.abflug.winkel) * weg;
     // Unterwegs so fein wie im freien Flug, am Platz ganz fett.
     const flug = Math.sin(Math.PI * weg);
     k.staerke = (k.abflug.staerke + (1 - k.abflug.staerke) * weg) * (1 - LEICHTER * flug);
@@ -485,7 +521,7 @@ function beginneSammeln(lauf: Lauf): void {
 }
 
 function rechneWeiter(lauf: Lauf, a: Augenblick, cx: number, cy: number): void {
-  const { koerper, radius, unterkante } = lauf.haufen;
+  const { koerper, halb, einheit, unterkante } = lauf.haufen;
   lauf.uhr += Math.max(a.dt, a.t - lauf.letztesT);
   lauf.letztesT = a.t;
   const zeiger = { x: a.zeiger.x - cx, y: a.zeiger.y - cy };
@@ -495,29 +531,29 @@ function rechneWeiter(lauf: Lauf, a: Augenblick, cx: number, cy: number): void {
   const seit = lauf.sammeltSeit === null ? null : lauf.uhr - lauf.sammeltSeit;
   // Die Zeit der freien Buchstaben läuft aus, bis im Ruhepunkt nichts mehr nachrutscht.
   const fluss = seit === null ? 1 : 1 - weich((seit - BERUHIGEN.von) / (BERUHIGEN.bis - BERUHIGEN.von));
-  if (seit !== null) fuehre(koerper, seit, a.dt);
+  if (seit !== null) fuehre(koerper, seit, a.dt, halb.h);
   if (fluss === 0) return;
 
   const freie = seit === null ? koerper : koerper.filter(({ platz }) => !platz);
-  const decke = seit === null ? -Infinity : -radius + (unterkante + LUFT * radius + radius) * weich(seit / DECKE);
-  const neigung = 0.55 * Math.sin(lauf.uhr * 0.45);
+  const decke = seit === null ? -Infinity : -halb.h + (unterkante + LUFT * einheit + halb.h) * weich(seit / DECKE);
+  const neigung = NEIGUNG * Math.sin(lauf.uhr * 0.45);
   const h = (a.dt * fluss) / TEILSCHRITTE;
-  const reichweite = radius * 0.34;
+  const reichweite = einheit * 0.34;
   for (let i = 0; i < TEILSCHRITTE; i++) {
-    bewege(freie, h, radius, decke, (k) => {
-      k.vx += Math.sin(neigung) * SCHWERE * radius * h;
-      k.vy += Math.cos(neigung) * SCHWERE * radius * h;
+    bewege(freie, h, lauf.haufen, decke, (k) => {
+      k.vx += Math.sin(neigung) * SCHWERE * einheit * h;
+      k.vy += Math.cos(neigung) * SCHWERE * einheit * h;
       if (!a.zeiger.aktiv) return;
       const [dx, dy] = [k.x - zeiger.x, k.y - zeiger.y];
       const d = Math.hypot(dx, dy) || 1;
       if (d >= reichweite) return;
-      const druck = (1 - d / reichweite) * radius * 40;
+      const druck = (1 - d / reichweite) * einheit * 40;
       k.vx += ((dx / d) * druck + a.zeiger.vx * 6) * h;
       k.vy += ((dy / d) * druck + a.zeiger.vy * 6) * h;
     });
   }
   for (const k of freie) {
-    const ziel = 1 - LEICHTER * weich(Math.hypot(k.vx, k.vy) / (FLUGTEMPO * radius));
+    const ziel = 1 - LEICHTER * weich(Math.hypot(k.vx, k.vy) / (FLUGTEMPO * einheit));
     k.staerke += (ziel - k.staerke) * Math.min(1, a.dt * 9) * fluss;
   }
 }
@@ -535,21 +571,15 @@ function zeichneKoerper(ctx: Ctx, k: Koerper, { breite, normal }: Haufen, cx: nu
   ctx.fill();
 }
 
-/** Im Hochformat liegt der Kreis unten im Feld, dort, wohin alles fällt. Die freie Fläche darüber ist gewollt. */
-function kreisIn(feld: Feld): { cx: number; cy: number; radius: number } {
-  const radius = Math.min(feld.w, feld.h) / 2;
-  return { cx: feld.x + feld.w / 2, cy: feld.y + feld.h - radius, radius };
-}
-
 export const schwerkraft: Effekt = {
   periode: null,
   standbild: (RUHE.von + RUHE.bis) / 2,
   ruhe: RUHE,
   baue: ({ feld, umriss, name }) => {
-    const { cx, cy, radius } = kreisIn(feld);
-    const haufen = baueHaufen(umriss, name, Math.max(1, radius - STRICH));
+    const [cx, cy] = [feld.x + feld.w / 2, feld.y + feld.h / 2];
+    const haufen = baueHaufen(umriss, name, { b: feld.w / 2, h: feld.h / 2 });
     const wuerfel = zufall(SAAT);
-    schuetteAuf(haufen, wuerfel);
+    verteile(haufen, wuerfel);
     const lauf: Lauf = {
       haufen,
       wuerfel,
@@ -566,11 +596,6 @@ export const schwerkraft: Effekt = {
       zeichne: (ctx, a) => {
         ctx.fillStyle = a.farben.schrift;
         for (const k of haufen.koerper) zeichneKoerper(ctx, k, haufen, cx, cy);
-        ctx.lineWidth = STRICH;
-        ctx.strokeStyle = a.farben.schrift;
-        ctx.beginPath();
-        ctx.arc(cx, cy, radius - STRICH / 2, 0, 2 * Math.PI);
-        ctx.stroke();
       },
     };
   },

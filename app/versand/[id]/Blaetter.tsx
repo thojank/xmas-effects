@@ -1,6 +1,8 @@
 'use client';
 
-import { BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, szenenMitSpruch, type Einstellung, type SzeneMitSpruch } from '@/lib/karte';
+import {
+  BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, standardSpruch, szenenMitSpruch, type Einstellung, type Spruchwahl,
+} from '@/lib/karte';
 import { SPRUECHE } from '@/lib/sprueche';
 import type { Typ } from '@/lib/typen';
 import Farbwahl from '../Farbwahl';
@@ -12,8 +14,6 @@ type StelleEin = (teil: Partial<Einstellung>, ort?: string) => void;
 
 /** Neue Grüße sind kurz. Ein längerer gespeicherter bleibt stehen, lässt sich aber nur kürzen. */
 const GRUSS_LAENGE = 120;
-
-const HERKUNFT: Record<SzeneMitSpruch['quelle'], string> = { gewaehlt: '', eigen: ' (eigener Spruch)', ergaenzt: ' (ergänzt)' };
 
 const schalte = (liste: string[], id: string) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id]);
 
@@ -147,9 +147,19 @@ export function BlattSzenen({ einstellung, station, stelleEin, melde }: {
   stelleEin: StelleEin;
   melde: (text: string) => void;
 }) {
-  const { szenen, spruchwahl } = einstellung;
+  const { szenen } = einstellung;
   const ablauf = szenenMitSpruch(einstellung);
   const nameVon = (id: string) => BAUSTEINE.find((b) => b.id === id)?.name ?? id;
+
+  // Hier steht die Wahl, wie sie getippt wurde. Gekürzt und geordnet wird erst in `alsEingaben`.
+  const wahl = einstellung.spruch[station];
+  const art = !wahl || 'id' in wahl ? 'liste' : 'text' in wahl ? 'eigen' : 'kein';
+  const vorgabe = standardSpruch(station);
+  const gewaehlt = wahl && 'id' in wahl ? wahl.id : vorgabe;
+  const eigenerText = wahl && 'text' in wahl ? wahl.text : '';
+  const waehleSpruch = (neu: Spruchwahl) => stelleEin({ spruch: { ...einstellung.spruch, [station]: neu } });
+  /** Wo ein Spruch der Liste sonst noch steht. Eigene Texte zählen nicht, auch wenn sie gleich lauten. */
+  const andereSzene = (text: string) => ablauf.findIndex((s) => s.effekt !== station && s.spruch === text && s.art !== 'eigen');
 
   const schalteStil = (id: string) => {
     const neu = schalte(szenen, id);
@@ -169,21 +179,59 @@ export function BlattSzenen({ einstellung, station, stelleEin, melde }: {
     stelleEin({ szenen: neu }, szenen[i]);
   };
 
-  const schalteSpruch = (id: string) => {
-    const neu = schalte(spruchwahl, id);
-    stelleEin({ spruchwahl: neu }, neu.includes(id) ? szenen[Math.min(neu.indexOf(id), szenen.length - 1)] : undefined);
-  };
-
   return (
     <div className="blatt">
-      <h2>Welche Szenen, welche Sprüche?</h2>
+      <h2>Welcher Spruch, welche Szenen?</h2>
+      <fieldset>
+        <legend>Spruch für diese Szene</legend>
+        <p className="unter">Szene {szenen.indexOf(station) + 1}, {nameVon(station)}. Die Vorschau folgt sofort.</p>
+        <div className="raster">
+          {SPRUECHE.map((s) => {
+            const woanders = andereSzene(s.text);
+            return (
+              <label className="wahl" key={s.id}>
+                <input type="radio" name={`spruch-${station}`} checked={art === 'liste' && gewaehlt === s.id} onChange={() => waehleSpruch({ id: s.id })} />
+                <span>{s.text}</span>
+                {s.id === vorgabe && <b>Vorgabe</b>}
+                {woanders >= 0 && <b className="ohne">auch Szene {woanders + 1}</b>}
+              </label>
+            );
+          })}
+          <label className="wahl">
+            <input type="radio" name={`spruch-${station}`} checked={art === 'eigen'} onChange={() => waehleSpruch({ text: eigenerText })} />
+            <span>Eigener Spruch</span>
+          </label>
+          <label className="wahl">
+            <input type="radio" name={`spruch-${station}`} checked={art === 'kein'} onChange={() => waehleSpruch({ kein: true })} />
+            <span>Kein Spruch</span>
+          </label>
+        </div>
+        {art === 'eigen' && (
+          <div className="eigener-spruch">
+            <input
+              className="feld"
+              maxLength={LAENGEN.spruch}
+              autoComplete="off"
+              aria-label="Eigener Spruch für diese Szene"
+              aria-describedby="eigener-spruch-hinweis"
+              placeholder="Zum Beispiel: Noch eine Runde, dann Kekse."
+              value={eigenerText}
+              onChange={(ev) => waehleSpruch({ text: ev.target.value })}
+            />
+            <div className="unter-feld">
+              <small id="eigener-spruch-hinweis">{eigenerText.trim() ? 'Ein Punkt beginnt eine neue Zeile.' : 'Solange das Feld leer ist, gilt die Vorgabe.'}</small>
+              <small className="zahl">{eigenerText.length} von {LAENGEN.spruch} Zeichen</small>
+            </div>
+          </div>
+        )}
+      </fieldset>
       <section aria-labelledby="titel-ablauf">
         <h3 id="titel-ablauf">Ablauf</h3>
         <ol className="folge">
-          {ablauf.map(({ effekt, spruch, quelle }, i) => (
-            <li key={effekt}>
+          {ablauf.map(({ effekt, spruch, art: herkunft }, i) => (
+            <li key={effekt} aria-current={effekt === station ? 'step' : undefined}>
               <span className="nr" aria-hidden="true">{i + 1}</span>
-              <span className="szene">{nameVon(effekt)}<small>{spruch}{HERKUNFT[quelle]}</small></span>
+              <span className="szene">{nameVon(effekt)}<small>{spruch || 'Kein Spruch'}{herkunft === 'eigen' && spruch && ' (eigener Spruch)'}</small></span>
               <button type="button" className="taste" aria-label={`${nameVon(effekt)} nach vorn`} aria-disabled={i === 0} onClick={() => schiebe(i, i - 1)}>↑</button>
               <button type="button" className="taste" aria-label={`${nameVon(effekt)} nach hinten`} aria-disabled={i === ablauf.length - 1} onClick={() => schiebe(i, i + 1)}>↓</button>
             </li>
@@ -206,26 +254,6 @@ export function BlattSzenen({ einstellung, station, stelleEin, melde }: {
             </div>
           </div>
         ))}
-      </fieldset>
-      <fieldset>
-        <legend>Sprüche</legend>
-        <p className="unter">In der Reihenfolge, in der du sie anhakst</p>
-        {ablauf.some((s) => s.quelle === 'eigen') && (
-          <p className="hinweis-eigen">Diese Karte hat noch eigene Sprüche. Sie stehen oben im Ablauf. Sobald du hier einen Spruch wählst, gilt nur noch die Liste.</p>
-        )}
-        <div className="raster">
-          {SPRUECHE.map((s) => {
-            const platz = spruchwahl.indexOf(s.id);
-            const drin = platz < szenen.length;
-            return (
-              <label className="wahl" key={s.id}>
-                <input type="checkbox" checked={platz >= 0} onChange={() => schalteSpruch(s.id)} />
-                <span>{s.text}</span>
-                {platz >= 0 && <b className={drin ? undefined : 'ohne'}>{drin ? `Szene ${platz + 1}` : 'kommt nicht vor'}</b>}
-              </label>
-            );
-          })}
-        </div>
       </fieldset>
     </div>
   );

@@ -35,36 +35,62 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 .klein { margin: 0; font-size: var(--klein); font-weight: 400; line-height: 1.3; text-wrap: balance; overflow-wrap: break-word; }
 .klein + .klein { margin-top: 0.125rem; }
+/* Die Bedienzeile unter dem Spruch tritt zurück, sonst liest sie sich wie eine dritte Spruchzeile. */
+.hinweis { opacity: 0.6; }
 /* Ein Satz je Zeile. Nur wer allein nicht passt, bricht in sich um. */
 .spruch span { display: block; text-wrap: balance; }
 /* Die Namen bleiben eine Zeile und werden dafür kleiner. 0.4em ist reichlich für die mittlere Zeichenbreite.
    Nur bei stark vergrößerter Grundschrift ist Umbrechen besser als Abschneiden. */
 .namen { font-size: clamp(1rem, (100cqi - var(--links, 0px) - var(--rechts, 0px)) / (var(--zeichen) * 0.4), var(--klein)); line-height: calc(1.3 * var(--klein)); white-space: nowrap; }
 @container (max-width: 16rem) { .namen { white-space: normal; } }
-.dank { min-height: 1.3em; margin-bottom: 0.125rem; }
+.dank { position: relative; min-height: calc(1.3 * var(--klein)); margin-bottom: 0.125rem; }
+.dank > .klein:focus { outline: none; }
+/* Rückkanal nach „Danke“: Frage, „Senden“ und Textfeld wachsen aus der Dankzeile nach oben über das Plakat. Der Fuß
+   behält seine Höhe, das Plakat bleibt stehen. Das Textfeld steht zuunterst: Was die Tastatur freilässt, zeigt auch
+   Frage und Knopf. Schrift ab 16 px, sonst vergrößert das iPhone die Seite beim Antippen. */
+.rueckkanal {
+  position: absolute; inset: auto calc(-1 * var(--rand)) 0; padding: 1.75rem var(--rand) 10px;
+  background: linear-gradient(to top, var(--grund) calc(100% - 1.75rem), transparent);
+  user-select: text; -webkit-user-select: text; animation: fuss-erscheint 0.4s var(--ruhe) both;
+}
+.rueckkanal-kopf { max-width: 30rem; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 22px; }
+.rueckkanal textarea {
+  display: block; width: 100%; max-width: 30rem; height: calc(1.3 * var(--klein) + 22px); margin: 0; padding: 10px 12px; resize: none;
+  border: 1px solid color-mix(in srgb, currentColor 60%, transparent); border-radius: 0; background: transparent;
+  font-size: max(1rem, var(--klein)); line-height: 1.3; caret-color: var(--akzent); touch-action: pan-y;
+  transition: height 0.25s var(--ruhe), border-color 0.2s;
+}
+.rueckkanal textarea:focus, .rueckkanal textarea:not(:placeholder-shown) { height: calc(5.2 * var(--klein) + 22px); }
+/* Der Fokus verdoppelt die Linie, statt einen zweiten Rahmen um das Feld zu legen. */
+.rueckkanal textarea:focus-visible { outline: 1px solid currentColor; outline-offset: 0; border-color: currentColor; }
+.rueckkanal-rest:not(:has(span:not(:empty))) { display: none; }
+.rueckkanal-rest { margin-top: 6px; }
 .gruss { max-width: 21.5em; max-height: 40vh; white-space: pre-line; text-wrap: pretty; }
 /* Trennen soll nur, was wirklich lang ist. „ei-nen“ am Zeilenende stört mehr als ein kürzerer Rand. */
 .anschreiben, .gruss { hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 14 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
 /* Was zu lang ist, rollt. Der Verlauf zeigt, dass es weitergeht, der Innenabstand hält das Ende frei davon.
    Senkrecht gehört die Berührung dem Rollen, waagerecht weiter dem Wischen. */
-.anschreiben, .gruss.lang {
+.anschreiben.rollt, .gruss.lang {
   overflow: hidden auto; touch-action: pan-y pinch-zoom; overscroll-behavior: contain;
   padding-bottom: 1.5rem; mask-image: linear-gradient(to top, transparent, #000 1.5rem);
 }
 
 /* Das Anschreiben nimmt den Platz des Plakats ein: Text oben, Absender groß über den Namen im Fuß. */
-.fuss-brief { --brief: clamp(1.5rem, min(6.4vw, 6.4vh), 1.875rem); top: var(--rand); display: flex; flex-direction: column; }
-.fuss-brief.lang { --brief: clamp(1.1875rem, min(5vw, 3vh), 1.5rem); }
+.fuss-brief { top: var(--rand); display: flex; flex-direction: column; }
 .fuss-brief .ansage { flex: 1; min-height: 0; }
 .fuss-brief .ansage-text { height: 100%; display: flex; flex-direction: column; animation-delay: 0s; }
+/* Der Platz des Grußtexts. `Brief.tsx` misst ihn und wählt die Schriftgröße, bei der der Text ihn füllt.
+   Die Breite ist begrenzt, damit die Zeilen am Rechner nicht über den ganzen Bildschirm laufen. */
+.brief-platz { flex: 1 1 0; min-height: 0; max-width: 30rem; }
+/* Größe und Zeilenabstand setzt `Brief.tsx`. Ohne Skript gilt der Kleintext. */
 .anschreiben {
-  min-height: 0; max-width: 21.5em; margin: 0; font-size: var(--brief); line-height: 1.45;
-  white-space: pre-line; text-wrap: pretty; overflow-wrap: break-word;
+  max-height: 100%; margin: 0; font-size: var(--brief, var(--klein)); line-height: var(--brief-zeile, 1.45); font-weight: 400;
+  white-space: pre-line; text-wrap: pretty; overflow-wrap: break-word; font-synthesis: none;
 }
-/* So breit wie die Karte, aber immer mindestens doppelt so groß wie der Text. Das D rückt optisch an den Rand. */
+/* So breit wie die Karte. Das D rückt optisch an den Rand. Im Musterbogen steht die Kartenhöhe in `--kartenhoehe`. */
 .absender {
-  flex: none; margin: auto 0 0.75rem -0.03em; line-height: 1; letter-spacing: -0.01em; text-wrap: balance;
-  font-size: max(2.1 * var(--brief), min(100cqi / (var(--zeichen) * 0.37), 14vh, 7rem));
+  flex: none; margin: 0.75rem 0 0.75rem -0.03em; line-height: 1; letter-spacing: -0.01em; text-wrap: balance;
+  font-size: min(100cqi / (var(--zeichen) * 0.37), 0.14 * var(--kartenhoehe, 100vh), 7rem);
 }
 
 .leiste { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 4px; }
@@ -93,13 +119,15 @@ button, input, select, textarea { font: inherit; color: inherit; }
   .klein + .klein { margin-top: 0; }
   .spruch span { display: inline-block; }
   .dank { margin-left: var(--links); margin-bottom: 0; }
+  /* Das Formular deckt die ganze Breite, sonst schnitte seine linke Kante mitten durch das Plakat. */
+  .rueckkanal { left: calc(-1 * (var(--rand) + var(--links))); padding-left: calc(var(--rand) + var(--links)); }
   .leiste { position: absolute; inset: auto var(--rand) calc(10px + env(safe-area-inset-bottom)); margin: 0; pointer-events: none; }
   .knoepfe { pointer-events: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .leinwand.erscheint, .ansage-text, .leiste { animation: none; }
-  .weg i, .knopf { transition: none; }
+  .leinwand.erscheint, .ansage-text, .leiste, .rueckkanal { animation: none; }
+  .weg i, .knopf, .rueckkanal textarea { transition: none; }
 }
 
 /* ---------- Nicht gefunden ---------- */

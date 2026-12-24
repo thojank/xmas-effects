@@ -63,8 +63,9 @@ export async function setzeVerschickt(id: number, an: boolean): Promise<string> 
   try {
     const e = await empfaengerPerId(id);
     if (!e) return UNBEKANNT;
-    // Geöffnet bleibt geöffnet, auch wenn „verschickt“ zurückgenommen wird.
-    const status = ZUSTAENDE[zustand(e) === 'geoeffnet' ? 'geoeffnet' : an ? 'verschickt' : 'kopiert'];
+    // Geöffnet bleibt geöffnet und geantwortet bleibt geantwortet, auch wenn „verschickt“ zurückgenommen wird.
+    const bisher = zustand(e);
+    const status = ZUSTAENDE[bisher === 'geoeffnet' || bisher === 'geantwortet' ? bisher : an ? 'verschickt' : 'kopiert'];
     await aendereEmpfaenger(e.id, {
       // Ein zweiter Klick aus einem alten Fenster verschiebt den Zeitpunkt nicht.
       angeschrieben: an ? e.angeschrieben || jetztInBerlin() : '',

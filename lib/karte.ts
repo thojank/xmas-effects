@@ -4,11 +4,14 @@
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { SCHRIFTEN, STANDARD_SCHRIFT, schriftZu } from './schriften';
 import { SPRUECHE } from './sprueche';
-import { absenderTeile, standardAnschreiben, type Absender } from './text';
+import { absenderTeile, rueckfrage, standardAnschreiben, type Absender } from './text';
 import type { Empfaenger, Typ } from './typen';
 
 /** Höchstlängen der freien Texte. Formulare und Prüfung nutzen dieselben Werte. */
-export const LAENGEN = { name: 80, anschreiben: 400, gruss: 400, notiz: 800, link: 300, telefon: 40 } as const;
+export const LAENGEN = { name: 80, anschreiben: 400, gruss: 400, notiz: 800, link: 300, telefon: 40, spruch: 90 } as const;
+
+/** Der Spruch einer Szene: einer aus SPRUECHE, ein eigener Text oder ausdrücklich keiner. */
+export type Spruchwahl = { id: string } | { text: string } | { kein: true };
 
 export type Einstellung = {
   eigenschaften: string[];
@@ -18,14 +21,15 @@ export type Einstellung = {
   schrift: string;
   schnee: boolean;
   szenen: string[];
-  /** IDs aus SPRUECHE in der Reihenfolge des Anhakens. Ist etwas gewählt, gelten eigene Sprüche nicht mehr. */
-  spruchwahl: string[];
+  /**
+   * Spruch je Baustein. Ohne Eintrag gilt der Standardspruch des Bausteins, der deshalb nie hier steht.
+   * Einträge abgewählter Bausteine bleiben, damit der Spruch beim Wiedereinschalten noch da ist.
+   */
+  spruch: Record<string, Spruchwahl>;
   worte: string[];
   /** Instagram-Name alter Karten, dient nur noch als Vorgabe für den Link. */
   insta: string;
   saat: number;
-  /** Eigene Sprüche alter Karten je Baustein. */
-  sprueche: Record<string, string>;
   /** Notizen zur Person, als Futter für den KI-Vorschlag. Erscheint nicht auf der Karte. */
   notiz: string;
 };
@@ -52,6 +56,8 @@ export type KartenDaten = {
   anschreiben: string;
   absender: Absender;
   gruss: string;
+  /** Frage nach dem „Danke“, in der Ansprache der Karte. */
+  rueckfrage: string;
   szenen: KartenSzene[];
   worte: string[];
   look: Look;
@@ -100,12 +106,12 @@ export const STANDARD: Einstellung = {
   farben: { ...ALTE_PALETTEN.nacht, akzent: '' },
   schrift: STANDARD_SCHRIFT,
   schnee: false,
-  szenen: ['kugel', 'baum', 'kranz'],
-  spruchwahl: [],
+  // Alle sechs Stile, abwählen lässt sich jeder. Die Folge endet bei „Frohe Weihnachten“, direkt vor dem Schluss.
+  szenen: ['baum', 'kranz', 'echo', 'worte', 'kugel', 'finden'],
+  spruch: {},
   worte: [],
   insta: '',
   saat: 1,
-  sprueche: {},
   notiz: '',
 };
 
@@ -161,27 +167,88 @@ export function leseEinstellung(roh: unknown): Einstellung {
   const szenen = kennt(BAUSTEINE, d.szenen);
   const eigenschaften = kennt(EIGENSCHAFTEN, d.eigenschaften);
   // Number() und String() werfen bei Objekten mit eigenem `toString`, deshalb zählen nur einfache Werte.
-  const saat = typeof d.saat === 'number' || typeof d.saat === 'string' ? Number(d.saat) : 1;
-  const sprueche: Record<string, string> = {};
-  if (istObjekt(d.sprueche)) {
-    for (const b of BAUSTEINE) {
-      const wert = d.sprueche[b.id];
-      if (typeof wert === 'string' && wert.trim()) sprueche[b.id] = wert.trim().replace(/\s+/g, ' ').slice(0, 90);
-    }
-  }
+  const roheSaat = typeof d.saat === 'number' || typeof d.saat === 'string' ? Number(d.saat) : 1;
+  const saat = Number.isFinite(roheSaat) ? Math.abs(Math.floor(roheSaat)) % 100000 : 1;
+  const gewaehlt = szenen.length ? szenen : [...STANDARD.szenen];
   return {
-    sprueche,
+    // Karten aus der Zeit vor dem Spruch je Szene haben das Feld nicht und werden umgerechnet.
+    spruch: istObjekt(d.spruch) ? leseSprueche(d.spruch) : ausAltenSpruechen(d, gewaehlt, saat, kennt(SPRUECHE, d.spruchwahl)),
     notiz: typeof d.notiz === 'string' ? d.notiz.slice(0, LAENGEN.notiz) : '',
     eigenschaften,
     farben: leseFarben(d, eigenschaften),
     schrift: schriftZu(d.schrift).id,
     schnee: d.schnee === true,
-    szenen: szenen.length ? szenen : [...STANDARD.szenen],
-    spruchwahl: kennt(SPRUECHE, d.spruchwahl),
+    szenen: gewaehlt,
     worte: leseWorte(Array.isArray(d.worte) ? d.worte.filter((w) => typeof w === 'string' || typeof w === 'number').map(String) : []),
     insta: instaName(typeof d.insta === 'string' ? d.insta : ''),
-    saat: Number.isFinite(saat) ? Math.abs(Math.floor(saat)) % 100000 : 1,
+    saat,
   };
+}
+
+const einzeilig = (text: string) => text.trim().replace(/\s+/g, ' ').slice(0, LAENGEN.spruch);
+
+/** ID des Standardspruchs eines Bausteins. */
+export function standardSpruch(effekt: string): string {
+  return BAUSTEINE.find((b) => b.id === effekt)?.spruch ?? '';
+}
+
+/**
+ * Bringt eine Wahl in ihre gespeicherte Form: Text gekürzt und einzeilig, unbekannte IDs und leere Texte fallen weg.
+ * `null` heißt Standardspruch, auch wenn er ausdrücklich gewählt wurde. So gibt es je Stand nur eine Schreibweise.
+ */
+export function ordneSpruch(effekt: string, wahl: unknown): Spruchwahl | null {
+  if (!istObjekt(wahl)) return null;
+  if (wahl.kein === true) return { kein: true };
+  if (typeof wahl.text === 'string') return einzeilig(wahl.text) ? { text: einzeilig(wahl.text) } : null;
+  const { id } = wahl;
+  return typeof id === 'string' && id !== standardSpruch(effekt) && SPRUECHE.some((s) => s.id === id) ? { id } : null;
+}
+
+function leseSprueche(roh: Record<string, unknown>): Record<string, Spruchwahl> {
+  const spruch: Record<string, Spruchwahl> = {};
+  for (const { id } of BAUSTEINE) {
+    const wahl = ordneSpruch(id, roh[id]);
+    if (wahl) spruch[id] = wahl;
+  }
+  return spruch;
+}
+
+/**
+ * Rechnet eine Karte von vor Runde 3 um, damit sie dieselben Sprüche zeigt wie bisher. Damals galt: Die Liste
+ * `spruchwahl` verteilt sich der Reihe nach auf die Szenen, ohne Liste zählen eigene Texte je Baustein
+ * (`sprueche`). Lücken füllte der Standardspruch des Bausteins oder, war der vergeben, der nächste freie ab `saat`.
+ */
+function ausAltenSpruechen(d: Record<string, unknown>, szenen: readonly string[], saat: number, liste: readonly string[]): Record<string, Spruchwahl> {
+  const eigene = istObjekt(d.sprueche) ? d.sprueche : {};
+  const textZu = (id: string | undefined) => SPRUECHE.find((s) => s.id === id)?.text;
+  const eigener = (effekt: string) => {
+    const wert = eigene[effekt];
+    return typeof wert === 'string' ? einzeilig(wert) : '';
+  };
+  const fest = szenen.map((effekt, i) => (liste.length ? textZu(liste[i]) : eigener(effekt)) || '');
+  // Feste Sprüche späterer Szenen galten von Anfang an als vergeben, sonst nähme eine Lücke davor sie weg.
+  const vergeben = new Set(fest.filter(Boolean));
+  const naechsterFreier = () => {
+    for (let i = 0; i < SPRUECHE.length; i++) {
+      const { text } = SPRUECHE[(saat + i) % SPRUECHE.length];
+      if (!vergeben.has(text)) return text;
+    }
+    return '';
+  };
+  const spruch: Record<string, Spruchwahl> = {};
+  szenen.forEach((effekt, i) => {
+    let text = fest[i];
+    if (!text) {
+      const wunsch = textZu(standardSpruch(effekt));
+      text = wunsch && !vergeben.has(wunsch) ? wunsch : naechsterFreier();
+      vergeben.add(text);
+    }
+    const id = SPRUECHE.find((s) => s.text === text)?.id;
+    // Ein eigener Text, der wörtlich in der Liste steht, wird zum Listeneintrag. Zu sehen ist dasselbe.
+    const wahl = ordneSpruch(effekt, id ? { id } : text ? { text } : { kein: true });
+    if (wahl) spruch[effekt] = wahl;
+  });
+  return spruch;
 }
 
 function istObjekt(wert: unknown): wert is Record<string, unknown> {
@@ -212,33 +279,27 @@ function ableiten(e: Einstellung): Look {
   };
 }
 
-export type SzeneMitSpruch = { effekt: string; spruch: string; quelle: 'gewaehlt' | 'eigen' | 'ergaenzt' };
+export type SzeneMitSpruch = { effekt: string; spruch: string; art: 'standard' | 'liste' | 'eigen' | 'kein' };
+
+/** Die Szenen der Karte mit dem Text ihres Spruchs. Ohne Spruch ist der Text leer. */
+export function szenenMitSpruch(e: Einstellung): SzeneMitSpruch[] {
+  const textZu = (id: string) => SPRUECHE.find((s) => s.id === id)?.text ?? '';
+  return e.szenen.map((effekt): SzeneMitSpruch => {
+    const wahl = e.spruch[effekt];
+    if (!wahl) return { effekt, spruch: textZu(standardSpruch(effekt)), art: 'standard' };
+    if ('kein' in wahl) return { effekt, spruch: '', art: 'kein' };
+    return 'text' in wahl ? { effekt, spruch: wahl.text, art: 'eigen' } : { effekt, spruch: textZu(wahl.id), art: 'liste' };
+  });
+}
 
 /**
- * Verteilt Sprüche auf die Szenen. Gewählte Sprüche gehen der Reihe nach, sonst gelten eigene Sprüche
- * alter Karten. Lücken füllt die freigegebene Liste ohne Wiederholung und immer gleich, damit Vorschau
- * und verschickte Karte übereinstimmen.
+ * Die Einstellung als JSON für das Feld „Karte“. `sprueche` wiederholt die Sprüche als Text in der Form von vor
+ * Runde 3: Solange noch eine ältere Fassung der Karte läuft, zeigt sie damit dieselben Sprüche. Gelesen wird
+ * dieses Feld nur noch bei Karten ohne `spruch`.
  */
-export function szenenMitSpruch(e: Einstellung): SzeneMitSpruch[] {
-  const textZu = (id: string | undefined) => SPRUECHE.find((s) => s.id === id)?.text;
-  const fest = e.szenen.map((effekt, i) => (e.spruchwahl.length ? textZu(e.spruchwahl[i]) : e.sprueche[effekt]));
-  // Feste Sprüche späterer Szenen gelten von Anfang an als vergeben, sonst nähme eine Lücke davor sie weg.
-  const vergeben = new Set(fest.filter(Boolean));
-  const naechsterFreier = () => {
-    for (let i = 0; i < SPRUECHE.length; i++) {
-      const { text } = SPRUECHE[(e.saat + i) % SPRUECHE.length];
-      if (!vergeben.has(text)) return text;
-    }
-    return '';
-  };
-  return e.szenen.map((effekt, i) => {
-    const eigener = fest[i];
-    if (eigener) return { effekt, spruch: eigener, quelle: e.spruchwahl.length ? 'gewaehlt' : 'eigen' };
-    const wunsch = textZu(BAUSTEINE.find((b) => b.id === effekt)?.spruch);
-    const spruch = wunsch && !vergeben.has(wunsch) ? wunsch : naechsterFreier();
-    vergeben.add(spruch);
-    return { effekt, spruch, quelle: 'ergaenzt' };
-  });
+export function alsKartenJson(e: Einstellung): string {
+  const sprueche = Object.fromEntries(szenenMitSpruch(e).filter(({ spruch }) => spruch).map(({ effekt, spruch }) => [effekt, spruch]));
+  return JSON.stringify({ ...e, sprueche });
 }
 
 export function standVon(e: Empfaenger): Kartenstand {
@@ -252,6 +313,7 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
     anschreiben: stand.anschreiben.trim() || standardAnschreiben(stand.typ),
     absender: absenderTeile(),
     gruss: stand.gruss.trim(),
+    rueckfrage: rueckfrage(stand.typ),
     szenen: szenenMitSpruch(stand.einstellung).map(({ effekt, spruch }) => ({ effekt, spruch, hinweis: HINWEISE[effekt] ?? '' })),
     worte: stand.einstellung.worte,
     look: ableiten(stand.einstellung),
@@ -300,20 +362,25 @@ function entpackeEntwurf(roh: unknown, bisher: Kartenstand): Kartenstand | null 
   }
 }
 
-/** Zufallsvorschlag: Stichworte, Notizen, Instagram-Name und Schneeschalter bleiben, alles andere wird neu gewürfelt. */
+/**
+ * Zufallsvorschlag: Stichworte, Notizen, Instagram-Name, Schneeschalter und die Auswahl der Stile bleiben.
+ * Neu gewürfelt werden Stimmung, Farben, Schrift, die Reihenfolge der Szenen und ihre Sprüche.
+ */
 export function zufallsVorschlag(bisher: Einstellung): Einstellung {
   const w = () => Math.random();
   const mische = <T,>(liste: readonly T[]) => [...liste].sort(() => w() - 0.5);
   // Paare, die sich widersprechen, kommen nicht zusammen vor.
   const stimmungen = [['ruhig'], ['gediegen'], ['festlich'], ['verspielt'], ['progressiv'], ['minimalistisch'], ['ruhig', 'gediegen'], ['verspielt', 'festlich'], ['ruhig', 'minimalistisch'], []];
   const { grund, schrift } = mische(FARBVORLAGEN)[0];
-  const anzahl = 3 + (w() < 0.35 ? 1 : 0);
+  const szenen = mische(bisher.szenen);
+  const sprueche = mische(SPRUECHE);
   return {
     ...bisher,
     eigenschaften: [...stimmungen[Math.floor(w() * stimmungen.length)], ...(bisher.eigenschaften.includes('reizarm') ? ['reizarm'] : [])],
     farben: { grund, schrift, akzent: '' },
     schrift: mische(SCHRIFTEN)[0].id,
-    szenen: mische(BAUSTEINE.map((b) => b.id)).slice(0, anzahl),
-    spruchwahl: mische(SPRUECHE.map((s) => s.id)).slice(0, anzahl),
+    szenen,
+    // Je Szene ein anderer Spruch aus der Liste. Sprüche abgewählter Stile bleiben stehen.
+    spruch: { ...bisher.spruch, ...Object.fromEntries(szenen.map((effekt, i) => [effekt, { id: sprueche[i % sprueche.length].id }])) },
   };
 }

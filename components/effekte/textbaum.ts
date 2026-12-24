@@ -3,6 +3,7 @@
 // auf ihre Breite eingepasst, in den untersten Zeilen der Name.
 
 import { STANDARD_WORTE } from '@/lib/karte';
+import { lageAufAchse, schriftZu } from '@/lib/schriften';
 import {
   kantenVon, laengeVon, mischeZeichen, pfad, setzeText, versalien, type Feld, type Form, type Satz, type Umriss, type Umrisszeichen,
 } from '../umriss';
@@ -15,12 +16,20 @@ const SPITZE = 0.07;
 const NEIGUNG = 0.27;
 /** Luft zwischen zwei Zeilen als Anteil der Höhe der unteren, dazu ein fester Teil in px. */
 const LUFT = { anteil: 0.055, fest: 1.5 };
-/** So weit bleibt die unterste Grundlinie vom Rand weg, als Anteil der Zeilenhöhe: Runde Zeichen reichen tiefer. */
-const UEBERHANG = 0.02;
+/**
+ * So weit bleibt die unterste Grundlinie vom Fuß weg, als Anteil der Zeilenhöhe. Runde Zeichen reichen bis zu 6 Prozent
+ * unter die Grundlinie, erst darüber passt `passeEin` sie ein. Unter der Fußkante darf nichts stehen.
+ */
+const UEBERHANG = 0.065;
 /** Unter dieser Schriftgröße in px beginnt keine Zeile mehr. */
 const KLEINSTE = 12;
 /** Unter dieser Schriftgröße in px wird keine Zeile feiner als normal. */
 const FEIN_AB = 24;
+/**
+ * Niedriger als so viele px wird keine Zeile dünner als diese Stärke der Schrift, auch nicht im Lauf.
+ * In Fraunces brechen die Haarstriche sonst weg.
+ */
+const NIEDRIG = { hoehe: 30, staerke: 300 };
 /** „Frohe“ und „Weihnachten“ stehen immer beide über dem Namen. */
 const GRUSSZEILEN = 2;
 const HOECHSTENS_ZEILEN = 30;
@@ -124,7 +133,15 @@ function ordneAn(u: Umriss, feld: Feld, namen: readonly Wort[], worte: readonly 
 
 /** Das Ruhewort, danach andere Wörter, bis das Band gut doppelt so lang ist wie die Zeile. */
 function baueBand(u: Umriss, zeile: Zeile, i: number, alle: readonly Wort[]): Band {
-  const { breite, staerke, wort, satz } = zeile;
+  const { breite, wort, satz } = zeile;
+  // Kleine und niedrige Zeilen sind kräftiger als im Entwurf. Gemessen wird schon mit der Stärke, die dann steht.
+  const klein = (1000 * zeile.h) / u.masse.versal < FEIN_AB;
+  const niedrig = zeile.h < NIEDRIG.hoehe;
+  const kleinsteStaerke = Math.max(
+    klein ? u.normal.staerke : 0,
+    niedrig ? lageAufAchse(schriftZu(u.schrift).achsen.staerke, NIEDRIG.staerke) : 0,
+  );
+  const staerke = Math.max(zeile.staerke, kleinsteStaerke);
   const laenge = (s: Satz) => laengeVon(s, 1000, () => breite, () => staerke);
   const eigen = laenge(satz);
   const folge = [wort];
@@ -152,16 +169,7 @@ function baueBand(u: Umriss, zeile: Zeile, i: number, alle: readonly Wort[]): Ba
     });
   });
   const { links, rechts } = kantenVon(satz, () => breite, () => staerke);
-  const klein = (1000 * zeile.h) / u.masse.versal < FEIN_AB;
-  return {
-    ...zeile,
-    zeichen,
-    links,
-    weite: rechts - links,
-    richtung: i % 2 ? 1 : -1,
-    staerke: klein ? Math.max(staerke, u.normal.staerke) : staerke,
-    kleinsteStaerke: klein ? u.normal.staerke : 0,
-  };
+  return { ...zeile, zeichen, links, weite: rechts - links, richtung: i % 2 ? 1 : -1, staerke, kleinsteStaerke };
 }
 
 export const textbaum: Effekt = {
