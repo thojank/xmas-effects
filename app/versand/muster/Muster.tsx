@@ -1,0 +1,164 @@
+'use client';
+
+import Link from 'next/link';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import type { ReactNode } from 'react';
+import { ladeErsatzschrift } from '@/components/szenen';
+import { ladeUmriss } from '@/components/umriss';
+import { FARBVORLAGEN } from '@/lib/farben';
+import { BAUSTEINE, LAENGEN, STANDARD, fuerKarte } from '@/lib/karte';
+import { schriftZu } from '@/lib/schriften';
+import Farbwahl from '../Farbwahl';
+import Schriftwahl from '../Schriftwahl';
+import Grossansicht from './Grossansicht';
+import Kachel, { kachelId } from './Kachel';
+import type { Vorlage } from './Kartenbild';
+import { SCHNELLWAHL, STATIONEN, alsAdresse, gezeigterName, leseStand, type Stand } from './stand';
+
+/** Safari erlaubt nur rund 100 neue Adressen in 30 Sekunden, der Farbwähler liefert beim Ziehen weit mehr. */
+const WARTE_ADRESSE = 400;
+
+const WENIGER_BEWEGUNG = '(prefers-reduced-motion: reduce)';
+const hoereBewegung = (melde: () => void) => {
+  const wunsch = window.matchMedia(WENIGER_BEWEGUNG);
+  wunsch.addEventListener('change', melde);
+  return () => wunsch.removeEventListener('change', melde);
+};
+
+export default function Muster({ anfang }: { anfang: Stand }) {
+  const [stand, setStand] = useState(anfang);
+  const [vorlage, setVorlage] = useState<Vorlage | null>(null);
+  /** Aufgeklappte Auswahl auf schmalen Geräten. Am Rechner stehen beide immer offen. */
+  const [offen, setOffen] = useState<'farben' | 'schrift' | null>(null);
+  const ruhig = useSyncExternalStore(hoereBewegung, () => window.matchMedia(WENIGER_BEWEGUNG).matches, () => false);
+  const { schrift, farben, t, gross } = stand;
+  const name = gezeigterName(stand.name);
+  const aendere = (teil: Partial<Stand>) => setStand((bisher) => ({ ...bisher, ...teil }));
+
+  // Derselbe Weg wie bei einer echten Karte, damit Sprüche, Hinweise und Absender übereinstimmen.
+  const karte = useMemo(() => fuerKarte({
+    name, typ: '', anschreiben: '', gruss: '', einstellung: { ...STANDARD, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id) },
+  }), [name, farben, schrift]);
+  const absender = karte.absender.gross;
+
+  // Nach „Zurück“ im Browser kommt der Stand der ersten Adresse, gültig ist aber die nachgeführte.
+  useEffect(() => {
+    setStand(leseStand(Object.fromEntries(new URLSearchParams(window.location.search))));
+  }, []);
+
+  useEffect(() => {
+    const warte = setTimeout(() => {
+      const adresse = alsAdresse(stand);
+      if (adresse !== window.location.search) window.history.replaceState(null, '', adresse);
+    }, WARTE_ADRESSE);
+    return () => clearTimeout(warte);
+  }, [stand]);
+
+  // Bis die neuen Umrisse da sind, bleibt das bisherige Bild stehen.
+  useEffect(() => {
+    let gilt = true;
+    const lade = async () => {
+      const umriss = await ladeUmriss(schrift, [name, absender]);
+      if (!umriss) await ladeErsatzschrift(name + absender);
+      if (gilt) setVorlage({ name, schrift, umriss });
+    };
+    void lade();
+    return () => {
+      gilt = false;
+    };
+  }, [name, schrift, absender]);
+
+  const offeneStation = STATIONEN.find(({ id }) => id === gross);
+  const farbname = FARBVORLAGEN.find((v) => v.grund === farben.grund && v.schrift === farben.schrift)?.name ?? 'eigene';
+  const bild = { karte, vorlage, t, ruhig };
+
+  return (
+    <div className="versand muster">
+      <header>
+        {/* Vorausladen fragte schon beim Öffnen des Bogens die Seite mit den Empfängern ab. */}
+        <Link href="/versand" prefetch={false}>← Übersicht</Link>
+        <h1>Musterbogen</h1>
+        <p>Alle Bilder der Karte nebeneinander. Ein Tipp zeigt eines groß. Hier wird nichts gespeichert, die Auswahl steht in der Adresse.</p>
+      </header>
+
+      <div className="muster-pult">
+        <div className="muster-namen">
+          <label htmlFor="muster-name">Testname</label>
+          <input
+            id="muster-name"
+            className="feld"
+            autoComplete="off"
+            maxLength={LAENGEN.name}
+            placeholder={gezeigterName('')}
+            value={stand.name}
+            onChange={(ev) => aendere({ name: ev.target.value })}
+          />
+          <div className="chips" role="group" aria-label="Schnellwahl für den Testnamen">
+            {SCHNELLWAHL.map((wahl) => (
+              <button key={wahl} type="button" className="chip" aria-pressed={wahl === name} onClick={() => aendere({ name: wahl })}>{wahl}</button>
+            ))}
+          </div>
+        </div>
+        <Klappe titel="Farben" wert={farbname} offen={offen === 'farben'} schalte={() => setOffen(offen === 'farben' ? null : 'farben')}>
+          <Farbwahl farben={farben} aendere={(neu) => aendere({ farben: neu })} />
+        </Klappe>
+        <Klappe titel="Schrift" wert={schriftZu(schrift).name} offen={offen === 'schrift'} schalte={() => setOffen(offen === 'schrift' ? null : 'schrift')}>
+          <Schriftwahl name={name} schrift={schrift} aendere={(id) => aendere({ schrift: id })} />
+        </Klappe>
+      </div>
+
+      <main>
+        <div className="muster-zeit">
+          {ruhig && t === null
+            ? <p>Dein Gerät wünscht weniger Bewegung. Alle Kacheln zeigen ihr Standbild.</p>
+            : (
+              <button type="button" className="taste" onClick={() => aendere({ t: t === null ? 'ruhe' : null })}>
+                {t === null ? 'Standbilder zeigen' : 'Bewegung starten'}
+              </button>
+            )}
+          {typeof t === 'number' && <p>Festes Bild bei t = {String(t).replace('.', ',')}</p>}
+        </div>
+        <div role="status">
+          {vorlage && !vorlage.umriss && (
+            <p className="meldung">Die Umrisse für {schriftZu(vorlage.schrift).name} ließen sich nicht laden. Zu sehen ist das Ersatzplakat.</p>
+          )}
+        </div>
+        <ul className="muster-bogen" aria-busy={vorlage?.name !== name || vorlage.schrift !== schrift}>
+          {STATIONEN.map((station) => (
+            <Kachel key={station.id} {...station} {...bild} verdeckt={gross !== null} oeffne={() => aendere({ gross: station.id })} />
+          ))}
+        </ul>
+      </main>
+
+      {offeneStation && (
+        <Grossansicht
+          key={offeneStation.id}
+          {...offeneStation}
+          {...bild}
+          geschlossen={() => {
+            aendere({ gross: null });
+            document.getElementById(kachelId(offeneStation.id))?.focus();
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
+function Klappe({ titel, wert, offen, schalte, children }: {
+  titel: string;
+  wert: string;
+  offen: boolean;
+  schalte: () => void;
+  children: ReactNode;
+}) {
+  return (
+    <div className="muster-klappe">
+      <button type="button" className="muster-griff" aria-expanded={offen} onClick={schalte}>
+        <strong>{titel}</strong>
+        <span>{wert}</span>
+      </button>
+      <div className={offen ? undefined : 'zu'}>{children}</div>
+    </div>
+  );
+}

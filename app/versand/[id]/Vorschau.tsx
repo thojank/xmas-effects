@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 type Props = {
   kuerzel: string;
-  /** Aus `alsEntwurf`. Ändert er sich, lädt die Vorschau kurz darauf neu. */
+  /** Aus `alsEntwurf`. Jede Änderung geht als Nachricht an die Karte im Rahmen. */
   entwurf: string;
   station: string;
   name: string;
@@ -19,45 +19,43 @@ function istKartenNachricht(d: unknown): d is { quelle: 'karte'; art: unknown; a
 
 export default function Vorschau({ kuerzel, entwurf, station, name, beiStation }: Props) {
   const rahmen = useRef<HTMLIFrameElement>(null);
-  const adresse = (ab: string) => `/${kuerzel}?vorschau=1&entwurf=${encodeURIComponent(entwurf)}&ab=${encodeURIComponent(ab)}`;
-  const [anfang] = useState(() => adresse(station));
-  /** Entwurf, den der Rahmen zeigt oder gerade lädt. */
-  const geladen = useRef(entwurf);
+  // Der erste Stand steht in der Adresse, damit der Rahmen nicht kurz die gespeicherte Karte zeigt.
+  const [anfang] = useState(() => `/${kuerzel}?vorschau=1&entwurf=${encodeURIComponent(entwurf)}&ab=${encodeURIComponent(station)}`);
   /** Station, an der die Karte im Rahmen steht. */
   const inKarte = useRef(station);
-  const aktuell = useRef({ station, beiStation });
+  const aktuell = useRef({ entwurf, station, beiStation });
+
+  const sende = (nachricht: { ab: string; entwurf?: string }) =>
+    rahmen.current?.contentWindow?.postMessage({ quelle: 'gestalten', ...nachricht }, window.location.origin);
 
   const springe = (ab: string) => {
     inKarte.current = ab;
-    rahmen.current?.contentWindow?.postMessage({ quelle: 'gestalten', ab }, window.location.origin);
+    sende({ ab });
   };
 
   useEffect(() => {
-    aktuell.current = { station, beiStation };
+    aktuell.current = { entwurf, station, beiStation };
   });
 
+  // Vor „bereit“ hört die Karte noch nicht zu. Was hier verloren geht, holt die Antwort auf „bereit“ nach.
+  // Mit einem Entwurf bleibt die Karte an ihrer Station, solange es sie noch gibt.
   useEffect(() => {
-    // Steht ein Neuladen aus, kennt die alte Karte die Station vielleicht noch nicht. `ab` nimmt sie dann mit.
-    if (entwurf === geladen.current) {
-      if (station !== inKarte.current) springe(station);
-      return;
-    }
-    const warte = setTimeout(() => {
-      geladen.current = entwurf;
-      inKarte.current = aktuell.current.station;
-      // `replace` statt eines neuen `src`: Sonst käme für jede Änderung ein Schritt in den Verlauf,
-      // und „Zurück“ im Browser führte nur durch alte Vorschauen.
-      rahmen.current?.contentWindow?.location.replace(adresse(aktuell.current.station));
-    }, 500);
-    return () => clearTimeout(warte);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [entwurf, station]);
+    sende({ entwurf, ab: aktuell.current.station });
+  }, [entwurf]);
+
+  // Erst nach dem Entwurf, sonst kennt die Karte eine neue Szene beim Sprung noch nicht.
+  useEffect(() => {
+    if (station !== inKarte.current) springe(station);
+  }, [station]);
 
   useEffect(() => {
     const hoere = (ev: MessageEvent<unknown>) => {
       if (ev.origin !== window.location.origin || ev.source !== rahmen.current?.contentWindow || !istKartenNachricht(ev.data)) return;
       const { art, ab } = ev.data;
-      if (art === 'bereit') springe(aktuell.current.station);
+      if (art === 'bereit') {
+        sende({ entwurf: aktuell.current.entwurf, ab: aktuell.current.station });
+        springe(aktuell.current.station);
+      }
       if (art === 'station' && typeof ab === 'string') {
         inKarte.current = ab;
         aktuell.current.beiStation(ab);

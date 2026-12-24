@@ -2,7 +2,6 @@
   --grund: #0b0f0d;
   --text: #f3efe6;
   --akzent: #e4572e;
-  --gold: #d9b45a;
   --leise: color-mix(in srgb, var(--text) 60%, transparent);
   --sans: 'Bricolage Grotesque Variable', 'Helvetica Neue', Arial, sans-serif;
   --serif: 'Instrument Serif', Georgia, serif;
@@ -14,72 +13,94 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .nur-vorleser { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 /* ---------- Karte ---------- */
-/* --leise steht hier noch einmal: In :root ist es schon mit der Textfarbe von dort verrechnet und wäre auf
-   hellen Karten unsichtbar. */
-.karte { --leise: color-mix(in srgb, var(--text) 60%, transparent); position: fixed; inset: 0; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
-.karte-leinwand { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.karte-unten {
-  position: absolute; left: 0; right: 0; bottom: 0;
-  padding: 3rem 1.5rem calc(1.5rem + env(safe-area-inset-bottom));
-  display: flex; flex-direction: column; align-items: center; gap: 0.75rem; text-align: center;
-  background: linear-gradient(to top, var(--grund) 55%, transparent);
+/* Oben das Plakat auf der Leinwand, unten der Fuß. Kleintext, Fortschritt und Knöpfe stehen auf jeder Station an
+   derselben Stelle, der Fuß wächst nur nach oben. Seine gemessene Höhe bestimmt das Plakatfeld.
+   Die Schrift steht hier und nicht erst am Text, sonst lüde der Browser die Schrift der Versandseite. */
+.karte {
+  --rand: 20px;
+  --klein: 1.1875rem;
+  --ruhe: cubic-bezier(0.2, 0.7, 0.2, 1);
+  position: fixed; inset: 0; overflow: hidden; background: var(--grund); color: var(--text); font-family: var(--serif);
+  touch-action: pinch-zoom; user-select: none; -webkit-user-select: none;
 }
-.karte-ansage { width: 100%; }
-.karte-text { display: flex; flex-direction: column; align-items: center; gap: 0.75rem; animation: herein 0.6s ease both; }
-@keyframes herein { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .karte-text { animation: none; } }
+.karte.gezoomt, .karte.gezoomt * { touch-action: auto; }
+.leinwand { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.leinwand.erscheint { animation: plakat-erscheint 1s var(--ruhe) both; }
+@keyframes plakat-erscheint { from { clip-path: inset(100% 0 0 0); } to { clip-path: inset(0); } }
 
-.spruch { margin: 0; max-width: 22ch; font-family: var(--serif); font-size: clamp(1.75rem, 7vw, 2.75rem); line-height: 1.08; text-wrap: balance; overflow-wrap: break-word; }
-.hinweis { margin: 0; font-size: 0.875rem; color: var(--leise); }
-.absender { margin: 0; max-width: 24ch; font-family: var(--serif); font-style: italic; font-size: clamp(1.15rem, 4.6vw, 1.5rem); line-height: 1.15; color: var(--gold); text-wrap: balance; }
+.fuss { position: absolute; inset: auto 0 0; padding: 0 var(--rand) calc(10px + env(safe-area-inset-bottom)); }
+.ansage { container-type: inline-size; }
+.ansage-text, .leiste { animation: fuss-erscheint 0.7s 0.5s var(--ruhe) both; }
+@keyframes fuss-erscheint { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
-/* Anschreiben: ruhig in der Mitte der freien Fläche. Die Größen richten sich auch nach der Höhe, damit
-   400 Zeichen auf ein kleines Handy und ins Querformat passen. */
-.karte-brief { top: 0; padding-top: 1.5rem; background: none; }
-.karte-brief .karte-ansage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
-.karte-brief .karte-text { min-height: 0; gap: clamp(0.75rem, 3vh, 1.75rem); }
-.anschreiben { margin: 0; max-width: 28ch; font-family: var(--serif); font-size: clamp(1.5rem, min(7vw, 7vh), 2.5rem); line-height: 1.25; white-space: pre-line; text-wrap: balance; overflow-wrap: anywhere; }
-.anschreiben.lang { max-width: 46ch; text-wrap: pretty; font-size: clamp(1.2rem, min(5.4vw, 3.4vh), 1.75rem); line-height: 1.3; }
-.anschreiben.sehr-lang { max-width: 60ch; text-wrap: pretty; font-size: clamp(1.05rem, min(4.6vw, 2.8vh), 1.5rem); line-height: 1.25; }
-/* Viele Absätze passen auf kein kleines Handy. Dann rollt nur der Text, Absender und „Weiter“ bleiben stehen.
+.klein { margin: 0; font-size: var(--klein); font-weight: 400; line-height: 1.3; text-wrap: balance; overflow-wrap: break-word; }
+.klein + .klein { margin-top: 0.125rem; }
+/* Ein Satz je Zeile. Nur wer allein nicht passt, bricht in sich um. */
+.spruch span { display: block; text-wrap: balance; }
+/* Die Namen bleiben eine Zeile und werden dafür kleiner. 0.4em ist reichlich für die mittlere Zeichenbreite.
+   Nur bei stark vergrößerter Grundschrift ist Umbrechen besser als Abschneiden. */
+.namen { font-size: clamp(1rem, (100cqi - var(--links, 0px) - var(--rechts, 0px)) / (var(--zeichen) * 0.4), var(--klein)); line-height: calc(1.3 * var(--klein)); white-space: nowrap; }
+@container (max-width: 16rem) { .namen { white-space: normal; } }
+.dank { min-height: 1.3em; margin-bottom: 0.125rem; }
+.gruss { max-width: 21.5em; max-height: 40vh; white-space: pre-line; text-wrap: pretty; }
+/* Trennen soll nur, was wirklich lang ist. „ei-nen“ am Zeilenende stört mehr als ein kürzerer Rand. */
+.anschreiben, .gruss { hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 14 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
+/* Was zu lang ist, rollt. Der Verlauf zeigt, dass es weitergeht, der Innenabstand hält das Ende frei davon.
    Senkrecht gehört die Berührung dem Rollen, waagerecht weiter dem Wischen. */
-.karte-brief .anschreiben { min-height: 0; overflow: hidden auto; touch-action: pan-y; overscroll-behavior: contain; }
-.karte-brief .anschreiben.sehr-lang { padding-bottom: 1.5rem; mask-image: linear-gradient(to top, transparent, #000 1.5rem); }
-.karte-brief .absender { flex: none; }
-
-.gruss { max-width: 26ch; font-size: clamp(1.5rem, 6vw, 2.25rem); white-space: pre-line; }
-.gruss.lang { max-width: 46ch; font-size: clamp(1.1rem, min(4.6vw, 3.4vh), 1.5rem); line-height: 1.2; }
-.gruss.sehr-lang { max-width: 60ch; font-size: clamp(1rem, min(4.2vw, 2.8vh), 1.35rem); line-height: 1.2; }
-/* Ein langer Gruß reicht ins Schlussbild hinein und braucht dort Grund, sonst ist er nicht lesbar. */
-.karte-unten:has(.gruss.lang, .gruss.sehr-lang) { background: linear-gradient(to top, var(--grund) 88%, transparent); }
-.dank { min-height: 1.3em; color: var(--text); }
-
-.leiste { width: 100%; max-width: 26rem; margin-top: 0.75rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem; }
-.punkte { display: flex; gap: 0.4rem; }
-.punkte i { width: 0.4rem; height: 0.4rem; border-radius: 50%; background: color-mix(in srgb, var(--text) 25%, transparent); }
-.punkte i.an { background: var(--gold); }
-.knoepfe { margin-left: auto; display: flex; gap: 0.5rem; }
-
-/* Handy im Querformat: Text in wenigen breiten Zeilen, damit er die Szene möglichst wenig verdeckt. */
-@media (max-height: 30rem) {
-  .karte-unten { padding: 1rem 1.5rem calc(0.5rem + env(safe-area-inset-bottom)); gap: 0.25rem; }
-  .karte-text { gap: 0; }
-  .spruch { max-width: none; font-size: 1.5rem; }
-  .gruss { max-width: 60ch; font-size: 1.25rem; }
-  .gruss.lang { font-size: 1.1rem; }
-  .gruss.sehr-lang { max-width: 80ch; font-size: 1rem; }
-  .anschreiben.sehr-lang { max-width: 72ch; font-size: 1rem; }
-  .absender { max-width: none; font-size: 1.15rem; }
-  .leiste { margin-top: 0; }
+.anschreiben, .gruss.lang {
+  overflow: hidden auto; touch-action: pan-y pinch-zoom; overscroll-behavior: contain;
+  padding-bottom: 1.5rem; mask-image: linear-gradient(to top, transparent, #000 1.5rem);
 }
 
+/* Das Anschreiben nimmt den Platz des Plakats ein: Text oben, Absender groß über den Namen im Fuß. */
+.fuss-brief { --brief: clamp(1.5rem, min(6.4vw, 6.4vh), 1.875rem); top: var(--rand); display: flex; flex-direction: column; }
+.fuss-brief.lang { --brief: clamp(1.1875rem, min(5vw, 3vh), 1.5rem); }
+.fuss-brief .ansage { flex: 1; min-height: 0; }
+.fuss-brief .ansage-text { height: 100%; display: flex; flex-direction: column; animation-delay: 0s; }
+.anschreiben {
+  min-height: 0; max-width: 21.5em; margin: 0; font-size: var(--brief); line-height: 1.45;
+  white-space: pre-line; text-wrap: pretty; overflow-wrap: break-word;
+}
+/* So breit wie die Karte, aber immer mindestens doppelt so groß wie der Text. Das D rückt optisch an den Rand. */
+.absender {
+  flex: none; margin: auto 0 0.75rem -0.03em; line-height: 1; letter-spacing: -0.01em; text-wrap: balance;
+  font-size: max(2.1 * var(--brief), min(100cqi / (var(--zeichen) * 0.37), 14vh, 7rem));
+}
+
+.leiste { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 4px; }
+/* Bei neun Stationen auf 320 px werden die Striche kürzer, und zwar überall, damit sie am Schluss nicht springen. */
+.weg { width: min(var(--stationen) * 21px - 5px, 100vw - 2 * var(--rand) - 8.75rem); display: flex; gap: 5px; }
+.weg i { flex: 1; height: 2px; background: currentColor; opacity: 0.3; transition: opacity 0.3s; }
+.weg i.an { opacity: 1; }
+.knoepfe { display: flex; gap: 22px; }
 .knopf {
-  min-height: 2.75rem; padding: 0 1.4rem; border-radius: 999px; border: 1.5px solid var(--text);
-  background: var(--text); color: var(--grund); font-weight: 700; font-size: 1rem; cursor: pointer;
+  appearance: none; min-height: 44px; padding: 0; border: 0; border-radius: 0; cursor: pointer; font-size: var(--klein);
+  background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.72em) / 0 1px no-repeat;
+  transition: background-size 0.35s var(--ruhe), transform 0.15s, opacity 0.2s;
 }
-.knopf:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-.knopf-leise { background: transparent; color: var(--text); }
-.knopf[aria-disabled='true'] { background: transparent; color: var(--leise); border-color: var(--leise); cursor: default; }
+/* Nur mit echtem Zeiger: Auf dem Handy bliebe die Linie nach dem Tippen stehen. */
+@media (hover: hover) { .knopf:hover { background-size: 100% 1px; } }
+.knopf:active { transform: translateY(2px); opacity: 0.6; }
+.knopf:focus-visible, .karte :is(.anschreiben, .gruss):focus-visible { outline: 2px solid currentColor; outline-offset: 6px; }
+.knopf[aria-disabled='true'] { opacity: 0.8; transform: none; background-size: 0 1px; cursor: default; }
+
+/* Handy im Querformat: Der Kleintext rückt zwischen Fortschritt und Knöpfe. Seine letzte Zeile liegt immer auf deren
+   Höhe, weitere stehen darüber. */
+@media (max-height: 30rem) and (min-width: 40rem) {
+  .fuss { --links: calc(var(--stationen) * 21px + 23px); --rechts: 5rem; }
+  .fuss-danke { --rechts: 9.5rem; }
+  .kleintext { min-height: 48px; padding: 0 var(--rechts) calc((48px - 1.3 * var(--klein)) / 2) var(--links); display: flex; flex-wrap: wrap; align-items: end; align-content: end; column-gap: 22px; }
+  .klein + .klein { margin-top: 0; }
+  .spruch span { display: inline-block; }
+  .dank { margin-left: var(--links); margin-bottom: 0; }
+  .leiste { position: absolute; inset: auto var(--rand) calc(10px + env(safe-area-inset-bottom)); margin: 0; pointer-events: none; }
+  .knoepfe { pointer-events: auto; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .leinwand.erscheint, .ansage-text, .leiste { animation: none; }
+  .weg i, .knopf { transition: none; }
+}
 
 /* ---------- Nicht gefunden ---------- */
 .fehlt { min-height: 100%; padding: 2rem 1.5rem; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; text-align: center; }
