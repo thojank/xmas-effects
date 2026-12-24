@@ -7,7 +7,7 @@ import {
   kantenVon, laengeVon, mischeZeichen, pfad, setzeText, versalien,
   type Feld, type Form, type Satz, type Umriss, type Umrisszeichen,
 } from '../umriss';
-import { PERIODE, teileName, verbindeTeile, weich, type Ctx, type Effekt } from './vertrag';
+import { PERIODE, namenszeilen, weich, type Ctx, type Effekt } from './vertrag';
 
 const RUHE = { von: 3.2, bis: 5.8 };
 /** Abstand des Auges von der Mitte in Kugelradien. Nah genug, dass die Mitte sich deutlich vorwölbt. */
@@ -20,7 +20,6 @@ const POLNAEHE = 0.96;
 const HOECHSTWINKEL = 0.62;
 /** Das Muster steht zweimal auf der Kugel. Eine halbe Umdrehung je Schleife genügt dann und bleibt ruhig genug. */
 const HAELFTE = Math.PI;
-const HOECHSTENS_NAMENSZEILEN = 4;
 /** Höchster Anteil der sichtbaren Höhe, den der Name einnimmt. */
 const NAMENSANTEIL = 0.6;
 /** Breite des Namens als Anteil der Feldbreite, voll und für den Fall, dass er dann öfter herumpasst. */
@@ -133,17 +132,6 @@ function verfeinereVorlage({ p, b, k, stuetzen }: Umrisszeichen): Umrisszeichen 
     [stufe[von] + (stufe[bis] - stufe[von]) * anteil, stufe[von + 1] + (stufe[bis + 1] - stufe[von + 1]) * anteil]
   ))));
   return { p: neu, b, k: fein, stuetzen };
-}
-
-/** Namensteile, höchstens vier. Darüber hinaus rücken die kürzesten Nachbarn zusammen. */
-function namenszeilen(name: string): string[] {
-  const teile = teileName(name);
-  while (teile.length > HOECHSTENS_NAMENSZEILEN) {
-    const laengen = teile.slice(1).map((teil, i) => teil.length + teile[i].length);
-    const stelle = laengen.indexOf(Math.min(...laengen));
-    teile.splice(stelle, 2, verbindeTeile(teile.slice(stelle, stelle + 2)));
-  }
-  return teile;
 }
 
 /** Baut eine Zeile, die sich nach einer halben Umdrehung wiederholt. Das erste Wort steht im Ruhepunkt vorn. */

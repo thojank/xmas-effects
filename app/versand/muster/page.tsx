@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { istAngemeldet, zugangEingerichtet } from '@/lib/zugang';
-import Anmeldung from './Anmeldung';
+import Anmeldung from '../Anmeldung';
 import Muster from './Muster';
 import { leseStand } from './stand';
 import '../versand.css';

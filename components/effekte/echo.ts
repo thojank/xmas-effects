@@ -2,7 +2,7 @@
 // Wo sie steht, ist die Zeile hoch, fett und deckend, mit dem Abstand wird das Echo flacher, feiner und blasser.
 
 import { kantenVon, laengeVon, mischeZeichen, pfad, setzeText, versalien, type Form, type Satz, type Umrisszeichen } from '../umriss';
-import { PERIODE, teileName, weich, type Effekt } from './vertrag';
+import { PERIODE, passeEin, ragtHinaus, teileName, weich, type Effekt } from './vertrag';
 
 const RUHE = { von: 3, bis: 6 };
 /** Wie hoch die kräftigste Wiederholung höchstens wird, als Anteil des Feldes. Quer ist weniger Höhe da. */
@@ -21,26 +21,10 @@ const LUFT = { anteil: 0.07, fest: 1.5 };
 /** Wo die Welle hält, als Anteil der Wiederholungen: etwas über der Mitte. */
 const HALT = 0.42;
 
-/** Anteil der Zeilenhöhe für alles über der Versalhöhe und unter der Grundlinie. */
-const RAGT_OBEN = 0.17;
-const RAGT_UNTEN = 0.12;
-
 /** So weit bleibt die unterste Grundlinie vom Rand weg, als Anteil der Zeilenhöhe: Runde Zeichen reichen tiefer. */
 const UEBERHANG = 0.02;
 
 type Zeichen = { zeichen: Umrisszeichen; form: Form; kern: number; ragt: boolean };
-
-/**
- * Höhe eines Punktes in der Zeile, 0 bis 1. Umlautpunkte und Unterlängen bekommen einen schmalen Streifen, der
- * Buchstabe behält den Rest. So stoßen sie nie an die Nachbarzeile, und das Ü sieht nicht aus wie ein kleines ü.
- */
-function passeEin({ y0, y1 }: Form, versal: number, y: number): number {
-  const fuss = y0 < -0.06 * versal ? RAGT_UNTEN : 0;
-  const kopf = y1 > 1.06 * versal ? 1 - RAGT_OBEN : 1;
-  if (y < 0) return fuss ? fuss * (1 - y / y0) : y / versal;
-  if (y > versal) return kopf < 1 ? kopf + ((1 - kopf) * (y - versal)) / (y1 - versal) : y / versal;
-  return fuss + ((kopf - fuss) * y) / versal;
-}
 
 function baueZeichen(satz: Satz, breite: number): Zeichen[] {
   const { umriss: u } = satz;
@@ -49,7 +33,7 @@ function baueZeichen(satz: Satz, breite: number): Zeichen[] {
     const form = mischeZeichen(zeichen, breite, 1);
     const naechstes = satz.zeichen[i + 1];
     const kern = naechstes ? laenge([zeichen, naechstes], [satz.paare[i]]) - laenge([zeichen], []) - laenge([naechstes], []) : 0;
-    return { zeichen, form, kern, ragt: form.y1 > 1.06 * u.masse.versal || form.y0 < -0.06 * u.masse.versal };
+    return { zeichen, form, kern, ragt: ragtHinaus(form, u.masse.versal) };
   });
 }
 

@@ -32,7 +32,7 @@
 // - Versalien nur über `versalien()`. Unter 24 px mindestens die Stärke `umriss.normal.staerke`. Keine Konturen.
 
 import type { Farben } from '@/lib/farben';
-import type { Feld, Umriss } from '../umriss';
+import type { Feld, Form, Umriss } from '../umriss';
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -119,4 +119,41 @@ export function teileName(name: string): string[] {
 /** Gegenstück zu `teileName`: fügt Teile zusammen, nach einem Bindestrich ohne Leerzeichen. */
 export function verbindeTeile(teile: readonly string[]): string {
   return teile.reduce((text, teil) => (text && !text.endsWith('-') ? `${text} ${teil}` : text + teil), '');
+}
+
+const HOECHSTENS_NAMENSZEILEN = 4;
+
+/**
+ * Namensteile für Effekte, die den Namen in Zeilen stapeln, höchstens vier. Darüber hinaus rücken die kürzesten
+ * Nachbarn zusammen. Auftakt und Schluss teilen genauer, nach gemessener Breite, siehe `teileBahnen`.
+ */
+export function namenszeilen(name: string): string[] {
+  const teile = teileName(name);
+  while (teile.length > HOECHSTENS_NAMENSZEILEN) {
+    const laengen = teile.slice(1).map((teil, i) => teil.length + teile[i].length);
+    const stelle = laengen.indexOf(Math.min(...laengen));
+    teile.splice(stelle, 2, verbindeTeile(teile.slice(stelle, stelle + 2)));
+  }
+  return teile;
+}
+
+/** Anteil der Zeilenhöhe für alles über der Versalhöhe und unter der Grundlinie. */
+const RAGT_OBEN = 0.17;
+const RAGT_UNTEN = 0.12;
+
+/** Ob ein Zeichen in Versalien über Versalhöhe oder Grundlinie hinausragt, mehr als ein runder Buchstabe es tut. */
+export function ragtHinaus({ y0, y1 }: Form, versal: number): boolean {
+  return y1 > 1.06 * versal || y0 < -0.06 * versal;
+}
+
+/**
+ * Höhe eines Punktes in der Zeile, 0 bis 1. Umlautpunkte und Unterlängen bekommen einen schmalen Streifen, der
+ * Buchstabe behält den Rest. So stoßen sie nie an die Nachbarzeile, und das Ü sieht nicht aus wie ein kleines ü.
+ */
+export function passeEin({ y0, y1 }: Form, versal: number, y: number): number {
+  const fuss = y0 < -0.06 * versal ? RAGT_UNTEN : 0;
+  const kopf = y1 > 1.06 * versal ? 1 - RAGT_OBEN : 1;
+  if (y < 0) return fuss ? fuss * (1 - y / y0) : y / versal;
+  if (y > versal) return kopf < 1 ? kopf + ((1 - kopf) * (y - versal)) / (y1 - versal) : y / versal;
+  return fuss + ((kopf - fuss) * y) / versal;
 }

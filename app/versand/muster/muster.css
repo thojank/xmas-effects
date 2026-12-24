@@ -1,6 +1,5 @@
 /* Musterbogen. Der Fuß der Kacheln stellt den der Karte mit eigenen Klassen nach. */
 .muster { max-width: 100rem; --linie: color-mix(in srgb, var(--text) 16%, transparent); --rand: color-mix(in srgb, var(--text) 32%, transparent); }
-.muster-anmeldung { max-width: 24rem; }
 .muster > header { max-width: 40rem; }
 .muster > header a { display: inline-flex; align-items: center; min-height: 2.75rem; }
 .muster > header p { line-height: 1.5; text-wrap: pretty; }

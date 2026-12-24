@@ -6,7 +6,7 @@ import {
   kantenVon, laengeVon, mischeZeichen, pfad, setzeText, versalien,
   type Feld, type Form, type Umriss, type Umrisszeichen,
 } from '../umriss';
-import { PERIODE, teileName, verbindeTeile, weich, zufall, type Augenblick, type Ctx, type Effekt } from './vertrag';
+import { PERIODE, namenszeilen, weich, zufall, type Augenblick, type Ctx, type Effekt } from './vertrag';
 
 /** Ab hier sammelt sich der Name, gezählt ab Beginn der Runde. */
 const SAMMELN = 2.8;
@@ -34,7 +34,6 @@ const FUGE = 2;
 const VERKEILT = 0.2;
 /** Zufällige Plätze je Buchstabe beim Aufschütten. */
 const VERSUCHE = 40;
-const HOECHSTENS_ZEILEN = 4;
 const BREITENSTUFEN = 6;
 /** Schmaler als so viele Schriftgrößen je Zeichen wird der Name nicht, fett liefen seine Innenräume sonst zu. */
 const SCHMALSTES_ZEICHEN = 0.43;
@@ -92,17 +91,6 @@ type Zeichenkasten = { vorlage: Umrisszeichen; form: Form; x: number };
 type Namenszeile = { kaesten: Zeichenkasten[]; links: number; rechts: number; oben: number; unten: number };
 /** Namenszeile mit Maßstab und Oberkante relativ zur Kreismitte. */
 type Zeilenlage = { zeile: Namenszeile; massstab: number; y: number };
-
-/** Namensteile, höchstens vier. Darüber hinaus rücken die kürzesten Nachbarn zusammen. */
-function namenszeilen(name: string): string[] {
-  const teile = teileName(name);
-  while (teile.length > HOECHSTENS_ZEILEN) {
-    const laengen = teile.slice(1).map((teil, i) => teil.length + teile[i].length);
-    const stelle = laengen.indexOf(Math.min(...laengen));
-    teile.splice(stelle, 2, verbindeTeile(teile.slice(stelle, stelle + 2)));
-  }
-  return teile;
-}
 
 function messeZeile(u: Umriss, text: string, breite: number): Namenszeile {
   const satz = setzeText(u, versalien(u, text));

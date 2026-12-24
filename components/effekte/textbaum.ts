@@ -6,7 +6,7 @@ import { STANDARD_WORTE } from '@/lib/karte';
 import {
   kantenVon, laengeVon, mischeZeichen, pfad, setzeText, versalien, type Feld, type Form, type Satz, type Umriss, type Umrisszeichen,
 } from '../umriss';
-import { PERIODE, phase, teileName, weich, type Ctx, type Effekt } from './vertrag';
+import { PERIODE, passeEin, phase, ragtHinaus, teileName, weich, type Ctx, type Effekt } from './vertrag';
 
 const RUHE = { von: 3, bis: 6 };
 /** Obere Breite des Baums als Anteil der unteren. Eine echte Spitze hätte Platz für höchstens einen Buchstaben. */
@@ -15,9 +15,6 @@ const SPITZE = 0.07;
 const NEIGUNG = 0.27;
 /** Luft zwischen zwei Zeilen als Anteil der Höhe der unteren, dazu ein fester Teil in px. */
 const LUFT = { anteil: 0.055, fest: 1.5 };
-/** Anteil der Zeilenhöhe für alles über der Versalhöhe und unter der Grundlinie. */
-const RAGT_OBEN = 0.17;
-const RAGT_UNTEN = 0.12;
 /** So weit bleibt die unterste Grundlinie vom Rand weg, als Anteil der Zeilenhöhe: Runde Zeichen reichen tiefer. */
 const UEBERHANG = 0.02;
 /** Unter dieser Schriftgröße in px beginnt keine Zeile mehr. */
@@ -56,18 +53,6 @@ type Band = Zeile & {
   richtung: 1 | -1;
   kleinsteStaerke: number;
 };
-
-/**
- * Höhe eines Punktes in der Zeile, 0 bis 1. Umlautpunkte und Unterlängen bekommen einen schmalen Streifen, der
- * Buchstabe behält den Rest. So stoßen sie nie an die Nachbarzeile, und das Ü sieht nicht aus wie ein kleines ü.
- */
-function passeEin({ y0, y1 }: Form, versal: number, y: number): number {
-  const fuss = y0 < -0.06 * versal ? RAGT_UNTEN : 0;
-  const kopf = y1 > 1.06 * versal ? 1 - RAGT_OBEN : 1;
-  if (y < 0) return fuss ? fuss * (1 - y / y0) : y / versal;
-  if (y > versal) return kopf < 1 ? kopf + ((1 - kopf) * (y - versal)) / (y1 - versal) : y / versal;
-  return fuss + ((kopf - fuss) * y) / versal;
-}
 
 /** Versalhöhe geteilt durch Wortbreite, also die Zeilenhöhe je px Breite ohne Verzerrung. */
 function verhaeltnis(satz: Satz, { breite, staerke }: Achsen): number {
@@ -162,7 +147,7 @@ function baueBand(u: Umriss, zeile: Zeile, i: number, alle: readonly Wort[]): Ba
         form,
         istName: istName && n < s.zeichen.length - 1,
         kern: paar ? laenge(paar) - form.b - mischeZeichen(naechstes, breite, staerke).b : 0,
-        ragt: form.y1 > 1.06 * u.masse.versal || form.y0 < -0.06 * u.masse.versal,
+        ragt: ragtHinaus(form, u.masse.versal),
       };
     });
   });

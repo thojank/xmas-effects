@@ -94,8 +94,9 @@ html:has(.gestalten) { scroll-padding-bottom: 10rem; }
 .buehne { flex: 1; display: grid; grid-template-columns: minmax(22rem, 1fr) minmax(0, 1.35fr); }
 .schau { position: sticky; top: 0; align-self: start; display: grid; justify-items: center; padding: 1.5rem; }
 /* Die Karte läuft in echter Handygröße und wird als Ganzes verkleinert. So stimmen Umbrüche und Verhältnisse. */
+/* Der Rahmen zählt nicht mit, sonst wäre das Feld innen etwas höher als die Karte darin. */
 .geraet {
-  container-type: size; height: clamp(25rem, calc(100vh - 19rem), 40rem); aspect-ratio: 1 / 2;
+  box-sizing: content-box; container-type: size; height: clamp(25rem, calc(100vh - 19rem), 40rem); aspect-ratio: 1 / 2;
   overflow: hidden; border: 1px solid var(--rand); border-radius: 2rem;
 }
 .geraet iframe {

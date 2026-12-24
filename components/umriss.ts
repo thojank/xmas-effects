@@ -356,14 +356,26 @@ function vermesse(form: Form): void {
 export function pfad(ctx: Ctx, form: Form, ab: (x: number, y: number) => readonly [number, number]): void {
   const { p, k } = form;
   let n = 0;
-  const punkt = () => ab(k[n++], k[n++]);
+  // Läuft je Bild über Tausende Punkte. Die Paare einzeln zu lesen ist deutlich schneller, als sie auszubreiten.
   for (let i = 0; i < p.length; i++) {
     const befehl = p[i];
-    if (befehl === 'M') ctx.moveTo(...punkt());
-    else if (befehl === 'L') ctx.lineTo(...punkt());
-    else if (befehl === 'Q') ctx.quadraticCurveTo(...punkt(), ...punkt());
-    else if (befehl === 'C') ctx.bezierCurveTo(...punkt(), ...punkt(), ...punkt());
-    else ctx.closePath();
+    if (befehl === 'Z') {
+      ctx.closePath();
+      continue;
+    }
+    const a = ab(k[n], k[n + 1]);
+    if (befehl === 'M') ctx.moveTo(a[0], a[1]);
+    else if (befehl === 'L') ctx.lineTo(a[0], a[1]);
+    else {
+      const b = ab(k[n + 2], k[n + 3]);
+      if (befehl === 'Q') {
+        ctx.quadraticCurveTo(a[0], a[1], b[0], b[1]);
+      } else {
+        const c = ab(k[n + 4], k[n + 5]);
+        ctx.bezierCurveTo(a[0], a[1], b[0], b[1], c[0], c[1]);
+      }
+    }
+    n += ZAHLEN_JE_BEFEHL[befehl];
   }
 }
 

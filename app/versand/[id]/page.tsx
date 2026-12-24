@@ -1,4 +1,3 @@
-import type { Viewport } from 'next';
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { basisAdresse } from '@/lib/adresse';
@@ -12,8 +11,6 @@ import '../versand.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Karte gestalten' };
-// Die Karte sperrt das Zoomen, hier muss es gehen.
-export const viewport: Viewport = { maximumScale: 5 };
 
 export default async function Seite({ params }: { params: Promise<{ id: string }> }) {
   if (!(await istAngemeldet())) redirect('/versand');
