@@ -100,7 +100,8 @@ export const STANDARD: Einstellung = {
   farben: { ...ALTE_PALETTEN.nacht, akzent: '' },
   schrift: STANDARD_SCHRIFT,
   schnee: false,
-  szenen: ['kugel', 'baum', 'kranz'],
+  // Alle sechs Stile, abwählen lässt sich jeder. Die Folge endet bei „Frohe Weihnachten“, direkt vor dem Schluss.
+  szenen: ['baum', 'kranz', 'echo', 'worte', 'kugel', 'finden'],
   spruchwahl: [],
   worte: [],
   insta: '',
@@ -300,20 +301,22 @@ function entpackeEntwurf(roh: unknown, bisher: Kartenstand): Kartenstand | null 
   }
 }
 
-/** Zufallsvorschlag: Stichworte, Notizen, Instagram-Name und Schneeschalter bleiben, alles andere wird neu gewürfelt. */
+/**
+ * Zufallsvorschlag: Stichworte, Notizen, Instagram-Name, Schneeschalter und die Auswahl der Stile bleiben.
+ * Neu gewürfelt werden Stimmung, Farben, Schrift, die Reihenfolge der Szenen und ihre Sprüche.
+ */
 export function zufallsVorschlag(bisher: Einstellung): Einstellung {
   const w = () => Math.random();
   const mische = <T,>(liste: readonly T[]) => [...liste].sort(() => w() - 0.5);
   // Paare, die sich widersprechen, kommen nicht zusammen vor.
   const stimmungen = [['ruhig'], ['gediegen'], ['festlich'], ['verspielt'], ['progressiv'], ['minimalistisch'], ['ruhig', 'gediegen'], ['verspielt', 'festlich'], ['ruhig', 'minimalistisch'], []];
   const { grund, schrift } = mische(FARBVORLAGEN)[0];
-  const anzahl = 3 + (w() < 0.35 ? 1 : 0);
   return {
     ...bisher,
     eigenschaften: [...stimmungen[Math.floor(w() * stimmungen.length)], ...(bisher.eigenschaften.includes('reizarm') ? ['reizarm'] : [])],
     farben: { grund, schrift, akzent: '' },
     schrift: mische(SCHRIFTEN)[0].id,
-    szenen: mische(BAUSTEINE.map((b) => b.id)).slice(0, anzahl),
-    spruchwahl: mische(SPRUECHE.map((s) => s.id)).slice(0, anzahl),
+    szenen: mische(bisher.szenen),
+    spruchwahl: mische(SPRUECHE.map((s) => s.id)).slice(0, bisher.szenen.length),
   };
 }

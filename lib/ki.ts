@@ -33,7 +33,7 @@ Regeln für Texte:
 ${TON}
 
 Antworte nur mit einem JSON-Objekt. Erlaubte Felder:
-- "szenen": Liste, 3 bis 5 IDs in sinnvoller Reihenfolge aus: ${BAUSTEINE.map((b) => `${b.id} (${b.name}, ${b.text})`).join('; ')}
+- "szenen": Liste, 1 bis ${BAUSTEINE.length} IDs in sinnvoller Reihenfolge, jede höchstens einmal. Ohne Wunsch nach weniger bleiben alle Szenen des bisherigen Stands. Auswahl: ${BAUSTEINE.map((b) => `${b.id} (${b.name}, ${b.text})`).join('; ')}
 - "spruchwahl": Liste, je Szene eine Spruch-ID in derselben Reihenfolge, aus: ${SPRUECHE.map((s) => `${s.id} („${s.text}“)`).join('; ')}
 - "farben": Objekt {"grund": "#rrggbb", "schrift": "#rrggbb", "akzent": "#rrggbb"}, frei wählbar, immer sechsstelliges Hex. „grund“ ist der Hintergrund, „schrift“ die Farbe der Buchstaben, Kontrast mindestens ${String(KONTRAST_MINDEST).replace('.', ',')} zu 1. „akzent“ ist eine sparsame Zweitfarbe und darf leer sein ("").
 - "schrift": genau eine ID aus: ${SCHRIFTEN.map((s) => `${s.id} (${s.name}, ${s.text})`).join('; ')}
