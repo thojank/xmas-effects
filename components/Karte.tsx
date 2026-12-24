@@ -6,7 +6,7 @@ import { STANDARD_WORTE, type KartenDaten } from '@/lib/karte';
 import {
   F, SANS, baueFinale, baueFlocken, baueKugel, bewegeKugel, setzeLook, zeichneAuftakt, zeichneBaum, zeichneEcho,
   zeichneFinale, zeichneFlocken, zeichneKranz, zeichneKugel, zeichneWortkugel, type Finale, type Kugel, type Zeiger,
-} from './szenen';
+} from './szenen-alt';
 
 type Props = {
   karte: KartenDaten;

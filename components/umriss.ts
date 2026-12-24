@@ -51,6 +51,12 @@ type Verlauf = (i: number) => number;
 /** `paare[i]` ist die Stelle des Abstands zwischen Zeichen i und i + 1 in `kern.werte`, −1 ohne Abstand. */
 export type Satz = { umriss: Umriss; zeichen: readonly Umrisszeichen[]; paare: readonly number[] };
 
+/** Sichtbare Kanten einer gesetzten Zeile in Einheiten des Gevierts, y nach oben, Grundlinie bei 0. */
+export type Kanten = { links: number; rechts: number; oben: number; unten: number };
+
+/** Lage einer Bahn: Maßstab in px je Einheit, dazu die linke Kante (gedreht) oder die Grundlinie (waagerecht). */
+export type Bahnlage = { s: number; an: number };
+
 /** Lage eines Zeichens auf der Grundlinie. `winkel` im Bogenmaß, wie bei ctx.rotate. */
 export type Ort = { x: number; y: number; winkel: number; sx?: number; sy?: number; deckkraft?: number };
 
@@ -413,7 +419,7 @@ export function verfeinere(form: Form, laenge: number): Form {
 // ---------------------------------------------------------------- Zeilen setzen
 
 /** Eine gemischte Zeile in Einheiten des Gevierts. `x` sind die Nullpunkte der Zeichen. */
-type Zeile = { formen: Form[]; x: number[]; links: number; rechts: number; oben: number; unten: number };
+type Zeile = Kanten & { formen: Form[]; x: number[] };
 
 // Formen werden je Satz einmal angelegt und in jedem Bild überschrieben. Der zweite Schlüssel ist die Nummer
 // der Bahn, damit derselbe Satz in zwei Bahnen eines Bildes stehen kann.
@@ -488,26 +494,22 @@ export function zeichneZeile(
 }
 
 /** Bahnen um 90 Grad gedreht, jede über die ganze Höhe. Freier Platz verteilt sich zwischen den Bahnen. */
-function zeichneGedreht(ctx: Ctx, bahnen: readonly Zeile[], feld: Feld, luecke: number): void {
+function stelleGedreht(bahnen: readonly Kanten[], feld: Feld, luecke: number): Bahnlage[] {
   const luecken = bahnen.length - 1;
   const massstaebe = bahnen.map((z) => feld.h / (z.rechts - z.links));
   const quer = bahnen.reduce((summe, z, i) => summe + (z.oben - z.unten) * massstaebe[i], 0);
   const passend = klemme((feld.w - luecke * luecken) / quer);
   const frei = luecken ? (feld.w - quer * passend) / luecken : 0;
   let x = feld.x;
-  bahnen.forEach((zeile, i) => {
-    const s = massstaebe[i] * passend;
-    ctx.beginPath();
-    zeile.formen.forEach((form, n) => {
-      pfadMitMatrix(ctx, form, 0, -s, -s, 0, x + zeile.oben * s, feld.y + feld.h - (zeile.x[n] - zeile.links) * s);
-    });
-    ctx.fill();
-    x += (zeile.oben - zeile.unten) * s + frei;
+  return bahnen.map((zeile, i) => {
+    const lage = { s: massstaebe[i] * passend, an: x };
+    x += (zeile.oben - zeile.unten) * lage.s + frei;
+    return lage;
   });
 }
 
 /** Zeilen untereinander, jede auf die Feldbreite eingepasst. Ist der Block zu hoch, schrumpft er als Ganzes. */
-function zeichneWaagerecht(ctx: Ctx, bahnen: readonly Zeile[], feld: Feld): void {
+function stelleWaagerecht(bahnen: readonly Kanten[], feld: Feld): Bahnlage[] {
   const massstaebe = bahnen.map((z) => feld.w / (z.rechts - z.links));
   const grundlinien: number[] = [];
   bahnen.forEach((zeile, i) => {
@@ -525,13 +527,21 @@ function zeichneWaagerecht(ctx: Ctx, bahnen: readonly Zeile[], feld: Feld): void
   const letzte = bahnen.length - 1;
   const hoehe = grundlinien[letzte] - bahnen[letzte].unten * massstaebe[letzte];
   const passend = klemme(feld.h / hoehe);
-  bahnen.forEach((zeile, i) => {
-    const s = massstaebe[i] * passend;
-    const y = feld.y + grundlinien[i] * passend;
-    ctx.beginPath();
-    zeile.formen.forEach((form, n) => pfadMitMatrix(ctx, form, s, 0, 0, -s, feld.x + (zeile.x[n] - zeile.links) * s, y));
-    ctx.fill();
-  });
+  return massstaebe.map((s, i) => ({ s: s * passend, an: feld.y + grundlinien[i] * passend }));
+}
+
+/**
+ * Wo `zeichneQuer` seine Bahnen hinsetzt, ohne zu zeichnen. Die Schriftgröße einer Bahn ist `1000 * s` px.
+ * Erwartet nur Bahnen mit sichtbarer Breite.
+ */
+export function stelleQuer(bahnen: readonly Kanten[], feld: Feld, a: { gedreht: boolean; luecke?: number }): Bahnlage[] {
+  return a.gedreht ? stelleGedreht(bahnen, feld, a.luecke ?? 14) : stelleWaagerecht(bahnen, feld);
+}
+
+/** Sichtbare Kanten eines Satzes samt Kerning. Ohne sichtbares Zeichen sind alle vier 0. */
+export function kantenVon(satz: Satz, breite: Verlauf, staerke: Verlauf): Kanten {
+  const { links, rechts, oben, unten } = setzeZeile(satz, 0, breite, staerke);
+  return rechts > links ? { links, rechts, oben, unten } : { links: 0, rechts: 0, oben: 0, unten: 0 };
 }
 
 /**
@@ -552,8 +562,17 @@ export function zeichneQuer(
     return setzeZeile(satz, bahn, () => a.breite ?? satz.umriss.normal.breite, (i) => a.staerke(bahn, ab + i));
   }).filter((zeile) => zeile.rechts > zeile.links);
   if (!gesetzt.length) return;
-  if (a.gedreht) zeichneGedreht(ctx, gesetzt, feld, a.luecke ?? 14);
-  else zeichneWaagerecht(ctx, gesetzt, feld);
+  const lagen = stelleQuer(gesetzt, feld, a);
+  gesetzt.forEach((zeile, i) => {
+    const { s, an } = lagen[i];
+    ctx.beginPath();
+    zeile.formen.forEach((form, n) => {
+      const weg = (zeile.x[n] - zeile.links) * s;
+      if (a.gedreht) pfadMitMatrix(ctx, form, 0, -s, -s, 0, an + zeile.oben * s, feld.y + feld.h - weg);
+      else pfadMitMatrix(ctx, form, s, 0, 0, -s, feld.x + weg, an);
+    });
+    ctx.fill();
+  });
 }
 
 /** Setzt Zeichen auf eine freie Bahn. `ort` bekommt die Mitte des Zeichens in px vom Textanfang. */

@@ -1,0 +1,122 @@
+// Vertrag aller Effekte. Wer einen Effekt schreibt, ersetzt genau eine Datei neben dieser und braucht dafür nur
+// diese Datei und `components/umriss.ts`. `components/szenen.ts` ruft die Effekte auf, nie umgekehrt.
+//
+// Ablauf
+// - `baue(v)` zerlegt, vermisst und ordnet an: `teileName`, `versalien`, `setzeText`, Zufall. Es läuft beim
+//   Betreten der Station und bei neuer Größe, neuem Namen, neuen Stichworten und neuer Schrift, nie je Bild.
+// - Der Zustand lebt im Rückgabewert von `baue`, nie auf Modulebene. Mehrere Kacheln laufen nebeneinander.
+// - `zeichne(ctx, a)` hängt nur von `a.t` ab und ändert keinen Zustand. `rechne(a)` gibt es nur bei Physik.
+//   `szenen.ts` ruft es bei `a.dt > 0` genau einmal vor `zeichne` auf.
+//
+// Zeit
+// - `a.t` sind Sekunden seit Betreten der Station mal Tempo der Karte. Der Effekt rechnet das Tempo nie selbst ein.
+// - `a.dt` ist der Zuwachs von `t` seit dem letzten Bild, höchstens 0,05, bei festen Bildern 0.
+// - Das Bild bei `t` gleicht dem bei `t + periode`. `phase(t)` liefert dafür den Winkel. Physik hat `periode: null`,
+//   ihre Runden dauern trotzdem `PERIODE`.
+//
+// Ruhepunkt
+// - Zwischen `ruhe.von` und `ruhe.bis` steht der Name ganz, aufrecht, unbewegt, mit Deckkraft 1 und unverdeckt.
+//   Beide Werte zählen ab Beginn jeder Runde. Das Fenster dauert mindestens 2,1.
+// - `standbild` ist die Mitte des Fensters. Bei reduzierter Bewegung (`a.ruhig`) setzt `szenen.ts` `a.t` auf diesen
+//   Wert, der Effekt braucht dafür keinen eigenen Zweig. Physik wird vorher mit `spuleVor` dorthin gerechnet.
+//
+// Zeichnen
+// - Alles ergibt sich aus `v.feld` in logischen Pixeln, Pixeldichte und Verkleinerung sind schon eingerechnet.
+//   Das Bild reicht von x = 0 bis `feld.w + 2 * feld.x` und beginnt bei y = 0. Anschnitt ist oben, links und rechts
+//   erlaubt. Unter `feld.y + feld.h` beginnt der Fuß, dort schneidet `szenen.ts` ab.
+// - Farben kommen nur aus `a.farben`, jeder Effekt setzt `ctx.fillStyle` selbst. `akzent` ist nie leer: Ohne Akzent
+//   steht dort die Schriftfarbe. Nur Kreis, Kugel, Textbaum und Echo benutzen ihn, und nur für den Namen.
+// - Abstufungen entstehen nur über `ctx.globalAlpha`, das danach wieder 1 ist.
+// - Einpassen: `kantenVon` misst einen Satz in Einheiten des Gevierts (1000 je Schriftgröße). Auf die Breite w passt
+//   er mit der Schriftgröße `1000 * w / (rechts - links)`. Gemessen wird in `baue`.
+// - Versalien nur über `versalien()`. Unter 24 px mindestens die Stärke `umriss.normal.staerke`. Keine Konturen.
+
+import type { Farben } from '@/lib/farben';
+import type { Feld, Umriss } from '../umriss';
+
+export type Ctx = CanvasRenderingContext2D;
+
+/** Finger oder Maus in logischen Pixeln der Zeichenfläche. `vx` und `vy` sind der Weg seit der letzten Bewegung. */
+export type Zeiger = { x: number; y: number; vx: number; vy: number; aktiv: boolean };
+
+/**
+ * Was `baue` bekommt. `name` hat mindestens ein sichtbares Zeichen, und jeder Teil aus `teileName(name)` ist mit
+ * `umriss` zeichenbar. `worte` sind die Stichworte der Karte und dürfen fehlen, den Ersatz wählt der Effekt.
+ */
+export type Vorgabe = { feld: Feld; umriss: Umriss; name: string; worte: readonly string[]; absender: string };
+
+/** Was sich je Bild ändert. `stoss` kommt vom Schütteln. Nur lesen: `szenen.ts` setzt ihn nach `rechne` zurück. */
+export type Augenblick = {
+  t: number;
+  dt: number;
+  ruhig: boolean;
+  /** Stärke und Häufigkeit der Windstöße, 0 heißt keine. */
+  unruhe: number;
+  farben: Farben;
+  zeiger: Zeiger;
+  stoss: { x: number; y: number };
+};
+
+export type Zeichner = { rechne?: (a: Augenblick) => void; zeichne: (ctx: Ctx, a: Augenblick) => void };
+
+export type Effekt = {
+  /** Länge der Schleife in Einheiten von `t`, `null` nur bei Physik. */
+  periode: number | null;
+  standbild: number;
+  /** `null` nur bei Auftakt und Schluss. */
+  ruhe: { von: number; bis: number } | null;
+  baue: (v: Vorgabe) => Zeichner;
+};
+
+/** Länge einer Runde. Bei Tempo 1 sind das Sekunden. */
+export const PERIODE = 9;
+
+/** Winkel 0 bis 2π innerhalb der Schleife. Erst der Rest, dann die Division: So ist t = 9 genau t = 0. */
+export function phase(t: number, periode: number = PERIODE): number {
+  return (2 * Math.PI * (t % periode)) / periode;
+}
+
+/** Weicher Übergang von 0 nach 1, außerhalb begrenzt. */
+export function weich(x: number): number {
+  const c = Math.max(0, Math.min(1, x));
+  return c * c * (3 - 2 * c);
+}
+
+/** Zufall mit fester Saat, damit eine Anordnung bei jedem Laden gleich aussieht. Nur in `baue` anlegen. */
+export function zufall(saat: number): () => number {
+  let a = saat >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/**
+ * Trennt an Leerzeichen und nach einem Bindestrich: „Anna-Lena Müller“ wird „Anna-“, „Lena“, „Müller“.
+ * Ein Zeichen ohne Buchstaben wie „&“ bleibt beim nächsten Teil, allein würde es sonst zur größten Zeile.
+ */
+export function teileName(name: string): string[] {
+  const teile: string[] = [];
+  let zeichen = '';
+  for (const wort of name.trim().split(/\s+/)) {
+    for (const teil of wort.match(/-*[^-]+-*|-+/g) ?? []) {
+      if (/[\p{L}\p{N}]/u.test(teil)) {
+        teile.push(zeichen + teil);
+        zeichen = '';
+      } else {
+        zeichen += `${teil} `;
+      }
+    }
+  }
+  const rest = zeichen.trim();
+  if (rest) teile.push([teile.pop(), rest].filter(Boolean).join(' '));
+  return teile;
+}
+
+/** Gegenstück zu `teileName`: fügt Teile zusammen, nach einem Bindestrich ohne Leerzeichen. */
+export function verbindeTeile(teile: readonly string[]): string {
+  return teile.reduce((text, teil) => (text && !text.endsWith('-') ? `${text} ${teil}` : text + teil), '');
+}
