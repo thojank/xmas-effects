@@ -494,7 +494,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
             {amSchluss && <h1 className="nur-vorleser">{absender.gross}</h1>}
             <div className="kleintext">
               {station === 'auftakt' && <h1 className="klein">Für {name}</h1>}
-              {szene && (
+              {szene?.spruch && (
                 <p className="klein spruch">
                   {saetze(szene.spruch).map((satz, i) => <Fragment key={i}><span>{satz}</span>{' '}</Fragment>)}
                 </p>

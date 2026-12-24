@@ -1,4 +1,4 @@
-import { leseWorte, type Einstellung, type Kartenstand } from '@/lib/karte';
+import { leseWorte, ordneSpruch, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
 import { standardAnschreiben } from '@/lib/text';
 import type { Typ } from '@/lib/typen';
 import type { Eingaben } from './aktionen';
@@ -27,6 +27,16 @@ export function alsFormular({ name, typ, anschreiben, gruss, einstellung }: Kart
   };
 }
 
+/** Die Sprüche in der Form, in der sie gespeichert werden. Ein leerer eigener Text heißt Vorgabe. */
+function geordneteSprueche(spruch: Einstellung['spruch']): Einstellung['spruch'] {
+  const geordnet: Record<string, Spruchwahl> = {};
+  for (const [effekt, wahl] of Object.entries(spruch)) {
+    const fest = ordneSpruch(effekt, wahl);
+    if (fest) geordnet[effekt] = fest;
+  }
+  return geordnet;
+}
+
 export function alsEingaben(f: Formular): Eingaben {
   const anschreiben = f.anschreiben.trim();
   return {
@@ -34,7 +44,7 @@ export function alsEingaben(f: Formular): Eingaben {
     typ: f.typ,
     anschreiben: anschreiben === standardAnschreiben(f.typ) ? '' : anschreiben,
     gruss: f.gruss.trim(),
-    einstellung: { ...f.einstellung, worte: leseWorte(f.worte) },
+    einstellung: { ...f.einstellung, worte: leseWorte(f.worte), spruch: geordneteSprueche(f.einstellung.spruch) },
     link: f.link.trim(),
     telefon: f.telefon.trim(),
   };
@@ -53,10 +63,16 @@ export function mitTyp(f: Formular, typ: Typ): Formular {
 export function mitVorschlag(f: Formular, gesendet: Kartenstand, vorschlag: Kartenstand): Formular {
   const neu = { ...f, einstellung: { ...f.einstellung } };
   const alt = gesendet.einstellung;
-  const { szenen, spruchwahl, farben, schrift, eigenschaften, worte } = vorschlag.einstellung;
+  const { szenen, spruch, farben, schrift, eigenschaften, worte } = vorschlag.einstellung;
   const anders = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
   if (anders(szenen, alt.szenen)) neu.einstellung.szenen = szenen;
-  if (anders(spruchwahl, alt.spruchwahl)) neu.einstellung.spruchwahl = spruchwahl;
+  // Je Szene einzeln: Ein Spruch, der inzwischen von Hand gewählt wurde, bleibt neben denen der KI stehen.
+  neu.einstellung.spruch = { ...f.einstellung.spruch };
+  for (const effekt of new Set([...Object.keys(spruch), ...Object.keys(alt.spruch)])) {
+    if (!anders(spruch[effekt], alt.spruch[effekt])) continue;
+    if (spruch[effekt]) neu.einstellung.spruch[effekt] = spruch[effekt];
+    else delete neu.einstellung.spruch[effekt];
+  }
   // Je Farbe einzeln, damit eine inzwischen selbst gewählte Farbe neben den Farben der KI stehen bleibt.
   neu.einstellung.farben = {
     grund: farben.grund === alt.farben.grund ? f.einstellung.farben.grund : farben.grund,

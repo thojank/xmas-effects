@@ -1,7 +1,8 @@
 import 'server-only';
 import { KONTRAST_MINDEST, leseHex, type Farben } from './farben';
 import {
-  BAUSTEINE, EIGENSCHAFTEN, LAENGEN, leseEinstellung, szenenMitSpruch, type Einstellung, type Kartenstand,
+  BAUSTEINE, EIGENSCHAFTEN, LAENGEN, leseEinstellung, ordneSpruch, standardSpruch, szenenMitSpruch,
+  type Einstellung, type Kartenstand, type Spruchwahl,
 } from './karte';
 import { SCHRIFTEN, schriftZu } from './schriften';
 import { SPRUECHE } from './sprueche';
@@ -34,7 +35,7 @@ ${TON}
 
 Antworte nur mit einem JSON-Objekt. Erlaubte Felder:
 - "szenen": Liste, 1 bis ${BAUSTEINE.length} IDs in sinnvoller Reihenfolge, jede höchstens einmal. Ohne Wunsch nach weniger bleiben alle Szenen des bisherigen Stands. Auswahl: ${BAUSTEINE.map((b) => `${b.id} (${b.name}, ${b.text})`).join('; ')}
-- "spruchwahl": Liste, je Szene eine Spruch-ID in derselben Reihenfolge, aus: ${SPRUECHE.map((s) => `${s.id} („${s.text}“)`).join('; ')}
+- "sprueche": Objekt, Schlüssel ist die ID einer Szene, Wert die ID ihres Spruchs oder "" für eine Szene ohne Spruch. Nenne nur Szenen, deren Spruch sich ändern soll. Jeder Spruch höchstens einmal. Eigene Texte sind nicht erlaubt, nur diese IDs: ${SPRUECHE.map((s) => `${s.id} („${s.text}“)`).join('; ')}
 - "farben": Objekt {"grund": "#rrggbb", "schrift": "#rrggbb", "akzent": "#rrggbb"}, frei wählbar, immer sechsstelliges Hex. „grund“ ist der Hintergrund, „schrift“ die Farbe der Buchstaben, Kontrast mindestens ${String(KONTRAST_MINDEST).replace('.', ',')} zu 1. „akzent“ ist eine sparsame Zweitfarbe und darf leer sein ("").
 - "schrift": genau eine ID aus: ${SCHRIFTEN.map((s) => `${s.id} (${s.name}, ${s.text})`).join('; ')}
 - "eigenschaften": Liste, 0 bis 2 IDs aus: ${EIGENSCHAFTEN.map((e) => `${e.id} (${e.text})`).join('; ')}. Steht „reizarm“ im bisherigen Stand, bleibt es.
@@ -150,8 +151,12 @@ export async function kiAnweisung(e: { stand: Kartenstand; link: string; anweisu
     link,
     notizen: einstellung.notiz,
     bisher: {
-      szenen: szenenMitSpruch(einstellung).map(({ effekt, spruch }) => ({ id: effekt, spruch })),
-      spruchwahl: einstellung.spruchwahl,
+      // `spruchId` fehlt bei eigenen Texten und bei Szenen ohne Spruch.
+      szenen: szenenMitSpruch(einstellung).map(({ effekt, spruch, art }) => {
+        const wahl = einstellung.spruch[effekt];
+        const spruchId = art === 'standard' ? standardSpruch(effekt) : wahl && 'id' in wahl ? wahl.id : undefined;
+        return { id: effekt, spruch, ...(spruchId && { spruchId }) };
+      }),
       farben: einstellung.farben,
       schrift: einstellung.schrift,
       eigenschaften: einstellung.eigenschaften,
@@ -162,7 +167,7 @@ export async function kiAnweisung(e: { stand: Kartenstand; link: string; anweisu
     wunsch: anweisung,
   }, 1);
 
-  const felder = brauchbareEinstellung(roh, einstellung.farben);
+  const felder = brauchbareEinstellung(roh, einstellung);
   const texte: Partial<Pick<Kartenstand, 'anschreiben' | 'gruss'>> = {};
   const taugt = (neu: string, bisher: string) => !wechseltAnsprache(neu, bisher, stand.typ) && !endetMitAbsender(neu);
   const neuesAnschreiben = alsText(roh.anschreiben);
@@ -187,8 +192,29 @@ function brauchbareFarben(roh: unknown, bisher: Farben): Farben | null {
   return { grund: grund ?? bisher.grund, schrift: schrift ?? bisher.schrift, akzent: akzent ?? bisher.akzent };
 }
 
+/**
+ * Sprüche je Szene aus der Antwort: bekannte Szene, dazu eine ID aus der Liste oder "" für keinen Spruch.
+ * Alles andere bleibt, wie es war. `null` heißt: Nichts davon war gültig.
+ */
+function brauchbareSprueche(roh: unknown, bisher: Record<string, Spruchwahl>): Record<string, Spruchwahl> | null {
+  if (!istObjekt(roh)) return null;
+  const spruch = { ...bisher };
+  let geaendert = false;
+  for (const { id: effekt } of BAUSTEINE) {
+    const wert = roh[effekt];
+    if (typeof wert !== 'string') continue;
+    const id = wert.trim();
+    if (id && !SPRUECHE.some((s) => s.id === id)) continue;
+    const wahl = ordneSpruch(effekt, id ? { id } : { kein: true });
+    if (wahl) spruch[effekt] = wahl;
+    else delete spruch[effekt];
+    geaendert = true;
+  }
+  return geaendert ? spruch : null;
+}
+
 /** Nimmt aus der Antwort nur Felder mit, in denen etwas Gültiges steht. `leseEinstellung` wirft Unbekanntes hinaus. */
-function brauchbareEinstellung(roh: Record<string, unknown>, bisherigeFarben: Farben): Partial<Einstellung> {
+function brauchbareEinstellung(roh: Record<string, unknown>, bisher: Einstellung): Partial<Einstellung> {
   // Eine leere Liste heißt „keine“. Eine Liste nur aus Unbrauchbarem zählt nicht.
   const liste = (wert: unknown) => {
     if (!Array.isArray(wert)) return null;
@@ -198,12 +224,13 @@ function brauchbareEinstellung(roh: Record<string, unknown>, bisherigeFarben: Fa
   const szenen = liste(roh.szenen);
   const eigenschaften = liste(roh.eigenschaften);
   const worte = liste(roh.worte);
-  const gelesen = leseEinstellung({ szenen, eigenschaften, worte, spruchwahl: liste(roh.spruchwahl) });
-  const farben = brauchbareFarben(roh.farben, bisherigeFarben);
+  const gelesen = leseEinstellung({ szenen, eigenschaften, worte });
+  const farben = brauchbareFarben(roh.farben, bisher.farben);
+  const spruch = brauchbareSprueche(roh.sprueche, bisher.spruch);
   return {
     // Ohne bekannte Szene setzt `leseEinstellung` den Standard ein, der hier nicht gemeint war.
     ...(szenen?.some((id) => gelesen.szenen.includes(id)) && { szenen: gelesen.szenen }),
-    ...(gelesen.spruchwahl.length > 0 && { spruchwahl: gelesen.spruchwahl }),
+    ...(spruch && { spruch }),
     ...(farben && { farben }),
     ...(typeof roh.schrift === 'string' && schriftZu(roh.schrift).id === roh.schrift && { schrift: roh.schrift }),
     ...(eigenschaften && (!eigenschaften.length || gelesen.eigenschaften.length) && { eigenschaften: gelesen.eigenschaften }),
