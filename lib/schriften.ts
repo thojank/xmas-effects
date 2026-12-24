@@ -13,6 +13,8 @@ export type Schrift = {
   achsen: { breite: Achse | null; staerke: Achse };
   /** Die Schrift enthält das ẞ. Sonst wird ß in Versalien zu SS. */
   grossesEszett: boolean;
+  /** Hoher Strichkontrast. In wenigen Pixeln Höhe bleiben von den Haarstrichen sonst nur die Stämme übrig. */
+  kontrast?: boolean;
 };
 
 /** Die Reihenfolge ist die der Auswahl. */
@@ -52,12 +54,14 @@ export const SCHRIFTEN: readonly Schrift[] = [
     text: 'Weiche Serife mit Charakter', beweglich: 'Beweglich: Stärke',
     achsen: { breite: null, staerke: { min: 100, max: 900, normal: 400 } },
     grossesEszett: true,
+    kontrast: true,
   },
   {
     id: 'playfair', name: 'Playfair', familie: 'Playfair Variable',
     text: 'Serife mit hohem Kontrast', beweglich: 'Beweglich: Breite und Stärke',
     achsen: { breite: { min: 87.5, max: 112.5, normal: 100 }, staerke: { min: 300, max: 900, normal: 400 } },
     grossesEszett: true,
+    kontrast: true,
   },
   {
     id: 'martian-mono', name: 'Martian Mono', familie: 'Martian Mono Variable',

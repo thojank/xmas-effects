@@ -628,6 +628,18 @@ export function zeichneAufBahn(
   ctx.globalAlpha = deckkraft;
 }
 
+/** Ein gesetztes Zeichen: seine Mitte ab Textanfang und seine sichtbaren Kanten um diese Mitte, in Einheiten des Gevierts. */
+export type Kasten = { mitte: number; x0: number; x1: number; y0: number; y1: number };
+
+/** Kästen aller Zeichen eines Satzes. `mitte` ist der Weg, den `zeichneAufBahn` an `ort` übergibt, vor dem Maßstab. */
+export function kaestenVon(satz: Satz, breite: Verlauf, staerke: Verlauf): Kasten[] {
+  const zeile = setzeZeile(satz, 0, breite, staerke);
+  return zeile.formen.map((form, i) => {
+    const halb = form.b / 2;
+    return { mitte: zeile.x[i] + halb, x0: form.x0 - halb, x1: form.x1 - halb, y0: form.y0, y1: form.y1 };
+  });
+}
+
 /** Länge eines Satzes in px samt Kerning, von Laufweite zu Laufweite. */
 export function laengeVon(satz: Satz, groesse: number, breite: Verlauf, staerke: Verlauf): number {
   let summe = 0;

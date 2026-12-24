@@ -1,8 +1,16 @@
 // Zusammenfinden (Baustein `finden`): Buchstaben des Namens fallen wie Schnee durchs Bild, finden sich zu „Frohe
 // Weihnachten“, stehen und fallen weiter. Jedes Teilchen fällt je Schleife genau einmal durch die ganze Höhe, so
 // schließt sich die Bewegung von selbst. Der Name fällt mit, in eigenen, großen Zeichen.
+//
+// Im Hochformat steht alles quer wie im Auftakt: „FROHE“, „WEIHNACHTEN“ und der Name sind drei Bahnen über die
+// lange Seite, gelesen von unten nach oben. Entworfen wird in einem Rahmen in Leserichtung (`lang` mal `quer`),
+// erst `zuFeld` dreht ihn ins Feld. Gefallen wird immer nach unten. An der Fußkante schmilzt, was fällt.
 
-import { kantenVon, mischeZeichen, pfad, setzeText, versalien, zeichneAufBahn, type Feld, type Form, type Umriss, type Umrisszeichen } from '../umriss';
+import { schriftZu } from '@/lib/schriften';
+import {
+  kaestenVon, kantenVon, mischeZeichen, pfad, setzeText, versalien, zeichneAufBahn,
+  type Feld, type Form, type Umriss, type Umrisszeichen,
+} from '../umriss';
 import { PERIODE, phase, verbindeTeile, teileName, weich, zufall, type Effekt } from './vertrag';
 
 const RUHE = { von: 3.4, bis: 6 };
@@ -17,9 +25,28 @@ const SCHMAL = 0.45;
 const STUFEN = 7;
 /** Luft zwischen zwei Teilchen in px. */
 const FUGE = 0.7;
-/** Anteil der Höhe für den Namen und für die Luft darüber. */
-const NAME_HOCH = { hoch: 0.24, quer: 0.3 };
+/** Anteil der Querseite für den Namen und für die Luft zwischen Gruß und Namen. */
+const NAME_HOCH = { hoch: 0.26, quer: 0.3 };
 const LUFT = 0.045;
+/** Abstand zwischen zwei Zeilen des Grußes als Anteil seiner Höhe. */
+const ZEILENFUGE = 0.035;
+/**
+ * So weit dürfen die großen Buchstaben über ihre eigene Form hinaus in die Höhe gezogen werden. Darüber zerfällt
+ * das Wort in Stämme. Vorher nutzt die Zeile die Breitenachse der Schrift, soweit sie eine hat.
+ */
+const STRECKUNG = 2;
+/** Abstände zwischen den großen Buchstaben: Anteil an der Zeilenlänge und kleinster Abstand in px. */
+const ZWISCHENRAUM = { anteil: 0.18, kleinster: 8 };
+/** Die höhere Zeile trägt gröbere Teilchen, höchstens um so viel. */
+const GROEBER = 1.8;
+/**
+ * Schriften mit hohem Strichkontrast, sonst bleibt vom Wort ein Strichmuster aus Stämmen.
+ * `teilchen`: Um so viel ihrer Höhe wachsen die Haarstriche der Teilchen nach oben und unten, solange sie
+ * niedriger als `bis` px sind. Größer gezeichnet wäre der Versatz als Franse zu sehen.
+ * `gross`: Um so viele Teilchenzeilen wachsen alle Striche der großen Buchstaben. Dafür sind sie von Haus aus
+ * leichter (`fuellung` statt `GRUSS_FUELLUNG`), so werden die Striche gleichmäßiger.
+ */
+const KONTRAST = { teilchen: 0.07, bis: 16, gross: 1.1, fuellung: 0.38 };
 /** So viel seiner Fläche füllt ein H der großen Buchstaben. Fetter liefen im langen Wort die Innenräume zu. */
 const GRUSS_FUELLUNG = 0.52;
 /** Um so viel wachsen waagerechte Striche nach oben und unten, als Anteil der Zeilenhöhe. */
@@ -43,8 +70,11 @@ type Flug = {
 };
 type Teilchen = Flug & { buchstabe: number; w: number; h: number; gross: number; blass: number };
 
-/** Ein Buchstabe als fertige Pfade im Einheitsquadrat um den Nullpunkt, dazu Seitenverhältnis und Farbanteil. */
-type Buchstabe = { stufen: Path2D[]; seiten: number; fuellung: number };
+/**
+ * Ein Buchstabe als fertige Pfade im Einheitsquadrat um den Nullpunkt, dazu Seitenverhältnis und Farbanteil.
+ * `klein` sind dieselben Stufen mit verstärkten Haarstrichen, ohne hohen Strichkontrast dieselben Pfade.
+ */
+type Buchstabe = { stufen: Path2D[]; klein: Path2D[]; seiten: number; fuellung: number };
 
 type Abschnitt = { x: number; y: number; w: number; h: number };
 type Zelle = Abschnitt & { buchstabe: number };
@@ -66,37 +96,110 @@ function fuellungVon({ p, k, x0, x1, y0, y1 }: Form): number {
 }
 
 /** Die feinste Stärke, bei der das H kräftig genug ist, sonst die fetteste. Gleicht feine und fette Schriften an. */
-function grussStaerke(u: Umriss): number {
+function grussStaerke(u: Umriss, breite: number, fuellung = GRUSS_FUELLUNG): number {
   const [h] = setzeText(u, 'H').zeichen;
   for (let staerke = 0; h && staerke < 1; staerke += 0.05) {
-    if (fuellungVon(mischeZeichen(h, u.normal.breite, staerke)) >= GRUSS_FUELLUNG) return staerke;
+    if (fuellungVon(mischeZeichen(h, breite, staerke)) >= fuellung) return staerke;
   }
   return 1;
 }
 
-function baueBuchstabe(zeichen: Umrisszeichen, u: Umriss): Buchstabe {
+/** Eine Zeile des Grußes im Rahmen: ihr Feld und der Wert der Breitenachse, mit dem sie gesetzt wird. */
+type Grusszeile = { text: string; feld: Feld; breite: number };
+
+const breiteVon = (form: Form) => form.x1 - form.x0 || 260;
+const lueckeIn = (laenge: number, zeichen: number) => Math.max(ZWISCHENRAUM.kleinster, (ZWISCHENRAUM.anteil * laenge) / zeichen);
+
+/** Versalhöhe in px, bei der die Zeile mit unverzerrten Buchstaben genau `laenge` px lang ist. */
+function eigeneHoehe(u: Umriss, text: string, laenge: number, breite: number, staerke: number): number {
+  const formen = setzeText(u, text).zeichen.map((zeichen) => mischeZeichen(zeichen, breite, staerke));
+  const summe = formen.reduce((bisher, form) => bisher + breiteVon(form), 0);
+  return (u.masse.versal * Math.max(1, laenge - lueckeIn(laenge, formen.length) * (formen.length - 1))) / Math.max(1, summe);
+}
+
+/**
+ * Verteilt die Höhe auf die Zeilen. Jede Zeile läuft über die ganze Länge, alle sind gleich stark verzerrt, am
+ * liebsten gar nicht: Zuerst gleicht die Breitenachse aus, erst dann wird gestreckt, höchstens um `STRECKUNG`.
+ * `streckung` ist der Wunsch vor dieser Grenze, `hoch` die belegte Höhe samt Fugen.
+ */
+function entwirfGruss(u: Umriss, texte: readonly string[], laenge: number, hoehe: number): { zeilen: Grusszeile[]; hoch: number; streckung: number } {
+  const fuge = ZEILENFUGE * hoehe;
+  const platz = Math.max(1, hoehe - fuge * (texte.length - 1));
+  const staerke = grussStaerke(u, u.normal.breite);
+  const bei = (breite: number) => texte.map((text) => eigeneHoehe(u, text, laenge, breite, staerke));
+  const summe = (werte: readonly number[]) => werte.reduce((a, b) => a + b, 0);
+  const schmal = bei(0);
+  const breit = u.hatBreite ? bei(1) : schmal;
+  let streckung = 1;
+  let hoehen: number[];
+  let breiten: number[];
+  if (summe(schmal) <= platz) {
+    streckung = platz / summe(schmal);
+    hoehen = schmal.map((eigen) => eigen * Math.min(streckung, STRECKUNG));
+    breiten = texte.map(() => 0);
+  } else if (summe(breit) >= platz) {
+    streckung = platz / summe(breit);
+    hoehen = breit.map((eigen) => eigen * streckung);
+    breiten = texte.map(() => 1);
+  } else {
+    const anteil = (platz - summe(breit)) / (summe(schmal) - summe(breit));
+    hoehen = breit.map((eigen, i) => eigen + anteil * (schmal[i] - eigen));
+    // Schmaler heißt höher. Gesucht ist je Zeile die Breite, bei der sie von selbst so hoch ist.
+    breiten = texte.map((text, i) => {
+      let [von, bis] = [0, 1];
+      for (let schritt = 0; schritt < 10; schritt++) {
+        const mitte = (von + bis) / 2;
+        if (eigeneHoehe(u, text, laenge, mitte, staerke) > hoehen[i]) von = mitte;
+        else bis = mitte;
+      }
+      return (von + bis) / 2;
+    });
+  }
+  let y = 0;
+  const zeilen = texte.map((text, i) => {
+    const zeile = { text, breite: breiten[i], feld: { x: 0, y, w: laenge, h: hoehen[i] } };
+    y += hoehen[i] + fuge;
+    return zeile;
+  });
+  return { zeilen, hoch: y - fuge, streckung };
+}
+
+function baueBuchstabe(zeichen: Umrisszeichen, u: Umriss, haarstrich: number): Buchstabe {
   let seiten = 1;
   let fuellung = 0;
-  const stufen = Array.from({ length: STUFEN }, (_, i) => {
+  const stufen: Path2D[] = [];
+  const klein: Path2D[] = [];
+  for (let i = 0; i < STUFEN; i++) {
     const staerke = u.normal.staerke + ((1 - u.normal.staerke) * i) / (STUFEN - 1);
     const form = mischeZeichen(zeichen, u.normal.breite, staerke);
     const w = form.x1 - form.x0;
     const h = form.y1 - form.y0;
     seiten = w / h;
     fuellung = fuellungVon(form);
-    const weg = new Path2D();
-    // `pfad` ruft nur Befehle auf, die auch Path2D kennt.
-    pfad(weg as unknown as CanvasRenderingContext2D, form, (x, y) => [(x - form.x0) / w - 0.5, 0.5 - (y - form.y0) / h]);
-    return weg;
-  });
-  return { stufen, seiten, fuellung };
+    /** Die Form, um `stauchung` niedriger und je einmal um jeden Versatz verschoben. */
+    const alsPfad = (stauchung: number, versaetze: readonly number[]) => {
+      const weg = new Path2D();
+      for (const versatz of versaetze) {
+        // `pfad` ruft nur Befehle auf, die auch Path2D kennt.
+        pfad(weg as unknown as CanvasRenderingContext2D, form, (x, y) => [(x - form.x0) / w - 0.5, (0.5 - (y - form.y0) / h) * stauchung + versatz]);
+      }
+      return weg;
+    };
+    stufen.push(alsPfad(1, [0]));
+    // Dreimal dieselbe Form, zusammen gefüllt: Die waagerechten Striche werden dicker, ohne zweiten Aufruf je Bild.
+    klein.push(haarstrich ? alsPfad(1 - 2 * haarstrich, [0, -haarstrich, haarstrich]) : stufen[i]);
+  }
+  return { stufen, klein, seiten, fuellung };
 }
 
 /** Je Spalte aufsummierte Deckung. So kostet jeder Streifen nur eine Differenz, egal wie hoch er ist. */
 type Raster = { b: number; h: number; jePx: number; summen: Uint32Array };
 
-/** Zeichnet den Gruß groß in ein Raster: jede Zeile über die volle Breite und auf ihre Höhe gestreckt. */
-function rastere(u: Umriss, zeilen: readonly { text: string; feld: Feld }[], w: number, h: number): Raster | null {
+/**
+ * Zeichnet den Gruß groß in ein Raster: jede Zeile über die volle Breite und auf ihre Höhe gestreckt.
+ * `zugabe` in px lässt alle Striche wachsen, für Schriften, deren Haarstriche sonst zwischen die Teilchen fallen.
+ */
+function rastere(u: Umriss, zeilen: readonly Grusszeile[], w: number, h: number, zugabe: number): Raster | null {
   const jePx = Math.min(RASTER, RASTER_BREITE / w);
   const cv = document.createElement('canvas');
   cv.width = Math.max(1, Math.round(w * jePx));
@@ -104,11 +207,12 @@ function rastere(u: Umriss, zeilen: readonly { text: string; feld: Feld }[], w: 
   const ctx = cv.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
   ctx.scale(jePx, jePx);
-  const staerke = grussStaerke(u);
-  for (const { text, feld } of zeilen) {
-    const formen = setzeText(u, text).zeichen.map((z) => mischeZeichen(z, u.normal.breite, staerke));
-    const breiteVon = (form: Form) => form.x1 - form.x0 || 260;
-    const luecke = Math.max(4, (feld.w * 0.27) / formen.length);
+  ctx.lineWidth = zugabe;
+  ctx.lineJoin = 'round';
+  for (const { text, feld, breite } of zeilen) {
+    const staerke = grussStaerke(u, breite, zugabe ? KONTRAST.fuellung : GRUSS_FUELLUNG);
+    const formen = setzeText(u, text).zeichen.map((z) => mischeZeichen(z, breite, staerke));
+    const luecke = lueckeIn(feld.w, formen.length);
     const sx = (feld.w - luecke * (formen.length - 1)) / formen.reduce((summe, form) => summe + breiteVon(form), 0);
     // Dreimal übereinander: Feine Querstriche fielen sonst zwischen zwei Teilchenzeilen, und das H zerfiele.
     const dicker = QUERSTRICH * feld.h;
@@ -121,6 +225,7 @@ function rastere(u: Umriss, zeilen: readonly { text: string; feld: Feld }[], w: 
           ctx.beginPath();
           pfad(ctx, form, (gx, gy) => [xAn + gx * sx, feld.y + feld.h - dicker + versatz - (gy - form.y0) * sy]);
           ctx.fill();
+          if (zugabe && !versatz) ctx.stroke();
         }
       }
       x += breiteVon(form) * sx + luecke;
@@ -192,45 +297,52 @@ export const zusammenfinden: Effekt = {
   ruhe: RUHE,
   baue: ({ feld, umriss, name }) => {
     const z = zufall(99);
-    const hochformat = feld.w <= feld.h;
+    const gedreht = feld.w <= feld.h;
+    const lang = gedreht ? feld.h : feld.w;
+    const quer = gedreht ? feld.w : feld.h;
+    const ruhewinkel = gedreht ? -Math.PI / 2 : 0;
+    /** Vom Rahmen in Leserichtung ins Feld. Gedreht beginnt die Zeile unten, die erste Zeile steht links. */
+    const zuFeld = (x: number, y: number): [number, number] => (gedreht ? [feld.x + y, feld.y + feld.h - x] : [feld.x + x, feld.y + y]);
     const { breite, staerke: normal } = umriss.normal;
+    const kontrast = schriftZu(umriss.schrift).kontrast === true;
 
-    // Der Name steht unten in einer Zeile, so breit wie das Feld, solange er dafür nicht zu hoch wird.
+    // Der Name ist die letzte Zeile des Rahmens, so lang wie das Feld, solange er dafür nicht zu hoch wird.
     const namenssatz = setzeText(umriss, verbindeTeile(teileName(name)));
     const kanten = kantenVon(namenssatz, () => breite, () => 1);
-    const massstab = Math.min(
-      feld.w / (kanten.rechts - kanten.links),
-      ((hochformat ? NAME_HOCH.hoch : NAME_HOCH.quer) * feld.h) / (kanten.oben - kanten.unten),
-    );
-    const grundlinie = feld.y + feld.h + kanten.unten * massstab;
-    const nameX = feld.x - kanten.links * massstab;
+    const massstabBei = (hoch: number) => Math.min(lang / (kanten.rechts - kanten.links), hoch / (kanten.oben - kanten.unten));
+    const luft = LUFT * quer;
+    const grussPlatz = quer - luft - (kanten.oben - kanten.unten) * massstabBei((gedreht ? NAME_HOCH.hoch : NAME_HOCH.quer) * quer);
 
-    const grussHoch = feld.h * (1 - LUFT) - (kanten.oben - kanten.unten) * massstab;
-    const fuge = 0.035 * grussHoch;
-    const texte = hochformat ? ['Frohe', 'Weihnachten'] : ['Frohe Weihnachten'];
-    const zeilenH = (grussHoch - fuge * (texte.length - 1)) / texte.length;
-    const zeilen = texte.map((text, i) => ({
-      text: versalien(umriss, text),
-      feld: { x: 0, y: i * (zeilenH + fuge), w: feld.w, h: zeilenH },
-    }));
+    // Ein Wort je Zeile oder beide in einer: Es gilt, was die Buchstaben weniger verzerrt.
+    const worte = ['Frohe', 'Weihnachten'].map((wort) => versalien(umriss, wort));
+    const gruss = [worte, [worte.join(' ')]]
+      .map((texte) => entwirfGruss(umriss, texte, lang, grussPlatz))
+      .reduce((bester, entwurf) => (Math.abs(Math.log(entwurf.streckung)) < Math.abs(Math.log(bester.streckung)) ? entwurf : bester));
+    // Bleibt quer Platz, weil die Streckung begrenzt ist, wächst der Name hinein.
+    const massstab = massstabBei(quer - luft - gruss.hoch);
+    const grundlinie = quer + kanten.unten * massstab;
+    const nameAb = -kanten.links * massstab;
+    const kaesten = kaestenVon(namenssatz, () => breite, () => 1);
+
     const buchstaben = setzeText(umriss, versalien(umriss, name)).zeichen
       .filter((zeichen) => {
         const form = mischeZeichen(zeichen, breite, normal);
         // Ein Bindestrich, auf eine ganze Zelle gestreckt, wäre ein Klotz und kein Buchstabe.
         return form.y1 - form.y0 > 0.4 * umriss.masse.versal;
       })
-      .map((zeichen) => baueBuchstabe(zeichen, umriss));
-    const bild = buchstaben.length ? rastere(umriss, zeilen, feld.w, grussHoch) : null;
+      .map((zeichen) => baueBuchstabe(zeichen, umriss, kontrast ? KONTRAST.teilchen : 0));
+    const bild = buchstaben.length ? rastere(umriss, gruss.zeilen, lang, gruss.hoch, kontrast ? KONTRAST.gross * KLEINSTE_ZEILE : 0) : null;
+    const niedrigste = Math.min(...gruss.zeilen.map((zeile) => zeile.feld.h));
     let zellen: Zelle[] = [];
-    // Das lange Wort hat schmale Striche und braucht feine Teilchen, das kurze trägt größere.
+    // Die niedrige Zeile hat schmale Striche und braucht feine Teilchen, die hohe trägt größere.
     for (let hoehe = KLEINSTE_ZEILE; bild; hoehe *= 1.04) {
-      zellen = besetze(zeilen.flatMap(({ text, feld: zeile }) => schneide(bild, zeile, text.length < 6 ? 1.6 * hoehe : hoehe)), buchstaben);
+      zellen = besetze(gruss.zeilen.flatMap(({ feld: zeile }) => schneide(bild, zeile, hoehe * Math.min(GROEBER, zeile.h / niedrigste))), buchstaben);
       if (zellen.length <= HOECHSTENS_TEILCHEN) break;
     }
 
     const unten = feld.y + feld.h;
     /** Zuerst löst sich, was unten steht, und zuerst findet sich, was unten steht. Wie Schnee, der liegen bleibt. */
-    const flugVon = (x: number, y: number): Flug => {
+    const flugVon = ([x, y]: readonly [number, number]): Flug => {
       const hoehe = (unten - y) / feld.h;
       const ab = 0.9 * hoehe + 0.7 * z();
       const an = PERIODE - RUHE.bis + RUHE.von - 0.9 * (1 - hoehe) - 0.6 * z();
@@ -239,7 +351,7 @@ export const zusammenfinden: Effekt = {
     const teilchen = zellen.map((zelle): Teilchen => {
       const nah = z() ** 9;
       return {
-        ...flugVon(feld.x + zelle.x, feld.y + zelle.y),
+        ...flugVon(zuFeld(zelle.x, zelle.y)),
         buchstabe: zelle.buchstabe,
         w: Math.max(1.2, zelle.w - FUGE),
         h: zelle.h - FUGE,
@@ -247,9 +359,9 @@ export const zusammenfinden: Effekt = {
         blass: 0.35 + 0.65 * Math.min(1, 2.5 * nah + 0.5 * z()),
       };
     });
-    const namensflug = namenssatz.zeichen.map(() => flugVon(0, grundlinie));
+    const namensflug = kaesten.map(({ mitte }) => flugVon(zuFeld(nameAb + mitte * massstab, grundlinie)));
 
-    // Rand, damit nichts sichtbar auftaucht oder verschwindet: so hoch wie das größte Zeichen.
+    // Rand, damit oben nichts sichtbar auftaucht: so hoch wie das größte Zeichen.
     const rand = Math.max(60, (kanten.oben - kanten.unten) * massstab);
     const umlauf = unten + 2 * rand;
     /** 0 in Ruhe, dazwischen der Anteil des Falls. */
@@ -262,6 +374,8 @@ export const zusammenfinden: Effekt = {
       const lage = y + umlauf * (weich(s) * 0.5 + s * 0.5 + flug.streuung * 0.8 * frei) + rand;
       return (((lage % umlauf) + umlauf) % umlauf) - rand;
     };
+    const ruheCos = Math.cos(ruhewinkel);
+    const ruheSin = Math.sin(ruhewinkel);
 
     return {
       zeichne: (ctx, a) => {
@@ -271,19 +385,39 @@ export const zusammenfinden: Effekt = {
         const grund = ctx.getTransform();
         for (const teil of teilchen) {
           const s = fall(teil, zeit);
-          const frei = s ? lose(s) : 0;
-          const { stufen, seiten } = buchstaben[teil.buchstabe];
+          const { stufen, klein, seiten } = buchstaben[teil.buchstabe];
+          if (!s) {
+            ctx.setTransform(
+              grund.a * ruheCos * teil.w, grund.a * ruheSin * teil.w, -grund.a * ruheSin * teil.h, grund.a * ruheCos * teil.h,
+              grund.a * teil.x + grund.e, grund.d * teil.y + grund.f,
+            );
+            ctx.globalAlpha = 1;
+            ctx.fill((teil.h < KONTRAST.bis ? klein : stufen)[STUFEN - 1]);
+            continue;
+          }
+          const frei = lose(s);
           const x = teil.x + (teil.xFall - teil.x) * frei;
-          const y = s ? yBei(teil, teil.y, s, frei) : teil.y;
-          const w = teil.w + (teil.gross * seiten - teil.w) * frei;
-          const h = teil.h + (teil.gross - teil.h) * frei;
-          const winkel = teil.drehung * frei;
-          const cos = grund.a * Math.cos(winkel);
-          const sin = grund.a * Math.sin(winkel);
+          const y = yBei(teil, teil.y, s, frei);
+          let w = teil.w + (teil.gross * seiten - teil.w) * frei;
+          let h = teil.h + (teil.gross - teil.h) * frei;
+          // Im Fallen richten sich die Buchstaben auf, in Ruhe liegen sie in Leserichtung.
+          const winkel = ruhewinkel + (teil.drehung - ruhewinkel) * frei;
+          const cos = Math.cos(winkel);
+          const sin = Math.sin(winkel);
+          // An der Fußkante schmilzt das Teilchen: Es wird so klein, dass es die Kante nie überragt.
+          const platz = (unten - y) / (0.5 * (Math.abs(sin) * w + Math.abs(cos) * h));
+          if (platz <= 0) continue;
+          if (platz < 1) {
+            w *= platz;
+            h *= platz;
+          }
           const welle = 0.5 + 0.5 * Math.sin(2 * p + teil.buchstabe + 9 * teil.streuung);
-          ctx.setTransform(cos * w, sin * w, -sin * h, cos * h, grund.a * x + grund.e, grund.d * y + grund.f);
+          ctx.setTransform(
+            grund.a * cos * w, grund.a * sin * w, -grund.a * sin * h, grund.a * cos * h,
+            grund.a * x + grund.e, grund.d * y + grund.f,
+          );
           ctx.globalAlpha = 1 + (teil.blass - 1) * frei;
-          ctx.fill(stufen[Math.round((STUFEN - 1) * (1 - frei * welle))]);
+          ctx.fill((h < KONTRAST.bis ? klein : stufen)[Math.round((STUFEN - 1) * (1 - frei * welle))]);
         }
         ctx.setTransform(grund);
         ctx.globalAlpha = 1;
@@ -298,13 +432,19 @@ export const zusammenfinden: Effekt = {
           ort: (weg, i) => {
             const flug = namensflug[i];
             const s = fall(flug, zeit);
-            const frei = freiVon(i);
-            const x = nameX + weg;
-            return {
-              x: x + (flug.xFall - x) * 0.6 * frei,
-              y: s ? yBei(flug, grundlinie, s, frei) : grundlinie,
-              winkel: flug.drehung * 0.6 * frei,
-            };
+            const [x, ruheY] = zuFeld(nameAb + weg, grundlinie);
+            if (!s) return { x, y: ruheY, winkel: ruhewinkel };
+            const frei = lose(s);
+            const y = yBei(flug, ruheY, s, frei);
+            const winkel = ruhewinkel + (flug.drehung * 0.6 - ruhewinkel) * frei;
+            // Wie die Teilchen: So tief reicht das gedrehte Zeichen unter seine Mitte auf der Grundlinie.
+            const { x0, x1, y0, y1 } = kaesten[i];
+            const sin = Math.sin(winkel);
+            const cos = Math.cos(winkel);
+            const tief = massstab * (Math.max(sin * x0, sin * x1) - Math.min(cos * y0, cos * y1));
+            const platz = tief > 0 ? Math.min(1, (unten - y) / tief) : 1;
+            if (platz <= 0) return null;
+            return { x: x + (flug.xFall - x) * 0.6 * frei, y, winkel, sx: platz, sy: platz };
           },
         });
       },
