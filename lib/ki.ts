@@ -1,7 +1,9 @@
 import 'server-only';
+import { KONTRAST_MINDEST, leseHex, type Farben } from './farben';
 import {
-  BAUSTEINE, EIGENSCHAFTEN, LAENGEN, PALETTEN, leseEinstellung, szenenMitSpruch, type Einstellung, type Kartenstand,
+  BAUSTEINE, EIGENSCHAFTEN, LAENGEN, leseEinstellung, szenenMitSpruch, type Einstellung, type Kartenstand,
 } from './karte';
+import { SCHRIFTEN, schriftZu } from './schriften';
 import { SPRUECHE } from './sprueche';
 import { ABSENDER, standardAnschreiben } from './text';
 import type { Typ } from './typen';
@@ -33,7 +35,8 @@ ${TON}
 Antworte nur mit einem JSON-Objekt. Erlaubte Felder:
 - "szenen": Liste, 3 bis 5 IDs in sinnvoller Reihenfolge aus: ${BAUSTEINE.map((b) => `${b.id} (${b.name}, ${b.text})`).join('; ')}
 - "spruchwahl": Liste, je Szene eine Spruch-ID in derselben Reihenfolge, aus: ${SPRUECHE.map((s) => `${s.id} („${s.text}“)`).join('; ')}
-- "palette": genau eine ID aus: ${Object.entries(PALETTEN).map(([id, p]) => `${id} (${p.name})`).join('; ')}
+- "farben": Objekt {"grund": "#rrggbb", "schrift": "#rrggbb", "akzent": "#rrggbb"}, frei wählbar, immer sechsstelliges Hex. „grund“ ist der Hintergrund, „schrift“ die Farbe der Buchstaben, Kontrast mindestens ${String(KONTRAST_MINDEST).replace('.', ',')} zu 1. „akzent“ ist eine sparsame Zweitfarbe und darf leer sein ("").
+- "schrift": genau eine ID aus: ${SCHRIFTEN.map((s) => `${s.id} (${s.name}, ${s.text})`).join('; ')}
 - "eigenschaften": Liste, 0 bis 2 IDs aus: ${EIGENSCHAFTEN.map((e) => `${e.id} (${e.text})`).join('; ')}. Steht „reizarm“ im bisherigen Stand, bleibt es.
 - "worte": Liste, 5 bis 8 einzelne Begriffe aus der Welt der Person, je höchstens 16 Zeichen. Sie laufen über die Karte.
 - "anschreiben": Text am Anfang der Karte, zwei bis vier Sätze, höchstens ${LAENGEN.anschreiben} Zeichen
@@ -149,7 +152,8 @@ export async function kiAnweisung(e: { stand: Kartenstand; link: string; anweisu
     bisher: {
       szenen: szenenMitSpruch(einstellung).map(({ effekt, spruch }) => ({ id: effekt, spruch })),
       spruchwahl: einstellung.spruchwahl,
-      palette: einstellung.palette,
+      farben: einstellung.farben,
+      schrift: einstellung.schrift,
       eigenschaften: einstellung.eigenschaften,
       worte: einstellung.worte,
       anschreiben,
@@ -158,7 +162,7 @@ export async function kiAnweisung(e: { stand: Kartenstand; link: string; anweisu
     wunsch: anweisung,
   }, 1);
 
-  const felder = brauchbareEinstellung(roh);
+  const felder = brauchbareEinstellung(roh, einstellung.farben);
   const texte: Partial<Pick<Kartenstand, 'anschreiben' | 'gruss'>> = {};
   const taugt = (neu: string, bisher: string) => !wechseltAnsprache(neu, bisher, stand.typ) && !endetMitAbsender(neu);
   const neuesAnschreiben = alsText(roh.anschreiben);
@@ -172,8 +176,19 @@ export async function kiAnweisung(e: { stand: Kartenstand; link: string; anweisu
   return { ...stand, ...texte, einstellung: { ...einstellung, ...felder } };
 }
 
+/** Übernimmt jeden gültigen Farbwert einzeln, der Rest bleibt wie `bisher`. `null` heißt: kein Wert war gültig. */
+function brauchbareFarben(roh: unknown, bisher: Farben): Farben | null {
+  if (!istObjekt(roh)) return null;
+  const grund = leseHex(roh.grund);
+  const schrift = leseHex(roh.schrift);
+  // Ein leerer Akzent ist eine Antwort: Die Karte kommt dann mit zwei Farben aus.
+  const akzent = alsText(roh.akzent) === '' ? '' : leseHex(roh.akzent);
+  if (grund === null && schrift === null && akzent === null) return null;
+  return { grund: grund ?? bisher.grund, schrift: schrift ?? bisher.schrift, akzent: akzent ?? bisher.akzent };
+}
+
 /** Nimmt aus der Antwort nur Felder mit, in denen etwas Gültiges steht. `leseEinstellung` wirft Unbekanntes hinaus. */
-function brauchbareEinstellung(roh: Record<string, unknown>): Partial<Einstellung> {
+function brauchbareEinstellung(roh: Record<string, unknown>, bisherigeFarben: Farben): Partial<Einstellung> {
   // Eine leere Liste heißt „keine“. Eine Liste nur aus Unbrauchbarem zählt nicht.
   const liste = (wert: unknown) => {
     if (!Array.isArray(wert)) return null;
@@ -183,12 +198,14 @@ function brauchbareEinstellung(roh: Record<string, unknown>): Partial<Einstellun
   const szenen = liste(roh.szenen);
   const eigenschaften = liste(roh.eigenschaften);
   const worte = liste(roh.worte);
-  const gelesen = leseEinstellung({ szenen, eigenschaften, worte, spruchwahl: liste(roh.spruchwahl), palette: roh.palette });
+  const gelesen = leseEinstellung({ szenen, eigenschaften, worte, spruchwahl: liste(roh.spruchwahl) });
+  const farben = brauchbareFarben(roh.farben, bisherigeFarben);
   return {
     // Ohne bekannte Szene setzt `leseEinstellung` den Standard ein, der hier nicht gemeint war.
     ...(szenen?.some((id) => gelesen.szenen.includes(id)) && { szenen: gelesen.szenen }),
     ...(gelesen.spruchwahl.length > 0 && { spruchwahl: gelesen.spruchwahl }),
-    ...(gelesen.palette === roh.palette && { palette: gelesen.palette }),
+    ...(farben && { farben }),
+    ...(typeof roh.schrift === 'string' && schriftZu(roh.schrift).id === roh.schrift && { schrift: roh.schrift }),
     ...(eigenschaften && (!eigenschaften.length || gelesen.eigenschaften.length) && { eigenschaften: gelesen.eigenschaften }),
     ...(worte && { worte: gelesen.worte }),
   };

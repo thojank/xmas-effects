@@ -1,9 +1,10 @@
 'use client';
 
-import type { CSSProperties } from 'react';
-import { BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, PALETTEN, szenenMitSpruch, type Einstellung, type SzeneMitSpruch } from '@/lib/karte';
+import { BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, szenenMitSpruch, type Einstellung, type SzeneMitSpruch } from '@/lib/karte';
 import { SPRUECHE } from '@/lib/sprueche';
 import type { Typ } from '@/lib/typen';
+import Farbwahl from '../Farbwahl';
+import Schriftwahl from '../Schriftwahl';
 import type { Formular } from './formular';
 
 /** Ändert die Einstellung und zeigt sie an der Station `ort`, ohne Angabe an der aktuellen. */
@@ -16,8 +17,10 @@ const HERKUNFT: Record<SzeneMitSpruch['quelle'], string> = { gewaehlt: '', eigen
 
 const schalte = (liste: string[], id: string) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id]);
 
-export function BlattAuftakt({ form, typOffen, aendere, stelleEin, waehleTyp }: {
+export function BlattAuftakt({ form, kartenname, typOffen, aendere, stelleEin, waehleTyp }: {
   form: Formular;
+  /** Der Name, den die Vorschau zeigt. Nie leer, auch wenn das Feld es gerade ist. */
+  kartenname: string;
   /** Gespeichert ist noch kein Typ, die Lücke bleibt deshalb wählbar. */
   typOffen: boolean;
   aendere: (teil: Partial<Formular>) => void;
@@ -29,21 +32,21 @@ export function BlattAuftakt({ form, typOffen, aendere, stelleEin, waehleTyp }: 
   return (
     <div className="blatt">
       <h2>Für wen und in welcher Stimmung?</h2>
-      <fieldset>
-        <legend>Farbstimmung</legend>
-        <div className="farben">
-          {Object.entries(PALETTEN).map(([id, p]) => (
-            <label key={id} className="farbe" style={{ background: p.grund, color: p.text }}>
-              <input type="radio" name="palette" value={id} checked={einstellung.palette === id} onChange={() => stelleEin({ palette: id })} />
-              {p.name}
-              <span className="tupfer" aria-hidden="true">
-                {[p.text, p.akzent, p.gold].map((farbe) => <i key={farbe} style={{ '--tupfer': farbe } as CSSProperties} />)}
-              </span>
-              <em aria-hidden="true">gewählt</em>
-            </label>
-          ))}
-        </div>
-      </fieldset>
+      <Farbwahl farben={einstellung.farben} aendere={(farben) => stelleEin({ farben })} />
+      <Schriftwahl name={kartenname} schrift={einstellung.schrift} aendere={(schrift) => stelleEin({ schrift })} />
+      <div>
+        <label className="schalter">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={einstellung.schnee}
+            aria-describedby="schnee-hinweis"
+            onChange={(ev) => stelleEin({ schnee: ev.target.checked })}
+          />
+          Schnee
+        </label>
+        <p className="unter" id="schnee-hinweis">Fällt über alle Bilder, nur nicht über das Anschreiben.</p>
+      </div>
       <fieldset>
         <legend>Eigenschaften</legend>
         <div className="chips">

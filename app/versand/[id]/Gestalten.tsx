@@ -54,6 +54,8 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   const fokusFolgt = useRef(false);
 
   const eingaben = alsEingaben(form);
+  // Ohne Namen hätten Karte und Schriftmuster nichts zu zeichnen.
+  const kartenname = eingaben.name || gespeichert.name;
   const offen = JSON.stringify(eingaben) !== JSON.stringify(gespeichert);
   const stationen = stationenAus(form.einstellung.szenen);
   // Nach „Rückgängig“ kann die gewählte Szene fehlen.
@@ -215,8 +217,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         <div className="schau">
           <Vorschau
             kuerzel={kuerzel}
-            // Ohne Namen hätte die Karte nichts zu zeichnen.
-            entwurf={alsEntwurf({ ...eingaben, name: eingaben.name || gespeichert.name })}
+            entwurf={alsEntwurf({ ...eingaben, name: kartenname })}
             station={station.id}
             name={gespeichert.name}
             beiStation={folgeKarte}
@@ -224,7 +225,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         </div>
         <div className="pult" id="blatt" role="tabpanel" aria-labelledby={`reiter-${station.id}`}>
           {station.id === 'auftakt' && (
-            <BlattAuftakt form={form} typOffen={gespeichert.typ === ''} aendere={(teil) => aendere((f) => ({ ...f, ...teil }))} stelleEin={stelleEin} waehleTyp={waehleTyp} />
+            <BlattAuftakt form={form} kartenname={kartenname} typOffen={gespeichert.typ === ''} aendere={(teil) => aendere((f) => ({ ...f, ...teil }))} stelleEin={stelleEin} waehleTyp={waehleTyp} />
           )}
           {station.id === 'anschreiben' && (
             <BlattAnschreiben
@@ -250,7 +251,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
             rows={1}
             maxLength={ANWEISUNG_LAENGE}
             aria-label="Anweisung an die KI, leer für einen freien Vorschlag"
-            placeholder="Zum Beispiel: wärmer, mehr Schnee, weniger Text"
+            placeholder="Zum Beispiel: wärmer, andere Schrift, weniger Text"
             value={anweisung}
             onChange={(ev) => setAnweisung(ev.target.value)}
           />

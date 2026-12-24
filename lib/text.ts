@@ -39,3 +39,18 @@ export function standardAnschreiben(typ: Typ): string {
 }
 
 export const ABSENDER = process.env.NEXT_PUBLIC_ABSENDER?.trim() || 'Die Jankowskis: Claudia, Thorsten, Arthur, Richard';
+
+export type Absender = { gross: string; klein: string };
+
+/** Trennt am ersten Doppelpunkt: „Die Jankowskis“ steht groß, die einzelnen Namen stehen klein. */
+export function absenderTeile(text: string = ABSENDER): Absender {
+  const stelle = text.indexOf(':');
+  if (stelle < 0) return { gross: text.trim(), klein: '' };
+  return { gross: text.slice(0, stelle).trim(), klein: text.slice(stelle + 1).trim() };
+}
+
+/** Zerlegt einen Text in Sätze. Getrennt wird nach . ! ? … und folgendem Leerraum. */
+export function saetze(text: string): string[] {
+  // Kein Lookbehind: Ältere iPhones lesen das Muster nicht, und die ganze Karte bliebe leer.
+  return text.trim().match(/\S[\s\S]*?(?:[.!?…](?=\s)|$)/g) ?? [];
+}

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent as ZeigerEreignis } from 'react';
 import { STANDARD_WORTE, type KartenDaten } from '@/lib/karte';
 import {
-  F, SANS, SERIF, baueFinale, baueFlocken, baueKugel, bewegeKugel, setzeLook, zeichneAuftakt, zeichneBaum, zeichneEcho,
+  F, SANS, baueFinale, baueFlocken, baueKugel, bewegeKugel, setzeLook, zeichneAuftakt, zeichneBaum, zeichneEcho,
   zeichneFinale, zeichneFlocken, zeichneKranz, zeichneKugel, zeichneWortkugel, type Finale, type Kugel, type Zeiger,
 } from './szenen';
 
@@ -44,7 +44,8 @@ function laengenKlasse(text: string) {
 }
 
 export default function Karte({ karte, code, vorschau = false, ab }: Props) {
-  const { anschreiben, gruss, absender, szenen, look } = karte;
+  const { anschreiben, gruss, szenen, look } = karte;
+  const absender = [karte.absender.gross, karte.absender.klein].filter(Boolean).join(': ');
   // Vom Mac kopierte Namen tragen Akzente oft als eigenes Zeichen, das die Effekte einzeln zeichnen würden.
   const name = karte.name.normalize('NFC');
   const stationen = ['auftakt', 'anschreiben', ...szenen.map((s) => s.effekt), 'schluss'];
@@ -227,14 +228,14 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
 
       ctx.fillStyle = F.grund;
       ctx.fillRect(0, 0, W, H);
-      zeichneFlocken(ctx, W, H, zeit, ruhig ? 0 : dt * look.tempo, flocken);
+      if (look.schnee) zeichneFlocken(ctx, W, H, zeit, ruhig ? 0 : dt * look.tempo, flocken);
 
       switch (stationen[nrRef.current]) {
         case 'auftakt':
           zeichneAuftakt(ctx, W, H, ruhig ? 0 : zeit * look.tempo, name);
           break;
         case 'anschreiben':
-          // Nur Grund und Flocken: Das Anschreiben soll in Ruhe lesbar sein.
+          // Nur Grund und, wenn gewählt, Flocken: Das Anschreiben soll in Ruhe lesbar sein.
           break;
         case 'kugel':
           if (!kugel) {
@@ -323,7 +324,7 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
 
     // Erst zeichnen, wenn die Schrift da ist, sonst misst die Leinwand mit der Ersatzschrift.
     const schrift = document.fonts?.load
-      ? document.fonts.load(look.serif ? `400 40px ${SERIF}` : `800 40px ${SANS}`).catch(() => undefined)
+      ? document.fonts.load(`800 40px ${SANS}`).catch(() => undefined)
       : Promise.resolve();
     Promise.race([schrift, new Promise((r) => setTimeout(r, 1500))]).then(() => {
       kugel = null;
@@ -349,8 +350,8 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
   }, [name, lookSchluessel]);
 
   const farben = {
-    '--grund': look.farben.grund, '--text': look.farben.text, '--akzent': look.farben.akzent, '--gold': look.farben.gold,
-    background: look.farben.grund, color: look.farben.text,
+    '--grund': look.farben.grund, '--text': look.farben.schrift, '--akzent': look.farben.akzent, '--gold': look.farben.akzent,
+    background: look.farben.grund, color: look.farben.schrift,
   } as CSSProperties;
 
   const station = stationen[nr];

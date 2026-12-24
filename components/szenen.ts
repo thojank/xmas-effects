@@ -10,22 +10,24 @@ export const F = {
   gold: '#d9b45a',
   leise: 'rgba(243,239,230,0.28)',
 };
-const S = { serif: false, blinken: true, unruhe: 1 };
+const S = { blinken: true, unruhe: 1 };
 
 export function setzeLook(look: Look) {
-  Object.assign(F, look.farben);
-  const n = Number.parseInt(look.farben.text.slice(1), 16);
+  const { grund, schrift, akzent } = look.farben;
+  // Gold gibt es nicht mehr. Bis die neuen Szenen da sind, steht dort der Akzent.
+  Object.assign(F, { grund, text: schrift, akzent, gold: akzent });
+  const n = Number.parseInt(schrift.slice(1), 16);
   F.leise = `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},0.28)`;
-  S.serif = look.serif;
-  S.blinken = look.blinken;
+  // Nur „reizarm“ setzt die Unruhe auf null, dort soll weiterhin nichts blinken.
+  S.blinken = look.unruhe > 0;
   S.unruhe = look.unruhe;
 }
 
 export const SANS = '"Bricolage Grotesque Variable", "Helvetica Neue", Arial, sans-serif';
 export const SERIF = '"Instrument Serif", Georgia, serif';
 
-/** Schrift für alles Große: fette Grotesk oder, bei gediegenen Karten, die Serife. */
-const titel = (px: number, gewicht = 800) => (S.serif ? `400 ${px * 1.06}px ${SERIF}` : `${gewicht} ${px}px ${SANS}`);
+/** Schrift für alles Große. */
+const titel = (px: number, gewicht = 800) => `${gewicht} ${px}px ${SANS}`;
 
 type Ctx = CanvasRenderingContext2D;
 
