@@ -54,8 +54,11 @@ export type Satz = { umriss: Umriss; zeichen: readonly Umrisszeichen[]; paare: r
 /** Sichtbare Kanten einer gesetzten Zeile in Einheiten des Gevierts, y nach oben, Grundlinie bei 0. */
 export type Kanten = { links: number; rechts: number; oben: number; unten: number };
 
-/** Lage einer Bahn: Maßstab in px je Einheit, dazu die linke Kante (gedreht) oder die Grundlinie (waagerecht). */
-export type Bahnlage = { s: number; an: number };
+/**
+ * Lage einer Bahn: Maßstab in px je Einheit, dazu die linke Kante (gedreht) oder die Grundlinie (waagerecht).
+ * `ab` rückt den Anfang in Leserichtung um so viele px ein, ohne Angabe beginnt die Bahn am Feldrand.
+ */
+export type Bahnlage = { s: number; an: number; ab?: number };
 
 /** Lage eines Zeichens auf der Grundlinie. `winkel` im Bogenmaß, wie bei ctx.rotate. */
 export type Ort = { x: number; y: number; winkel: number; sx?: number; sy?: number; deckkraft?: number };
@@ -564,12 +567,20 @@ export function kantenVon(satz: Satz, breite: Verlauf, staerke: Verlauf): Kanten
  * Setzt je Satz eine Bahn ohne Verzerrung und mit Kerning: gedreht über die ganze Höhe, sonst als waagerechte Zeile.
  * `lfd` zählt die Zeichen über alle Bahnen fort. `luecke` ist der kleinste Abstand gedrehter Bahnen in px,
  * waagerecht ergibt sich der Zeilenabstand aus der Schriftgröße.
+ * Mit `stelle` bestimmt der Aufrufer die Lage jeder Bahn selbst, aus den Kanten, wie sie in diesem Bild gemischt
+ * sind. Dann muss jede Bahn ein sichtbares Zeichen haben.
  */
 export function zeichneQuer(
   ctx: Ctx,
   bahnen: readonly Satz[],
   feld: Feld,
-  a: { staerke: (bahn: number, lfd: number) => number; gedreht: boolean; breite?: number; luecke?: number },
+  a: {
+    staerke: (bahn: number, lfd: number) => number;
+    gedreht: boolean;
+    breite?: number;
+    luecke?: number;
+    stelle?: (kanten: readonly Kanten[]) => readonly Bahnlage[];
+  },
 ): void {
   let anfang = 0;
   const gesetzt = bahnen.map((satz, bahn) => {
@@ -578,12 +589,12 @@ export function zeichneQuer(
     return setzeZeile(satz, bahn, () => a.breite ?? satz.umriss.normal.breite, (i) => a.staerke(bahn, ab + i));
   }).filter((zeile) => zeile.rechts > zeile.links);
   if (!gesetzt.length) return;
-  const lagen = stelleQuer(gesetzt, feld, a);
+  const lagen = a.stelle && gesetzt.length === bahnen.length ? a.stelle(gesetzt) : stelleQuer(gesetzt, feld, a);
   gesetzt.forEach((zeile, i) => {
-    const { s, an } = lagen[i];
+    const { s, an, ab = 0 } = lagen[i];
     ctx.beginPath();
     zeile.formen.forEach((form, n) => {
-      const weg = (zeile.x[n] - zeile.links) * s;
+      const weg = ab + (zeile.x[n] - zeile.links) * s;
       if (a.gedreht) pfadMitMatrix(ctx, form, 0, -s, -s, 0, an + zeile.oben * s, feld.y + feld.h - weg);
       else pfadMitMatrix(ctx, form, s, 0, 0, -s, feld.x + weg, an);
     });
