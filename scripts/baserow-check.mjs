@@ -4,9 +4,9 @@ const token = process.env.BASEROW_TOKEN;
 const tabelle = process.env.BASEROW_TABLE_GRUESSE;
 const soll = [
   'Name', 'Typ', 'Telefon', 'Link', 'Kuerzel', 'KuerzelAlt', 'Anschreiben', 'Gruss',
-  'Status', 'Angeschrieben', 'Geoeffnet', 'Aufrufe', 'Danke', 'Notiz', 'Karte',
+  'Status', 'Angeschrieben', 'Geoeffnet', 'Aufrufe', 'Danke', 'Antwort', 'Notiz', 'Karte',
 ];
-const lang = ['Anschreiben', 'Gruss', 'Notiz', 'Karte'];
+const lang = ['Anschreiben', 'Gruss', 'Antwort', 'Notiz', 'Karte'];
 
 if (!token || !tabelle) {
   console.error('BASEROW_TOKEN oder BASEROW_TABLE_GRUESSE fehlt in .env.local');

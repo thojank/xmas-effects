@@ -36,5 +36,8 @@ export default async function Seite({ params, searchParams }: Props) {
   // Ungespeicherte Entwürfe zeigt nur die Versandseite, also nur für Angemeldete.
   if (vorschau && entwurf && (await istAngemeldet())) stand = leseEntwurf(entwurf, stand);
   // `code` ist der aufgerufene Code, auch ein altes Kürzel. Beim Zählen wird er genauso gefunden wie hier.
-  return <Karte karte={fuerKarte(stand)} code={vorschau ? undefined : code} vorschau={vorschau} ab={einzeln(anfrage.ab)} />;
+  // Die Karte erfährt nur, ob es den Rückkanal gibt. Eine schon gespeicherte Antwort verlässt den Server nicht.
+  return (
+    <Karte karte={fuerKarte(stand)} code={vorschau ? undefined : code} vorschau={vorschau} rueckkanal={e.antwort !== null} ab={einzeln(anfrage.ab)} />
+  );
 }

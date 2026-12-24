@@ -24,6 +24,11 @@
 .marke.kopiert { border-color: var(--text); }
 .marke.verschickt { border-color: var(--gold); color: var(--gold); }
 .marke.geoeffnet { background: var(--gold); border-color: var(--gold); color: var(--grund); font-weight: 700; }
+.marke.geantwortet { background: var(--text); border-color: var(--text); color: var(--grund); font-weight: 700; }
+/* Antwort von der Karte: fremder Text, deshalb mit Umbruch an jeder Stelle und ohne Auszeichnung. */
+.zeile .antwort { margin: 0; padding-left: 0.9rem; border-left: 2px solid var(--gold); display: grid; gap: 0.25rem; }
+.zeile .antwort blockquote { margin: 0; max-width: 40rem; white-space: pre-line; overflow-wrap: anywhere; line-height: 1.45; }
+.zeile .antwort figcaption { font-size: 0.8rem; color: var(--leise); }
 .kurzlink { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
 .link { font-family: ui-monospace, Menlo, monospace; font-size: 0.85rem; color: var(--leise); overflow-wrap: anywhere; user-select: all; -webkit-user-select: all; }
 .rueckmeldung { font-size: 0.9rem; color: var(--gold); }

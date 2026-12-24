@@ -4,7 +4,7 @@
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { SCHRIFTEN, STANDARD_SCHRIFT, schriftZu } from './schriften';
 import { SPRUECHE } from './sprueche';
-import { absenderTeile, standardAnschreiben, type Absender } from './text';
+import { absenderTeile, rueckfrage, standardAnschreiben, type Absender } from './text';
 import type { Empfaenger, Typ } from './typen';
 
 /** Höchstlängen der freien Texte. Formulare und Prüfung nutzen dieselben Werte. */
@@ -56,6 +56,8 @@ export type KartenDaten = {
   anschreiben: string;
   absender: Absender;
   gruss: string;
+  /** Frage nach dem „Danke“, in der Ansprache der Karte. */
+  rueckfrage: string;
   szenen: KartenSzene[];
   worte: string[];
   look: Look;
@@ -311,6 +313,7 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
     anschreiben: stand.anschreiben.trim() || standardAnschreiben(stand.typ),
     absender: absenderTeile(),
     gruss: stand.gruss.trim(),
+    rueckfrage: rueckfrage(stand.typ),
     szenen: szenenMitSpruch(stand.einstellung).map(({ effekt, spruch }) => ({ effekt, spruch, hinweis: HINWEISE[effekt] ?? '' })),
     worte: stand.einstellung.worte,
     look: ableiten(stand.einstellung),
