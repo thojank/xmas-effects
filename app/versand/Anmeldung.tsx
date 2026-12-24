@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState } from 'react';
-import { anmelden } from './aktionen';
+import { anmelden } from './anmelden';
 
 export default function Anmeldung() {
   const [fehler, aktion, laeuft] = useActionState(anmelden, '');

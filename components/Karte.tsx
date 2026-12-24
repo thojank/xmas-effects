@@ -1,12 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { CSSProperties, MouseEvent, PointerEvent as ZeigerEreignis } from 'react';
-import { STANDARD_WORTE, type KartenDaten } from '@/lib/karte';
+import { kartenDatenAus, type KartenDaten } from '@/lib/karte';
+import { saetze } from '@/lib/text';
 import {
-  F, SANS, SERIF, baueFinale, baueFlocken, baueKugel, bewegeKugel, setzeLook, zeichneAuftakt, zeichneBaum, zeichneEcho,
-  zeichneFinale, zeichneFlocken, zeichneKranz, zeichneKugel, zeichneWortkugel, type Finale, type Kugel, type Zeiger,
+  bauePlakat, baueSchnee, ladeErsatzschrift, plakatFeld, richteLeinwand, spuleVor, zeichneBild,
+  type Augenblick, type Plakat, type Schnee, type Zeiger,
 } from './szenen';
+import { ladeUmriss, type Umriss } from './umriss';
 
 type Props = {
   karte: KartenDaten;
@@ -24,6 +26,27 @@ const WISCH = { weg: 48, verhaeltnis: 2, dauer: 600 } as const;
 const TIPP_WEG = 10;
 /** So lange nach einem Wisch, in Millisekunden, gehört ein Klick noch zu derselben Berührung. */
 const KLICK_NACH_WISCH = 400;
+/** So lange in Millisekunden wartet das Plakat auf seine Umrisse, dann erscheint das Ersatzplakat. */
+const WARTEZEIT = 4000;
+/** So lange in Millisekunden bewegen sich die Buchstaben bei reduzierter Bewegung nach dem Rühren weiter. */
+const NACHLAUF = 4000;
+
+/** Was React der Zeichenschleife mitteilt. Liegt in einem Ref, damit kein Bild ein Rendern auslöst. */
+type Buehne = {
+  /** Station, deren Fuß schon im Dokument steht und gemessen ist. */
+  station: string;
+  /** `undefined` heißt: noch nicht da, `null`: Ersatzplakat. */
+  umriss: Umriss | null | undefined;
+  breite: number;
+  hoehe: number;
+  fuss: number;
+  /** Die Station beginnt neu, mit t = 0 und Einblendung. */
+  auftritt: boolean;
+  /** Das Plakat passt nicht mehr zu Größe, Text oder Schrift. Die Zeit läuft dabei weiter. */
+  baue: boolean;
+  /** Es gibt etwas zu zeichnen, auch wenn sich nichts bewegt. */
+  offen: boolean;
+};
 
 /** Meldet still an den Server. Ein Fehler darf die Karte nie stören, der Server protokolliert selbst. */
 function melde(pfad: '/api/geoeffnet' | '/api/danke', code: string) {
@@ -37,52 +60,61 @@ function melde(pfad: '/api/geoeffnet' | '/api/danke', code: string) {
   });
 }
 
-/** Lange Texte und solche mit vielen Absätzen brauchen kleinere Schrift, damit nichts abgeschnitten wird. */
-function laengenKlasse(text: string) {
-  const gewicht = text.length + 35 * (text.split('\n').length - 1);
-  return gewicht > 420 ? 'sehr-lang' : gewicht > 160 ? 'lang' : '';
+/** Lange Texte und solche mit vielen Absätzen brauchen kleinere Schrift. */
+function istLang(text: string) {
+  return text.length + 35 * (text.split('\n').length - 1) > 160;
 }
 
-export default function Karte({ karte, code, vorschau = false, ab }: Props) {
-  const { anschreiben, gruss, absender, szenen, look } = karte;
-  // Vom Mac kopierte Namen tragen Akzente oft als eigenes Zeichen, das die Effekte einzeln zeichnen würden.
+function stationenVon(karte: KartenDaten) {
+  return ['auftakt', 'anschreiben', ...karte.szenen.map((s) => s.effekt), 'schluss'];
+}
+
+export default function Karte({ karte: geladen, code, vorschau = false, ab }: Props) {
+  // Ungespeicherter Stand der Versandseite, nur in der Vorschau.
+  const [entwurf, setEntwurf] = useState<KartenDaten | null>(null);
+  const karte = entwurf ?? geladen;
+  const { anschreiben, absender, gruss, szenen, look } = karte;
+  // Vom Mac kopierte Namen tragen Akzente oft als eigenes Zeichen.
   const name = karte.name.normalize('NFC');
-  const stationen = ['auftakt', 'anschreiben', ...szenen.map((s) => s.effekt), 'schluss'];
-  const stationenSchluessel = stationen.join();
-  const lookSchluessel = JSON.stringify([look, karte.worte, szenen]);
-  const leinwand = useRef<HTMLCanvasElement>(null);
-  // Unbekannte Namen ergeben den Auftakt.
-  const [nr, setNr] = useState(() => (vorschau && ab ? Math.max(0, stationen.indexOf(ab)) : 0));
+  const stationen = stationenVon(karte);
+  const [station, setStation] = useState(() => (vorschau && ab && stationen.includes(ab) ? ab : 'auftakt'));
   const [gedankt, setGedankt] = useState(false);
-  const nrRef = useRef(nr);
-  const startRef = useRef(0);
+  const flaeche = useRef<HTMLElement>(null);
+  const leinwand = useRef<HTMLCanvasElement>(null);
+  const fuss = useRef<HTMLDivElement>(null);
+  /** Immer der neueste Stand, auch zwischen Ereignis und Rendern. */
+  const jetzt = useRef({ station, stationen });
+  const bild = useRef({ name, worte: karte.worte, absender: absender.gross, look });
+  const buehne = useRef<Buehne>({
+    station, umriss: undefined, breite: 0, hoehe: 0, fuss: 0, auftritt: true, baue: true, offen: true,
+  });
   const gezaehlt = useRef(false);
   const bereitGemeldet = useRef(false);
   const bewegungsdaten = useRef<'offen' | 'gefragt' | 'erledigt'>('offen');
   const druck = useRef<{ id: number; x: number; y: number; zeit: number } | null>(null);
   const letzterWisch = useRef(-Infinity);
 
-  const springe = useCallback((ziel: number) => {
-    // Die Versandseite nennt nach dem Laden die Station, die schon läuft. Sie soll nicht neu beginnen.
-    if (ziel === nrRef.current) return;
-    nrRef.current = ziel;
-    startRef.current = performance.now();
-    setNr(ziel);
+  const springe = useCallback((ziel: string) => {
+    jetzt.current.station = ziel;
+    // Die Versandseite nennt auch die Station, die schon läuft. Gleicher Zustand heißt: Sie beginnt nicht neu.
+    setStation(ziel);
   }, []);
 
-  /** Wechsel durch Wisch, Knopf oder Taste. An beiden Enden passiert nichts. */
-  const gehe = useCallback((ziel: number) => {
-    const namen = stationenSchluessel.split(',');
-    if (ziel < 0 || ziel >= namen.length) return;
-    if (code && nrRef.current === 0 && !gezaehlt.current) {
+  /** Wechsel durch Wisch, Knopf oder Taste um `schritte` Stationen. An beiden Enden passiert nichts. */
+  const gehe = useCallback((schritte: number) => {
+    const { station: bisher, stationen: namen } = jetzt.current;
+    const nr = namen.indexOf(bisher);
+    const ziel = namen[nr + schritte];
+    if (!ziel) return;
+    if (code && nr === 0 && !gezaehlt.current) {
       gezaehlt.current = true;
       melde('/api/geoeffnet', code);
     }
     springe(ziel);
     if (vorschau && window.parent !== window) {
-      window.parent.postMessage({ quelle: 'karte', art: 'station', ab: namen[ziel] }, window.location.origin);
+      window.parent.postMessage({ quelle: 'karte', art: 'station', ab: ziel }, window.location.origin);
     }
-  }, [code, vorschau, stationenSchluessel, springe]);
+  }, [code, vorschau, springe]);
 
   /**
    * iOS gibt Bewegungsdaten erst nach einer Freigabe aus einer Nutzeraktion heraus frei. Eine Berührung gilt
@@ -99,7 +131,11 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
   };
 
   const gedrueckt = (e: ZeigerEreignis) => {
-    if (!e.isPrimary) return;
+    // Zwei Finger vergrößern die Seite. Der erste darf dann weder als Wisch noch als Tipp enden.
+    if (!e.isPrimary) {
+      druck.current = null;
+      return;
+    }
     letzterWisch.current = -Infinity;
     druck.current = e.button === 0 ? { id: e.pointerId, x: e.clientX, y: e.clientY, zeit: e.timeStamp } : null;
   };
@@ -113,7 +149,7 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
     const waagerecht = Math.abs(dx) >= WISCH.weg && Math.abs(dx) >= WISCH.verhaeltnis * Math.abs(dy);
     if (!waagerecht || e.timeStamp - d.zeit > WISCH.dauer) return;
     letzterWisch.current = e.timeStamp;
-    gehe(nrRef.current + (dx < 0 ? 1 : -1));
+    gehe(dx < 0 ? 1 : -1);
   };
 
   const abgebrochen = (e: ZeigerEreignis) => {
@@ -132,7 +168,7 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
 
   // Nur am Auftakt führt ein Tipp auf die Fläche weiter. Knöpfe lösen selbst aus.
   const flaecheGetippt = (e: MouseEvent) => {
-    if (nrRef.current !== 0 || (e.target as Element).closest('button')) return;
+    if (jetzt.current.station !== 'auftakt' || (e.target as Element).closest('button')) return;
     const d = druck.current;
     if (d && Math.hypot(e.clientX - d.x, e.clientY - d.y) <= TIPP_WEG) gehe(1);
   };
@@ -147,8 +183,8 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
     const taste = (e: KeyboardEvent) => {
       // Mit Zusatztaste gehören die Pfeile dem Browser, etwa Alt und Pfeil links für den Verlauf.
       if (e.repeat || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
-      if (e.key === 'ArrowRight') gehe(nrRef.current + 1);
-      if (e.key === 'ArrowLeft') gehe(nrRef.current - 1);
+      if (e.key === 'ArrowRight') gehe(1);
+      if (e.key === 'ArrowLeft') gehe(-1);
     };
     window.addEventListener('keydown', taste);
     return () => window.removeEventListener('keydown', taste);
@@ -159,9 +195,18 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
     if (!vorschau || window.parent === window) return;
     const nachricht = (e: MessageEvent<unknown>) => {
       if (e.origin !== window.location.origin || e.source !== window.parent) return;
-      const d = e.data as { quelle?: unknown; ab?: unknown } | null;
+      const d = e.data as { quelle?: unknown; ab?: unknown; entwurf?: unknown } | null;
       if (d?.quelle !== 'gestalten' || typeof d.ab !== 'string') return;
-      springe(Math.max(0, stationenSchluessel.split(',').indexOf(d.ab)));
+      if (d.entwurf === undefined) {
+        springe(jetzt.current.stationen.includes(d.ab) ? d.ab : 'auftakt');
+        return;
+      }
+      const neu = typeof d.entwurf === 'string' ? kartenDatenAus(d.entwurf) : null;
+      if (!neu) return;
+      const namen = stationenVon(neu);
+      jetzt.current.stationen = namen;
+      setEntwurf(neu);
+      if (!namen.includes(jetzt.current.station)) springe(namen.includes(d.ab) ? d.ab : 'auftakt');
     };
     window.addEventListener('message', nachricht);
     if (!bereitGemeldet.current) {
@@ -169,103 +214,157 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
       window.parent.postMessage({ quelle: 'karte', art: 'bereit' }, window.location.origin);
     }
     return () => window.removeEventListener('message', nachricht);
-  }, [vorschau, stationenSchluessel, springe]);
+  }, [vorschau, springe]);
+
+  // ---- Zeichnen. Die Schleife liest nur aus Refs, die folgenden Effekte halten sie auf dem Laufenden.
+
+  const messe = useCallback(() => {
+    const b = buehne.current;
+    const cv = leinwand.current;
+    if (!cv || !fuss.current) return;
+    // Nicht `innerWidth`: Das schrumpft auf dem iPhone beim Vergrößern mit zwei Fingern.
+    const [breite, hoehe, unten] = [cv.clientWidth, cv.clientHeight, fuss.current.offsetHeight];
+    if (breite === b.breite && hoehe === b.hoehe && unten === b.fuss) return;
+    Object.assign(b, { breite, hoehe, fuss: unten, baue: true, offen: true });
+  }, []);
+
+  // Farben und Tempo wirken ab dem nächsten Bild, ohne dass ein Plakat neu entsteht.
+  useLayoutEffect(() => {
+    jetzt.current = { station, stationen };
+    bild.current = { name, worte: karte.worte, absender: absender.gross, look };
+    buehne.current.offen = true;
+  });
+
+  const textSchluessel = JSON.stringify([name, karte.worte, absender.gross]);
+  useLayoutEffect(() => {
+    buehne.current.baue = true;
+  }, [textSchluessel]);
+
+  // Erst wenn der neue Fuß im Dokument steht, ist das Feld des neuen Plakats bekannt.
+  useLayoutEffect(() => {
+    messe();
+    buehne.current.station = station;
+    buehne.current.auftritt = true;
+  }, [station, messe]);
+
+  useEffect(() => {
+    let gilt = true;
+    const uebernimm = (umriss: Umriss | null) => {
+      const b = buehne.current;
+      if (!gilt || umriss === b.umriss) return;
+      // Lösen die Umrisse das Ersatzplakat ab, ist das ein neuer Auftritt. Beim Schriftwechsel läuft die Zeit weiter.
+      if (b.umriss === null) b.auftritt = true;
+      Object.assign(b, { umriss, baue: true, offen: true });
+    };
+    const frist = setTimeout(() => {
+      // Beim Schriftwechsel in der Vorschau bleibt solange die bisherige Schrift stehen.
+      if (buehne.current.umriss === undefined) uebernimm(null);
+    }, WARTEZEIT);
+    const [text, worte, gross] = JSON.parse(textSchluessel) as [string, string[], string];
+    void ladeUmriss(look.schrift, [text, gross, ...worte]).then((umriss) => {
+      clearTimeout(frist);
+      uebernimm(umriss);
+    });
+    return () => {
+      gilt = false;
+      clearTimeout(frist);
+    };
+  }, [look.schrift, textSchluessel]);
 
   useEffect(() => {
     const cv = leinwand.current;
-    if (!cv) return;
-    const ctx = cv.getContext('2d');
-    if (!ctx) return;
-
-    let W = 0;
-    let H = 0;
-    let bild = 0;
+    if (!cv || !fuss.current) return;
+    const b = buehne.current;
+    let ctx: CanvasRenderingContext2D | null = null;
+    let anfrage = 0;
     let zuletzt = performance.now();
-    let laeuft = true;
-    const ruhig = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let laeuft = !document.hidden;
+    const reduziert = window.matchMedia('(prefers-reduced-motion: reduce)');
     const zeiger: Zeiger = { x: 0, y: 0, vx: 0, vy: 0, aktiv: false };
     const stoss = { x: 0, y: 0 };
-    let geruehrt = 0;
-    const flocken = baueFlocken(70);
-    let kugel: Kugel | null = null;
-    let finale: Finale | null = null;
-    let beginn = startRef.current;
-    const jahr = new Date().getFullYear() + (new Date().getMonth() >= 6 ? 1 : 0);
-    const worte = karte.worte.length ? karte.worte : STANDARD_WORTE;
-    const innen = karte.worte.length ? karte.worte.join(' · ') : `${jahr} kann kommen`;
-    setzeLook(look);
-    startRef.current = zuletzt;
+    let geruehrt = -Infinity;
+    let plakat: Plakat | null = null;
+    let schnee: Schnee | null = null;
+    let schneeZu: readonly unknown[] = [];
+    let erscheint = false;
+    let t = 0;
+    // Läuft über alle Stationen weiter, sonst spränge der Schnee bei jedem Wechsel.
+    let schneeZeit = 0;
 
-    const groesse = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      W = window.innerWidth;
-      H = window.innerHeight;
-      cv.width = Math.round(W * dpr);
-      cv.height = Math.round(H * dpr);
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      kugel = null;
-      finale = null;
+    const augenblick = (dt: number): Augenblick => {
+      const { look: { farben, unruhe } } = bild.current;
+      return { t, dt, ruhig: reduziert.matches, unruhe, farben, zeiger, stoss };
     };
 
-    const rahmen = (jetzt: number) => {
-      if (!laeuft) return;
-      const dt = Math.min((jetzt - zuletzt) / 1000, 0.05);
-      zuletzt = jetzt;
-      const zeit = jetzt / 1000;
-      const t = ruhig ? 30 : ((jetzt - startRef.current) / 1000) * look.tempo;
-      const langsam = 30 + zeit * 0.12;
+    const baue = (umriss: Umriss | null) => {
+      const { breite: W, hoehe: H } = b;
+      const { name: text, worte, absender: gross } = bild.current;
+      ctx = richteLeinwand(cv, W, H);
+      plakat = bauePlakat(b.station, { feld: plakatFeld(W, H, b.fuss), umriss, name: text, worte, absender: gross });
+      if (umriss && [W, H, umriss].some((wert, i) => wert !== schneeZu[i])) {
+        schnee = baueSchnee(W, H, umriss);
+        schneeZu = [W, H, umriss];
+      }
+      if (!umriss) {
+        schnee = null;
+        schneeZu = [];
+        // Bei reduzierter Bewegung gibt es sonst kein weiteres Bild, wenn die Textschrift erst jetzt eintrifft.
+        void ladeErsatzschrift(text + gross).then(() => {
+          b.offen = true;
+        });
+      }
+      if (!plakat) return;
+      // Neu gebaute Physik kennt keine Vorgeschichte und beginnt deshalb von vorn.
+      if (plakat.rechne) t = 0;
+      if (reduziert.matches) spuleVor(plakat, augenblick(0), plakat.standbild);
+      if (!erscheint) return;
+      erscheint = false;
+      // Die Animation läuft nur neu an, wenn der Browser die Klasse einmal ohne sie berechnet hat.
+      cv.classList.remove('erscheint');
+      void cv.offsetWidth;
+      cv.classList.add('erscheint');
+    };
 
-      // Jeder Stationswechsel setzt startRef. Kugel und Schlussbild rechnen ab dann neu, sonst blieben nach
-      // dem Zurückwischen die Windstöße aus. Ebenso darf Schütteln von vorher nicht nachwirken.
-      if (beginn !== startRef.current) {
-        beginn = startRef.current;
-        kugel = null;
-        finale = null;
+    const rahmen = (zeit: number) => {
+      if (!laeuft) return;
+      anfrage = requestAnimationFrame(rahmen);
+      const { look: { tempo, schnee: schneit } } = bild.current;
+      const dt = Math.min(Math.max(0, (zeit - zuletzt) / 1000) * tempo, 0.05);
+      zuletzt = zeit;
+
+      if (b.auftritt) {
+        b.auftritt = false;
+        b.baue = true;
+        b.offen = true;
+        plakat = null;
+        erscheint = true;
+        t = 0;
+        // Rühren und Schütteln von vorher dürfen nicht nachwirken.
+        geruehrt = -Infinity;
         stoss.x = 0;
         stoss.y = 0;
       }
-
-      ctx.fillStyle = F.grund;
-      ctx.fillRect(0, 0, W, H);
-      zeichneFlocken(ctx, W, H, zeit, ruhig ? 0 : dt * look.tempo, flocken);
-
-      switch (stationen[nrRef.current]) {
-        case 'auftakt':
-          zeichneAuftakt(ctx, W, H, ruhig ? 0 : zeit * look.tempo, name);
-          break;
-        case 'anschreiben':
-          // Nur Grund und Flocken: Das Anschreiben soll in Ruhe lesbar sein.
-          break;
-        case 'kugel':
-          if (!kugel) {
-            kugel = baueKugel(W, H, name);
-            // Bei reduzierter Bewegung liegen die Buchstaben schon, statt erst herabzustürzen.
-            if (ruhig) for (let i = 0; i < 400; i++) bewegeKugel(0, 1 / 60, kugel, zeiger, stoss, ruhig);
-          }
-          if (!ruhig) bewegeKugel((jetzt - startRef.current) / 1000, dt, kugel, zeiger, stoss, ruhig);
-          // Bei reduzierter Bewegung rührt sich nur etwas, wenn jemand rührt, und kommt danach wieder zur Ruhe.
-          else if (geruehrt > startRef.current && jetzt - geruehrt < 4000) bewegeKugel(0, dt, kugel, zeiger, stoss, ruhig);
-          zeichneKugel(ctx, kugel);
-          break;
-        case 'baum':
-          zeichneBaum(ctx, W, H, ruhig ? langsam : t, name, karte.worte);
-          break;
-        case 'kranz':
-          zeichneKranz(ctx, W, H, ruhig ? langsam : t, name, innen);
-          break;
-        case 'echo':
-          zeichneEcho(ctx, W, H, ruhig ? langsam : t, name);
-          break;
-        case 'worte':
-          zeichneWortkugel(ctx, W, H, ruhig ? langsam : t, name, worte);
-          break;
-        default:
-          if (!finale) finale = baueFinale(W, H);
-          zeichneFinale(ctx, t, dt, finale, zeiger, ruhig);
+      if (b.baue && b.umriss !== undefined) {
+        b.baue = false;
+        baue(b.umriss);
       }
+      if (!ctx) return;
+
+      // Bei reduzierter Bewegung rührt sich nur etwas, wenn jemand rührt, und kommt danach wieder zur Ruhe.
+      const ruhig = reduziert.matches;
+      const laeuftBild = ruhig ? Boolean(plakat?.rechne) && zeit - geruehrt < NACHLAUF : plakat !== null;
+      if (!laeuftBild && !b.offen) return;
+      b.offen = false;
+      if (laeuftBild && !ruhig) {
+        t += dt;
+        schneeZeit += dt;
+      }
+      // Im Anschreiben lenkt nichts ab, auch kein Schnee.
+      zeichneBild(ctx, {
+        W: b.breite, H: b.hoehe, plakat, schnee: schneit && plakat ? schnee : null, schneeZeit, a: augenblick(laeuftBild ? dt : 0),
+      });
       zeiger.vx *= 0.8;
       zeiger.vy *= 0.8;
-      bild = requestAnimationFrame(rahmen);
     };
 
     const bewegt = (e: PointerEvent) => {
@@ -287,7 +386,7 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
     let erste = true;
     const geschuettelt = (e: DeviceMotionEvent) => {
       const a = e.accelerationIncludingGravity;
-      if (!a || a.x == null || a.y == null || ruhig) return;
+      if (!a || a.x == null || a.y == null || reduziert.matches) return;
       if (!erste) {
         const dx = a.x - ax;
         const dy = a.y - ay;
@@ -304,109 +403,111 @@ export default function Karte({ karte, code, vorschau = false, ab }: Props) {
     const sichtbar = () => {
       if (document.hidden) {
         laeuft = false;
-        cancelAnimationFrame(bild);
+        cancelAnimationFrame(anfrage);
       } else if (!laeuft) {
         laeuft = true;
         zuletzt = performance.now();
-        bild = requestAnimationFrame(rahmen);
+        anfrage = requestAnimationFrame(rahmen);
       }
     };
+    const umgestellt = () => {
+      b.auftritt = true;
+    };
+    // Wer vergrößert hat, soll das Bild mit einem Finger verschieben können. Solange ruht das Wischen.
+    const gezoomt = () => {
+      flaeche.current?.classList.toggle('gezoomt', (window.visualViewport?.scale ?? 1) > 1.01);
+    };
 
-    groesse();
-    window.addEventListener('resize', groesse);
+    const beobachter = new ResizeObserver(messe);
+    beobachter.observe(cv);
+    beobachter.observe(fuss.current);
     window.addEventListener('pointermove', bewegt);
     window.addEventListener('pointerdown', bewegt);
     window.addEventListener('pointerup', weg);
     window.addEventListener('pointercancel', weg);
     window.addEventListener('devicemotion', geschuettelt);
+    window.visualViewport?.addEventListener('resize', gezoomt);
+    reduziert.addEventListener('change', umgestellt);
     document.addEventListener('visibilitychange', sichtbar);
-
-    // Erst zeichnen, wenn die Schrift da ist, sonst misst die Leinwand mit der Ersatzschrift.
-    const schrift = document.fonts?.load
-      ? document.fonts.load(look.serif ? `400 40px ${SERIF}` : `800 40px ${SANS}`).catch(() => undefined)
-      : Promise.resolve();
-    Promise.race([schrift, new Promise((r) => setTimeout(r, 1500))]).then(() => {
-      kugel = null;
-      finale = null;
-      // Wer den Tab vor dem Laden der Schrift gewechselt hat, hätte sonst zwei Schleifen.
-      cancelAnimationFrame(bild);
-      bild = requestAnimationFrame(rahmen);
-    });
+    if (laeuft) anfrage = requestAnimationFrame(rahmen);
 
     return () => {
       laeuft = false;
-      cancelAnimationFrame(bild);
-      window.removeEventListener('resize', groesse);
+      cancelAnimationFrame(anfrage);
+      beobachter.disconnect();
       window.removeEventListener('pointermove', bewegt);
       window.removeEventListener('pointerdown', bewegt);
       window.removeEventListener('pointerup', weg);
       window.removeEventListener('pointercancel', weg);
       window.removeEventListener('devicemotion', geschuettelt);
+      window.visualViewport?.removeEventListener('resize', gezoomt);
+      reduziert.removeEventListener('change', umgestellt);
       document.removeEventListener('visibilitychange', sichtbar);
+      // Kommt die Schleife zurück, etwa im Strict Mode, braucht sie ein neues Plakat.
+      b.auftritt = true;
     };
-    // lookSchluessel fasst alle Einstellungen zusammen, die das Bild verändern.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [name, lookSchluessel]);
+  }, [messe]);
 
-  const farben = {
-    '--grund': look.farben.grund, '--text': look.farben.text, '--akzent': look.farben.akzent, '--gold': look.farben.gold,
-    background: look.farben.grund, color: look.farben.text,
-  } as CSSProperties;
-
-  const station = stationen[nr];
+  const nr = stationen.indexOf(station);
   const amSchluss = station === 'schluss';
+  const imBrief = station === 'anschreiben';
+  const mitDanke = amSchluss && (Boolean(code) || vorschau);
   const szene = szenen.find((s) => s.effekt === station);
+  const werte = {
+    '--grund': look.farben.grund, '--text': look.farben.schrift, '--akzent': look.farben.akzent, '--stationen': stationen.length,
+  } as CSSProperties;
+  /** Die Zeichenzahl lässt CSS die Zeile auf ihre Breite einpassen, ohne dass jemand messen muss. */
+  const zeichen = (text: string) => ({ '--zeichen': Math.max(1, text.length) }) as CSSProperties;
+  const namen = absender.klein && <p className="klein namen" style={zeichen(absender.klein)}>{absender.klein}</p>;
 
   return (
     <main
+      ref={flaeche}
       className="karte"
-      style={farben}
+      style={werte}
       onPointerDown={gedrueckt}
       onPointerUp={losgelassen}
       onPointerCancel={abgebrochen}
       onClickCapture={klickPruefen}
       onClick={flaecheGetippt}
     >
-      <canvas ref={leinwand} className="karte-leinwand" aria-hidden="true" />
+      <canvas ref={leinwand} className="leinwand" aria-hidden="true" />
 
-      <div className={`karte-unten${station === 'anschreiben' ? ' karte-brief' : ''}`}>
-        <div className="karte-ansage" role="status">
-          <div className="karte-text" key={station}>
+      <div ref={fuss} className={`fuss${imBrief ? ' fuss-brief' : ''}${imBrief && istLang(anschreiben) ? ' lang' : ''}${mitDanke ? ' fuss-danke' : ''}`}>
+        {/* Die Zeile hält ihren Platz von Anfang an frei, damit sich das Plakat nach „Danke“ nicht verschiebt. */}
+        {mitDanke && <p className="klein dank" role="status">{gedankt && 'Danke zurück! Wir freuen uns.'}</p>}
+        <div className="ansage" role="status">
+          <div className="ansage-text" key={station}>
             <p className="nur-vorleser">Seite {nr + 1} von {stationen.length}</p>
-            {station === 'auftakt' && <h1 className="nur-vorleser">Ein Weihnachtsgruß für {name}</h1>}
-            {station === 'anschreiben' && (
+            {imBrief && (
               <>
-                <p className={`anschreiben ${laengenKlasse(anschreiben)}`}>{anschreiben}</p>
-                <p className="absender">{absender}</p>
+                <p className="anschreiben">{anschreiben}</p>
+                <p className="absender" style={zeichen(absender.gross)}>{absender.gross}</p>
               </>
             )}
-            {szene && <p className="spruch">{szene.spruch}</p>}
-            {szene?.hinweis && <p className="hinweis">{szene.hinweis}</p>}
-            {amSchluss && (
-              <>
-                <h1 className="nur-vorleser">Frohe Weihnachten</h1>
-                {gruss && <p className={`spruch gruss ${laengenKlasse(gruss)}`}>{gruss}</p>}
-                <p className="absender">{absender}</p>
-              </>
-            )}
+            {amSchluss && <h1 className="nur-vorleser">{absender.gross}</h1>}
+            <div className="kleintext">
+              {station === 'auftakt' && <h1 className="klein">Für {name}</h1>}
+              {szene && (
+                <p className="klein spruch">
+                  {saetze(szene.spruch).map((satz, i) => <Fragment key={i}><span>{satz}</span>{' '}</Fragment>)}
+                </p>
+              )}
+              {szene?.hinweis && <p className="klein">{szene.hinweis}</p>}
+              {amSchluss && gruss && <p className={`klein gruss${istLang(gruss) ? ' lang' : ''}`}>{gruss}</p>}
+              {(imBrief || amSchluss) && namen}
+            </div>
           </div>
         </div>
-        {amSchluss && (code || vorschau) && (
-          <p className="hinweis dank" role="status">{gedankt && 'Danke zurück! Wir freuen uns.'}</p>
-        )}
         <div className="leiste">
-          <span className="punkte" aria-hidden="true">
+          <span className="weg" aria-hidden="true">
             {stationen.map((id) => <i key={id} className={id === station ? 'an' : ''} />)}
           </span>
           <span className="knoepfe">
-            {amSchluss && (code || vorschau) && (
-              <button className="knopf" aria-disabled={gedankt} onClick={danke}>Danke</button>
-            )}
+            {mitDanke && <button className="knopf" aria-disabled={gedankt} onClick={danke}>Danke</button>}
             {/* Ein einziger Knopf für alle Stationen, damit er beim Wechsel den Tastaturfokus behält. Rechts
                 außen steht am Schluss „Nochmal“, damit ein doppelter Tipp auf „Weiter“ kein „Danke“ auslöst. */}
-            <button className={`knopf${amSchluss ? ' knopf-leise' : ''}`} onClick={() => gehe(amSchluss ? 0 : nr + 1)}>
-              {amSchluss ? 'Nochmal' : 'Weiter'}
-            </button>
+            <button className="knopf" onClick={() => gehe(amSchluss ? -nr : 1)}>{amSchluss ? 'Nochmal' : 'Weiter'}</button>
           </span>
         </div>
       </div>

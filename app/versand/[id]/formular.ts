@@ -53,11 +53,17 @@ export function mitTyp(f: Formular, typ: Typ): Formular {
 export function mitVorschlag(f: Formular, gesendet: Kartenstand, vorschlag: Kartenstand): Formular {
   const neu = { ...f, einstellung: { ...f.einstellung } };
   const alt = gesendet.einstellung;
-  const { szenen, spruchwahl, palette, eigenschaften, worte } = vorschlag.einstellung;
+  const { szenen, spruchwahl, farben, schrift, eigenschaften, worte } = vorschlag.einstellung;
   const anders = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
   if (anders(szenen, alt.szenen)) neu.einstellung.szenen = szenen;
   if (anders(spruchwahl, alt.spruchwahl)) neu.einstellung.spruchwahl = spruchwahl;
-  if (anders(palette, alt.palette)) neu.einstellung.palette = palette;
+  // Je Farbe einzeln, damit eine inzwischen selbst gewählte Farbe neben den Farben der KI stehen bleibt.
+  neu.einstellung.farben = {
+    grund: farben.grund === alt.farben.grund ? f.einstellung.farben.grund : farben.grund,
+    schrift: farben.schrift === alt.farben.schrift ? f.einstellung.farben.schrift : farben.schrift,
+    akzent: farben.akzent === alt.farben.akzent ? f.einstellung.farben.akzent : farben.akzent,
+  };
+  if (schrift !== alt.schrift) neu.einstellung.schrift = schrift;
   if (anders(eigenschaften, alt.eigenschaften)) neu.einstellung.eigenschaften = eigenschaften;
   if (anders(worte, alt.worte)) neu.worte = worte.join(', ');
   if (vorschlag.anschreiben !== gesendet.anschreiben) neu.anschreiben = vorschlag.anschreiben;

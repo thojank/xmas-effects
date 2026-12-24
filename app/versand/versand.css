@@ -1,3 +1,12 @@
+/* Die beiden Wahlfelder stehen auch auf Seiten ohne .gestalten und bringen ihre Werte deshalb selbst mit. */
+.versand, .gestalten, .farbwahl, .schriftwahl { --gold: #d9b45a; }
+.gestalten, .farbwahl, .schriftwahl {
+  --linie: color-mix(in srgb, var(--text) 16%, transparent);
+  --rand: color-mix(in srgb, var(--text) 32%, transparent);
+  --hauch: color-mix(in srgb, var(--text) 6%, transparent);
+  --ruhe: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
 /* ---------- Versandseite ---------- */
 .versand { max-width: 60rem; margin: 0 auto; padding: 2rem 1rem 5rem; }
 .versand h1 { margin: 0 0 0.25rem; font-size: 1.75rem; }
@@ -53,17 +62,13 @@ textarea.feld { min-height: 4.5rem; resize: vertical; }
 /* Beim Springen mit der Tabulatortaste bleibt Platz für die feste Leiste unten. */
 html:has(.gestalten) { scroll-padding-bottom: 10rem; }
 .gestalten {
-  --linie: color-mix(in srgb, var(--text) 16%, transparent);
-  --rand: color-mix(in srgb, var(--text) 32%, transparent);
-  --hauch: color-mix(in srgb, var(--text) 6%, transparent);
-  --ruhe: cubic-bezier(0.2, 0.7, 0.2, 1);
   display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; line-height: 1.4;
 }
 .gestalten :is(h1, h2, h3, h4, p, fieldset) { margin: 0; }
 .gestalten fieldset { min-width: 0; padding: 0; border: 0; }
 .gestalten small { font-size: 0.8rem; color: var(--leise); }
 .gestalten :is(.taste, .chip, .station, .wahl, .feld) { transition: background 0.2s, border-color 0.2s, color 0.2s; }
-.gestalten :is(.chip, .station, .farbe input, .wahl input, .oben a):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.gestalten :is(.chip, .station, .wahl input, .oben a):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .gestalten select.feld { color-scheme: dark; }
 .gestalten select.feld option { background: var(--grund); }
 .gestalten .feld[aria-invalid='true'] { border-color: var(--akzent); }
@@ -89,8 +94,9 @@ html:has(.gestalten) { scroll-padding-bottom: 10rem; }
 .buehne { flex: 1; display: grid; grid-template-columns: minmax(22rem, 1fr) minmax(0, 1.35fr); }
 .schau { position: sticky; top: 0; align-self: start; display: grid; justify-items: center; padding: 1.5rem; }
 /* Die Karte läuft in echter Handygröße und wird als Ganzes verkleinert. So stimmen Umbrüche und Verhältnisse. */
+/* Der Rahmen zählt nicht mit, sonst wäre das Feld innen etwas höher als die Karte darin. */
 .geraet {
-  container-type: size; height: clamp(25rem, calc(100vh - 19rem), 40rem); aspect-ratio: 1 / 2;
+  box-sizing: content-box; container-type: size; height: clamp(25rem, calc(100vh - 19rem), 40rem); aspect-ratio: 1 / 2;
   overflow: hidden; border: 1px solid var(--rand); border-radius: 2rem;
 }
 .geraet iframe {
@@ -106,17 +112,6 @@ html:has(.gestalten) { scroll-padding-bottom: 10rem; }
 .blatt .formular { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
 .blatt .unter { font-size: 0.85rem; color: var(--leise); }
 .blatt :is(.chips, .feld, .unter-feld) + .unter { margin-top: 0.75rem; }
-
-.farben { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
-.farbe { position: relative; display: grid; gap: 0.55rem; padding: 0.65rem 0.75rem; border: 1px solid var(--rand); border-radius: 0.7rem; font-weight: 700; cursor: pointer; }
-.farbe input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; appearance: none; border-radius: 0.7rem; cursor: pointer; }
-.farbe:has(:checked) { box-shadow: 0 0 0 2px var(--grund), 0 0 0 4px var(--gold); }
-/* Der Ring der Auswahl ist schon golden, der Fokus bekommt deshalb Abstand davon. */
-.gestalten .farbe input:focus-visible { outline-offset: 5px; }
-.farbe em { position: absolute; right: 0.7rem; bottom: 0.6rem; font-size: 0.75rem; font-style: normal; font-weight: 500; visibility: hidden; }
-.farbe:has(:checked) em { visibility: visible; }
-.tupfer { display: flex; gap: 0.3rem; min-height: 1rem; align-items: center; }
-.tupfer i { width: 0.6rem; height: 0.6rem; border-radius: 50%; background: var(--tupfer); }
 
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
 .chip { min-height: 2.5rem; padding: 0 0.9rem; border: 1px solid var(--rand); border-radius: 999px; background: transparent; font-size: 0.9rem; cursor: pointer; }
@@ -184,5 +179,87 @@ html:has(.gestalten) { scroll-padding-bottom: 10rem; }
 }
 /* Quer gehaltenes Handy oder starker Zoom: Die feste Leiste ließe sonst kaum Platz für den Inhalt. */
 @media (max-height: 30rem) { .dock { position: static; } }
-@media (max-width: 34rem) { .farben { grid-template-columns: 1fr 1fr; } }
 @media (prefers-reduced-motion: reduce) { .gestalten *, .gestalten *::before, .gestalten *::after { animation: none !important; transition: none !important; } }
+
+/* ---------- Farbwahl und Schriftwahl ---------- */
+.farbwahl, .schriftwahl { container-type: inline-size; line-height: 1.4; }
+:is(.farbwahl, .schriftwahl) fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+:is(.farbwahl, .schriftwahl) legend { padding: 0; margin-bottom: 0.4rem; font-size: 1.1rem; font-weight: 700; }
+:is(.farbwahl, .schriftwahl) p { margin: 0; line-height: 1.4; color: var(--text); }
+
+.farbfelder { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); align-items: start; gap: 0.75rem 1rem; }
+.farbfeld { display: grid; justify-items: start; gap: 0.3rem; }
+.farbfeld label { font-size: 0.85rem; color: var(--leise); }
+.farbeingabe { display: flex; gap: 0.5rem; width: 100%; }
+.farbeingabe .feld { min-width: 0; font-variant-numeric: tabular-nums; }
+.farbeingabe .feld[aria-invalid='true'] { border-color: var(--akzent); }
+.farbeingabe .feld::placeholder { color: var(--leise); }
+.farbeingabe input[type='color'] {
+  appearance: none; flex: none; width: 3.25rem; height: 2.75rem; padding: 0; overflow: hidden;
+  border: 1px solid var(--rand); border-radius: 0.6rem; background: none; cursor: pointer;
+}
+.farbeingabe input[type='color']::-webkit-color-swatch-wrapper { padding: 0; }
+.farbeingabe input[type='color']::-webkit-color-swatch { border: 0; border-radius: 0; }
+.farbeingabe input[type='color']::-moz-color-swatch { border: 0; border-radius: 0; }
+.farbeingabe input[type='color'].leer { border-style: dashed; border-color: var(--leise); }
+.farbeingabe input[type='color'].leer::-webkit-color-swatch { visibility: hidden; }
+.farbeingabe input[type='color'].leer::-moz-color-swatch { visibility: hidden; }
+.farbwahl :is(input[type='color'], .vorlage):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.farbhinweis { font-size: 0.85rem; text-wrap: pretty; }
+.farbpaar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-top: 0.75rem; }
+.farbpaar strong { font-variant-numeric: tabular-nums; }
+.farbwahl .farbwarnung { margin-top: 0.5rem; padding: 0.6rem 0.75rem; border-left: 3px solid var(--akzent); background: var(--hauch); font-size: 0.9rem; text-wrap: pretty; }
+.vorlagen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.6rem; margin-top: 1rem; }
+.vorlage {
+  display: flex; flex-wrap: wrap; align-items: baseline; align-content: center; justify-content: space-between; gap: 0 0.5rem; min-height: 3.25rem; padding: 0.6rem 0.75rem;
+  border: 1px solid var(--rand); border-radius: 0.7rem; font-weight: 700; text-align: left; cursor: pointer;
+}
+.vorlage small, .gestalten .vorlage small { font-size: 0.75rem; font-weight: 500; color: inherit; }
+.vorlage[aria-pressed='true'] { box-shadow: 0 0 0 2px var(--grund), 0 0 0 4px var(--gold); }
+/* Der Ring der Auswahl ist schon golden, der Fokus bekommt deshalb Abstand davon. */
+.farbwahl .vorlage[aria-pressed='true']:focus-visible { outline-offset: 6px; }
+@container (min-width: 34rem) { .vorlagen { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+.schriftwahl p { margin-bottom: 0.75rem; font-size: 0.85rem; color: var(--leise); }
+.schriftwahl fieldset { border-bottom: 1px solid var(--linie); }
+.schriftwahl label { position: relative; display: grid; gap: 0.5rem; padding: 1.1rem 0 1rem 2.4rem; border-top: 1px solid var(--linie); overflow: hidden; cursor: pointer; }
+.schriftwahl input {
+  appearance: none; position: absolute; left: 0.35rem; top: 1.6rem; width: 1.15rem; height: 1.15rem; margin: 0;
+  border: 1.5px solid var(--leise); border-radius: 50%; cursor: pointer;
+}
+.schriftwahl input:checked { border-color: var(--gold); box-shadow: inset 0 0 0 0.28rem var(--grund), inset 0 0 0 1rem var(--gold); }
+.schriftwahl input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.schriftmuster {
+  display: block; font-family: var(--familie), var(--sans); line-height: 1.12; white-space: nowrap; transform-origin: 0 50%;
+  font-size: max(1.25rem, min(var(--groesse) * 1cqi, var(--groesse) * 0.58rem));
+  font-weight: var(--staerke-mitte); font-stretch: calc(var(--breite-mitte) * 1%); font-synthesis: none;
+  /* Breite und Stärke noch einmal roh: Nur gleiche Achsenlisten gehen in Übergang und Bewegung fließend ineinander über. */
+  font-variation-settings: 'opsz' 96, 'wdth' var(--breite-mitte), 'wght' var(--staerke-mitte);
+}
+.schriftinfo { display: flex; flex-wrap: wrap; gap: 0.1rem 1.1rem; font-size: 0.95rem; color: var(--leise); }
+.schriftinfo > span { display: contents; }
+.schriftinfo b { font-weight: 600; color: var(--text); }
+.schriftprobe { font-family: var(--familie), var(--sans); font-size: 1.05rem; font-weight: 500; font-synthesis: none; overflow-wrap: anywhere; text-wrap: balance; }
+
+@media (hover: hover) {
+  .farbwahl :is(.taste, .feld, .vorlage, input[type='color']):hover { border-color: var(--text); }
+  .schriftwahl label:hover { background: var(--hauch); }
+}
+/* Ohne Wunsch nach weniger Bewegung bewegt sich das Muster, sonst steht es immer in seiner Ruhelage. */
+@media (prefers-reduced-motion: no-preference) {
+  .farbwahl :is(.taste, .feld, .vorlage, input[type='color']) { transition: border-color 0.2s; }
+  .schriftwahl label { transition: background 0.3s; }
+  .schriftwahl input { transition: border-color 0.2s, box-shadow 0.25s; }
+  .schriftmuster { transition: font-variation-settings 0.8s var(--ruhe), transform 0.15s; }
+  .schriftwahl label:active .schriftmuster { transform: scale(0.985); }
+  .schriftwahl input:focus-visible ~ .schriftmuster { font-variation-settings: 'opsz' 96, 'wdth' var(--breite-weit), 'wght' var(--staerke-leicht); }
+  .schriftwahl input:checked ~ .schriftmuster { animation: schrift-atmet 7s ease-in-out infinite; }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .schriftwahl label:hover .schriftmuster { font-variation-settings: 'opsz' 96, 'wdth' var(--breite-weit), 'wght' var(--staerke-leicht); }
+}
+@keyframes schrift-atmet {
+  0%, 100% { font-variation-settings: 'opsz' 96, 'wdth' var(--breite-mitte), 'wght' var(--staerke-mitte); }
+  33% { font-variation-settings: 'opsz' 96, 'wdth' var(--breite-schmal), 'wght' var(--staerke-fett); }
+  66% { font-variation-settings: 'opsz' 96, 'wdth' var(--breite-weit), 'wght' var(--staerke-fein); }
+}

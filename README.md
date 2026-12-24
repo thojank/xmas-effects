@@ -1,6 +1,6 @@
 # xmas-effects
 
-Persönliche Weihnachtskarte im Browser: Szenen aus bewegter Schrift, ein Kurzlink pro Person oder Familie, Gestaltung und Übersicht auf einer geschützten Versandseite. Die Daten liegen in Baserow.
+Persönliche Weihnachtskarte im Browser: Plakate aus bewegter Schrift, ein Kurzlink pro Person oder Familie, Gestaltung und Übersicht auf einer geschützten Versandseite. Die Daten liegen in Baserow.
 
 ## Seiten
 
@@ -11,6 +11,7 @@ Persönliche Weihnachtskarte im Browser: Szenen aus bewegter Schrift, ein Kurzli
 | `/fuer/<kuerzel>` | Alte Links. Leitet auf `/<code>` weiter. |
 | `/versand` | Übersicht: anlegen, Link kopieren, Status sehen. Geschützt mit `VERSAND_CODE`. |
 | `/versand/<id>` | Karte gestalten, mit Live-Vorschau. Ebenfalls geschützt. |
+| `/versand/muster` | Musterbogen: Auftakt, Schluss und alle sechs Effekte nebeneinander, zum Prüfen von Name, Schrift und Farben. Ebenfalls geschützt, ohne Zugriff auf Baserow. |
 
 Unbekannte Codes zeigen „Nicht gefunden“. Keine Seite soll in Suchmaschinen auftauchen, alle stehen auf `noindex`.
 
@@ -25,12 +26,12 @@ Auf der Versandseite:
 
 Auf der Karte:
 
-1. **Auftakt**: Der Name bewegt sich sofort. Ein Tipp, ein Wisch oder „Weiter“ führt weiter.
-2. **Anschreiben**: unser Text, darunter fest die Zeile mit unseren Namen.
+1. **Auftakt**: Der Name füllt das ganze Bild und bewegt sich sofort. Im Hochformat läuft er gedreht, im Querformat waagerecht. Ein Tipp, ein Wisch oder „Weiter“ führt weiter.
+2. **Anschreiben**: unser Text, darunter groß „Die Jankowskis“ und klein die Zeile mit unseren Namen.
 3. **Szenen**: je ein Effekt und ein Spruch.
-4. **Schluss**: Gruß, falls ausgefüllt, Absender, „Nochmal“ und „Danke“.
+4. **Schluss**: der Absender als Plakat, darunter der Gruß, falls ausgefüllt, „Danke“ und „Nochmal“.
 
-Wischen geht in beide Richtungen, am Rechner auch mit den Pfeiltasten. Nichts läuft von selbst weiter.
+Wischen geht in beide Richtungen, am Rechner auch mit den Pfeiltasten. Nichts läuft von selbst weiter. Wer am Gerät reduzierte Bewegung eingestellt hat, sieht jedes Plakat als Standbild.
 
 ## Einrichten
 
@@ -115,15 +116,46 @@ Greift eine der ersten beiden Sperren, nennt die Versandseite den Grund.
 
 Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Beide wandern zusammen. Jede Änderung erscheint sofort in der Vorschau, der Link zeigt sie erst nach „Speichern“.
 
-- **Auftakt**: eine von sechs Farbstimmungen, sieben Eigenschaften, dazu Name, Ansprache, Link, Telefon, Stichworte und Notizen.
-  - Eigenschaften steuern Tempo, Unruhe und Blinken. „gediegen“ und „festlich“ wählen außerdem die Serifenschrift.
+- **Auftakt**: Farben, Schrift, Schnee und sieben Eigenschaften, dazu Name, Ansprache, Link, Telefon, Stichworte und Notizen.
   - Stichworte laufen auf der Karte in Textbaum, Kreis und Kugel mit.
   - Notizen sind nur für die KI. Sie stehen im Feld `Karte`, nicht im Feld `Notiz`.
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit der Ansprache.
-- **Szenen**: Kreis, Kugel, Echo, Schwerkraft und Textbaum. Jeder gewählte Stil wird eine Szene, die Reihenfolge ist änderbar.
+- **Szenen**: sechs Effekte, siehe unten. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
 - **Sprüche**: 25 zur Auswahl, verteilt in der Reihenfolge des Anhakens. Fehlen welche, ergänzt die App passende. Eigene Sprüche alter Karten gelten, bis du einen aus der Liste wählst.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
-- **Zufallsvorschlag** würfelt Szenen, Sprüche, Farbe und Eigenschaften. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI.
+- **Zufallsvorschlag** würfelt Szenen, Sprüche, Farben, Schrift und Eigenschaften. Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI. Änderungen von Hand nimmt es nicht zurück.
+
+### Farben
+
+- **Grund** und **Schrift** sind frei wählbar, als Hex-Wert oder über das Farbfeld. „Farben tauschen“ dreht beide um.
+- Der **Akzent** ist freiwillig. Er färbt nur den Namen in Kreis, Kugel, Echo und Textbaum. Bleibt er leer, zeigt die Karte genau zwei Farben.
+- Acht **Vorlagen** füllen die Felder mit einem Klick: Nacht, Papier, Tanne, Glut, Tiefblau, Orange, Rosé und Messing.
+- Die Seite nennt den Kontrast und warnt unter 4,5 zu 1. Speichern geht trotzdem.
+
+### Schrift
+
+Jede Karte hat eine Schrift für alle Plakate: Bricolage Grotesque (Standard), Anybody, Archivo, Big Shoulders Display, Unbounded, Fraunces, Playfair oder Martian Mono. Die Liste zeigt jede am Namen der Karte. Anschreiben, Sprüche und Bedienung stehen immer in Instrument Serif.
+
+### Schnee und Eigenschaften
+
+- **Schnee** ist bei neuen Karten aus. Eingeschaltet fällt er über alle Bilder außer dem Anschreiben.
+- **Eigenschaften** steuern nur Tempo und Unruhe. „festlich“ und „minimalistisch“ ändern die Bewegung nicht, sie sind Hinweise für die KI.
+
+### Die sechs Effekte
+
+| Effekt | Familie | Was passiert |
+|---|---|---|
+| Kreis | Bahnen | Ringe aus Name, Weihnachtsgruß und Stichworten drehen sich gegeneinander |
+| Kugel | Bahnen | Der Name läuft als Gürtel um eine Kugel aus Stichworten |
+| Echo | Verzerrung | Der Name steht mehrfach übereinander, zur Mitte hin fetter und höher |
+| Schwerkraft | Physik | Die Buchstaben des Namens purzeln in einen Kreis. Schütteln oder ein Finger wirbelt sie auf. |
+| Zusammenfinden | Physik | Kleine Buchstaben des Namens finden sich zu „Frohe Weihnachten“ |
+| Textbaum | Layout | Name, Gruß und Stichworte laufen als Zeilen durch einen Baum |
+
+### Musterbogen
+
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß.
+
 
 ## KI
 
@@ -131,13 +163,14 @@ Beide Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 
 | Knopf | Was er ändert | Was hinausgeht |
 |---|---|---|
-| „KI ändern lassen“ | Szenen, Sprüche, Farbe, Eigenschaften, Stichworte, Anschreiben, Gruß | Name, „dir“ oder „euch“, Link als Text, Notizen der Gestaltungsseite, der aktuelle Stand dieser Felder und deine Anweisung |
+| „KI ändern lassen“ | Szenen, Sprüche, Farben, Schrift, Eigenschaften, Stichworte, Anschreiben, Gruß | Name, „dir“ oder „euch“, Link als Text, Notizen der Gestaltungsseite, der aktuelle Stand dieser Felder und deine Anweisung |
 | „Mit KI verbessern“ | nur das Anschreiben | das Anschreiben und „dir“ oder „euch“ |
 
 - Telefon, Kurzcode und das Baserow-Feld `Notiz` gehen nie hinaus.
 - Den Link ruft die App nicht ab. Was das Modell über die Person wissen soll, gehört in die Notizen.
 - Ohne Anweisung macht die KI einen freien Vorschlag.
-- Das Ergebnis ist erst nach „Speichern“ fest. Unbrauchbare Antworten werden verworfen, dann bleibt alles, wie es war.
+- Das Ergebnis ist erst nach „Speichern“ fest. Unbrauchbare Antworten werden verworfen, dann bleibt alles, wie es war. Ist nur eine einzelne Farbe oder die Schrift ungültig, bleibt dort der bisherige Wert.
+- Den Schalter für Schnee ändert die KI nicht.
 
 ## Mit Beispieldaten prüfen
 
@@ -149,6 +182,7 @@ Die leeren Werte schlagen `.env.local`. Die App läuft dann mit drei Beispielen 
 
 - `/k7m3xq`: Mara, Person, Standardkarte. Diese Seite zuerst öffnen. Kommt „Nicht gefunden“, läuft die App mit echten Daten.
 - `/versand`: Übersicht, oben steht „Du siehst Beispieldaten“
+- `/versand/muster`: Musterbogen, arbeitet immer ohne echte Daten
 - `/fuer/mueller-h4tz`: Familie Müller, alter Link
 - `/fuer/jonas-p7wd`: Jonas Beispiel, alte Karte mit eigenen Sprüchen
 
@@ -174,13 +208,38 @@ Danach:
 6. Eine Karte auf einem iPhone und einem Android-Handy durchwischen und schütteln.
 7. Mit KI-Schlüssel beide KI-Knöpfe einmal ausprobieren.
 
+**Schon verschickte Links sehen nach dem Zusammenführen neu aus.** Alte Karten rechnet die App beim Lesen um: Aus der Farbstimmung oder den Eigenschaften werden Grund und Schriftfarbe, dazu kommt die Standardschrift, ohne Akzent und ohne Schnee. In Baserow ändert sich dabei nichts, erst „Speichern“ schreibt die neue Form.
+
 ## Anpassen
 
 - Sprüche: `lib/sprueche.ts`. Texte lassen sich ändern, die IDs nicht, weil gespeicherte Karten darauf verweisen.
 - Standardanschreiben: `lib/text.ts`
-- Farbstimmungen, Eigenschaften und Liste der Effekte: `lib/karte.ts`
-- Neuer Effekt: in `BAUSTEINE` eintragen, in `components/szenen.ts` zeichnen, in `components/Karte.tsx` aufrufen. Die IDs tragen noch die alten Namen: `kugel` ist die Schwerkraft, `worte` die Kugel, `kranz` der Kreis.
+- Farbvorlagen und Kontrastgrenze: `lib/farben.ts`
+- Liste der Schriften: `lib/schriften.ts`
+- Eigenschaften, Liste der Effekte und Umrechnung alter Karten: `lib/karte.ts`
 - Ablauf der Karte: `components/Karte.tsx`
 - Aussehen: `app/globals.css` für die Karte, `app/versand/versand.css` für die Versandseite
 
-`docs/briefing-p0.md` beschreibt den ganzen Umbau. Schriftauswahl und weitere Effekte daraus sind noch nicht gebaut.
+### Neue Schrift
+
+Die Plakate zeichnen keine Schriftdateien, sondern vorab berechnete Umrisse. Die Schrift muss variabel sein, mindestens in der Stärke.
+
+1. Paket installieren: `npm install @fontsource-variable/<id>`
+2. In `scripts/umrisse.mjs` unter `SCHRIFTEN` eintragen: `id`, `paketdatei` mit allen nötigen Achsen und `stuetzen`, die Achsenpunkte in Sechzehnteln.
+3. `npm run umrisse` starten. Das Werkzeug schreibt `public/umrisse/` und `lib/umrissdateien.ts`. Es bricht ab, wenn Zwischenformen zu stark abweichen oder die Datei über 150 KB liegt. Dann andere `stuetzen` wählen.
+4. In `lib/schriften.ts` unter `SCHRIFTEN` mit Achsen und Beschreibung eintragen.
+5. In `app/versand/Schriftwahl.tsx` die CSS-Datei des Pakets einbinden, damit die Liste die Schrift zeigt. Passt das Muster nicht in die Zeile, dort in `GROESSEN` eine kleinere Größe setzen.
+6. Im Musterbogen mit kurzem und langem Namen, Umlauten und ß ansehen. Die Ergebnisse aus Schritt 3 mit einchecken, der Build rechnet sie nicht neu.
+
+### Neuer Effekt
+
+1. In `lib/karte.ts` unter `BAUSTEINE` eintragen: `id`, `name`, `familie`, `spruch` und `text`. Dazu in `HINWEISE` ein Satz unter dem Plakat, falls man etwas tun kann.
+2. Eine Datei in `components/effekte/` anlegen, nach dem Vertrag in `components/effekte/vertrag.ts`. `baue` rechnet einmal vor, `zeichne` malt nur. Die Schleife dauert neun Sekunden und endet, wie sie beginnt. In der Ruhezeit steht der Name lesbar.
+3. In `components/szenen.ts` im `REGISTER` eintragen. Fehlt der Eintrag, schlägt der Build fehl.
+4. Im Musterbogen in mehreren Schriften, hoch und quer, ansehen.
+
+Die IDs tragen noch alte Namen, weil gespeicherte Karten darauf verweisen: `kugel` ist die Schwerkraft, `worte` die Kugel, `kranz` der Kreis.
+
+## Hintergrund
+
+`docs/briefing-p0.md` beschreibt den ersten Umbau, `docs/briefing-p0-runde-2.md` die Plakate aus Schrift. Gebaut ist davon Stufe 1. Die 16 weiteren Effekte folgen in den Stufen 2 und 3.

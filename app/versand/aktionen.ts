@@ -5,20 +5,12 @@ import { aendereEmpfaenger, empfaengerPerId, ladeTabelle, legeEmpfaengerAn } fro
 import { LAENGEN } from '@/lib/karte';
 import { jetztInBerlin, neuerCode } from '@/lib/text';
 import { ZUSTAENDE, zustand, type Typ } from '@/lib/typen';
-import { codeStimmt, istAngemeldet, merkeAnmeldung } from '@/lib/zugang';
+import { istAngemeldet } from '@/lib/zugang';
 
 const NICHT_ANGEMELDET = 'Nicht angemeldet.';
 const UNBEKANNT = 'Diese Person gibt es in der Tabelle nicht mehr. Bitte die Seite neu laden.';
 
 const alsText = (fehler: unknown) => `Speichern fehlgeschlagen: ${fehler instanceof Error ? fehler.message : 'unbekannter Fehler'}`;
-
-export async function anmelden(_vorher: string, daten: FormData): Promise<string> {
-  const eingabe = String(daten.get('code') ?? '');
-  if (!codeStimmt(eingabe)) return 'Der Code stimmt nicht.';
-  await merkeAnmeldung();
-  revalidatePath('/versand');
-  return '';
-}
 
 /** `angelegt` ist der Name nach Erfolg, sonst leer. */
 export type AnlegeStand = { fehler: string; angelegt: string };

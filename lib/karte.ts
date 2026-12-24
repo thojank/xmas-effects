@@ -1,8 +1,10 @@
 // Einstellungen einer Karte: was pro Empfänger wählbar ist und was daraus für die Darstellung folgt.
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete und ohne Serverzugriff.
 
+import { FARBVORLAGEN, leseHex, type Farben } from './farben';
+import { SCHRIFTEN, STANDARD_SCHRIFT, schriftZu } from './schriften';
 import { SPRUECHE } from './sprueche';
-import { ABSENDER, standardAnschreiben } from './text';
+import { absenderTeile, standardAnschreiben, type Absender } from './text';
 import type { Empfaenger, Typ } from './typen';
 
 /** Höchstlängen der freien Texte. Formulare und Prüfung nutzen dieselben Werte. */
@@ -10,8 +12,11 @@ export const LAENGEN = { name: 80, anschreiben: 400, gruss: 400, notiz: 800, lin
 
 export type Einstellung = {
   eigenschaften: string[];
-  /** Immer eine ID aus PALETTEN. */
-  palette: string;
+  /** Immer gültige Hex-Werte. Nur `akzent` darf leer sein, dann gilt die Schriftfarbe. */
+  farben: Farben;
+  /** Immer eine ID aus SCHRIFTEN. */
+  schrift: string;
+  schnee: boolean;
   szenen: string[];
   /** IDs aus SPRUECHE in der Reihenfolge des Anhakens. Ist etwas gewählt, gelten eigene Sprüche nicht mehr. */
   spruchwahl: string[];
@@ -45,7 +50,7 @@ export type KartenSzene = { effekt: string; spruch: string; hinweis: string };
 export type KartenDaten = {
   name: string;
   anschreiben: string;
-  absender: string;
+  absender: Absender;
   gruss: string;
   szenen: KartenSzene[];
   worte: string[];
@@ -64,35 +69,37 @@ export const FAMILIEN = [
 export const BAUSTEINE = [
   { id: 'kranz', name: 'Kreis', familie: 'bahnen', spruch: 'alle-jahre', text: 'gegenläufige Kreisbahnen' },
   { id: 'worte', name: 'Kugel', familie: 'bahnen', spruch: 'zaehlt', text: 'Wörter auf einer Kugel' },
-  { id: 'echo', name: 'Echo', familie: 'verzerrung', spruch: 'nachhall', text: 'gestaffelte Umrisse' },
+  { id: 'echo', name: 'Echo', familie: 'verzerrung', spruch: 'nachhall', text: 'gestaffelte Stärken' },
   { id: 'kugel', name: 'Schwerkraft', familie: 'physik', spruch: 'schuetteln', text: 'purzeln, Schütteln wirbelt' },
-  { id: 'baum', name: 'Textbaum', familie: 'layout', spruch: 'lametta', text: 'Laufschrift in Baumform' },
+  { id: 'finden', name: 'Zusammenfinden', familie: 'physik', spruch: 'tannenbaum', text: 'Buchstaben finden zu Wörtern' },
+  { id: 'baum', name: 'Textbaum', familie: 'layout', spruch: 'lametta', text: 'Laufschrift als Dreieck' },
 ] as const;
 
 export const EIGENSCHAFTEN = [
   { id: 'ruhig', name: 'ruhig', text: 'langsamer, weniger Bewegung' },
-  { id: 'gediegen', name: 'gediegen', text: 'Serifenschrift, etwas langsamer' },
-  { id: 'festlich', name: 'festlich', text: 'Serifenschrift' },
+  { id: 'gediegen', name: 'gediegen', text: 'etwas langsamer' },
+  { id: 'festlich', name: 'festlich', text: 'ändert die Bewegung nicht, Hinweis für die KI' },
   { id: 'verspielt', name: 'verspielt', text: 'schneller, mehr Trubel' },
-  { id: 'progressiv', name: 'progressiv', text: 'zügig, nie mit Serifen' },
+  { id: 'progressiv', name: 'progressiv', text: 'zügig' },
   { id: 'minimalistisch', name: 'minimalistisch', text: 'ändert die Bewegung nicht, Hinweis für die KI' },
-  { id: 'reizarm', name: 'reizarm', text: 'kein Blinken, keine Windstöße, sehr langsam' },
+  { id: 'reizarm', name: 'reizarm', text: 'keine Windstöße, sehr langsam' },
 ] as const;
 
-export type Farben = { grund: string; text: string; akzent: string; gold: string };
-
-export const PALETTEN: Record<string, Farben & { name: string }> = {
-  nacht: { name: 'Nacht', grund: '#0b0f0d', text: '#f3efe6', akzent: '#e4572e', gold: '#d9b45a' },
-  tanne: { name: 'Tanne', grund: '#0f2a1f', text: '#f1ead9', akzent: '#d4503c', gold: '#d6b25e' },
-  rot: { name: 'Weihnachtsrot', grund: '#5a0f15', text: '#f7ecdc', akzent: '#ff9d6c', gold: '#f2c14e' },
-  schnee: { name: 'Schnee', grund: '#f4f1ea', text: '#15171a', akzent: '#d1341f', gold: '#8a6d1f' },
-  neon: { name: 'Neon', grund: '#0a0a12', text: '#f4f4ff', akzent: '#c6ff3d', gold: '#9b7bff' },
-  bonbon: { name: 'Bonbon', grund: '#1b1035', text: '#fff4e6', akzent: '#ff5d8f', gold: '#ffd166' },
+// Farbstimmungen aus Runde 1. Gespeicherte Karten nennen teils nur deren ID und sollen ihre Farben behalten.
+const ALTE_PALETTEN: Record<string, Pick<Farben, 'grund' | 'schrift'>> = {
+  nacht: { grund: '#0b0f0d', schrift: '#f3efe6' },
+  tanne: { grund: '#0f2a1f', schrift: '#f1ead9' },
+  rot: { grund: '#5a0f15', schrift: '#f7ecdc' },
+  schnee: { grund: '#f4f1ea', schrift: '#15171a' },
+  neon: { grund: '#0a0a12', schrift: '#f4f4ff' },
+  bonbon: { grund: '#1b1035', schrift: '#fff4e6' },
 };
 
 export const STANDARD: Einstellung = {
   eigenschaften: [],
-  palette: 'nacht',
+  farben: { ...ALTE_PALETTEN.nacht, akzent: '' },
+  schrift: STANDARD_SCHRIFT,
+  schnee: false,
   szenen: ['kugel', 'baum', 'kranz'],
   spruchwahl: [],
   worte: [],
@@ -127,6 +134,18 @@ function paletteAusEigenschaften(eigenschaften: string[]): string {
   return hat('minimalistisch') ? 'schnee' : hat('progressiv') ? 'neon' : hat('verspielt') ? 'bonbon' : hat('festlich') ? 'rot' : hat('gediegen') ? 'tanne' : 'nacht';
 }
 
+/** Prüft jeden Farbwert einzeln. Was fehlt, kommt aus der alten Farbstimmung der Karte. */
+function leseFarben(d: Record<string, unknown>, eigenschaften: string[]): Farben {
+  const palette = typeof d.palette === 'string' && Object.hasOwn(ALTE_PALETTEN, d.palette) ? d.palette : paletteAusEigenschaften(eigenschaften);
+  const alt = ALTE_PALETTEN[palette];
+  const roh = istObjekt(d.farben) ? d.farben : {};
+  return {
+    grund: leseHex(roh.grund) ?? alt.grund,
+    schrift: leseHex(roh.schrift) ?? alt.schrift,
+    akzent: leseHex(roh.akzent) ?? '',
+  };
+}
+
 /** Macht aus gespeichertem JSON oder einem Entwurf immer eine gültige Einstellung. */
 export function leseEinstellung(roh: unknown): Einstellung {
   let d: Record<string, unknown> = {};
@@ -138,10 +157,11 @@ export function leseEinstellung(roh: unknown): Einstellung {
     d = {};
   }
   const kennt = <T extends { id: string }>(liste: readonly T[], werte: unknown) =>
-    Array.isArray(werte) ? [...new Set(werte.map(String))].filter((w) => liste.some((l) => l.id === w)) : [];
+    Array.isArray(werte) ? [...new Set(werte)].filter((w): w is string => liste.some((l) => l.id === w)) : [];
   const szenen = kennt(BAUSTEINE, d.szenen);
   const eigenschaften = kennt(EIGENSCHAFTEN, d.eigenschaften);
-  const palette = typeof d.palette === 'string' && Object.hasOwn(PALETTEN, d.palette) ? d.palette : paletteAusEigenschaften(eigenschaften);
+  // Number() und String() werfen bei Objekten mit eigenem `toString`, deshalb zählen nur einfache Werte.
+  const saat = typeof d.saat === 'number' || typeof d.saat === 'string' ? Number(d.saat) : 1;
   const sprueche: Record<string, string> = {};
   if (istObjekt(d.sprueche)) {
     for (const b of BAUSTEINE) {
@@ -153,12 +173,14 @@ export function leseEinstellung(roh: unknown): Einstellung {
     sprueche,
     notiz: typeof d.notiz === 'string' ? d.notiz.slice(0, LAENGEN.notiz) : '',
     eigenschaften,
-    palette,
+    farben: leseFarben(d, eigenschaften),
+    schrift: schriftZu(d.schrift).id,
+    schnee: d.schnee === true,
     szenen: szenen.length ? szenen : [...STANDARD.szenen],
     spruchwahl: kennt(SPRUECHE, d.spruchwahl),
-    worte: leseWorte(Array.isArray(d.worte) ? d.worte.map(String) : []),
+    worte: leseWorte(Array.isArray(d.worte) ? d.worte.filter((w) => typeof w === 'string' || typeof w === 'number').map(String) : []),
     insta: instaName(typeof d.insta === 'string' ? d.insta : ''),
-    saat: Number.isFinite(Number(d.saat)) ? Math.abs(Math.floor(Number(d.saat))) % 100000 : 1,
+    saat: Number.isFinite(saat) ? Math.abs(Math.floor(saat)) % 100000 : 1,
   };
 }
 
@@ -166,7 +188,8 @@ function istObjekt(wert: unknown): wert is Record<string, unknown> {
   return typeof wert === 'object' && wert !== null && !Array.isArray(wert);
 }
 
-export type Look = { farben: Farben; paletteId: string; tempo: number; unruhe: number; blinken: boolean; serif: boolean };
+/** Was die Darstellung braucht. Anders als in der Einstellung ist `farben.akzent` hier nie leer. */
+export type Look = { farben: Farben; schrift: string; schnee: boolean; tempo: number; unruhe: number };
 
 function ableiten(e: Einstellung): Look {
   const hat = (id: string) => e.eigenschaften.includes(id);
@@ -180,14 +203,12 @@ function ableiten(e: Einstellung): Look {
   if (hat('ruhig')) unruhe = 0.4;
   if (hat('verspielt')) unruhe = 1.4;
   if (hat('reizarm')) unruhe = 0;
-  const { grund, text, akzent, gold } = PALETTEN[e.palette] ?? PALETTEN.nacht;
   return {
-    farben: { grund, text, akzent, gold },
-    paletteId: e.palette,
+    farben: { ...e.farben, akzent: e.farben.akzent || e.farben.schrift },
+    schrift: e.schrift,
+    schnee: e.schnee,
     tempo: Math.max(0.35, Math.min(1.4, tempo)),
     unruhe,
-    blinken: !hat('reizarm'),
-    serif: (hat('gediegen') || hat('festlich')) && !hat('progressiv'),
   };
 }
 
@@ -224,12 +245,12 @@ export function standVon(e: Empfaenger): Kartenstand {
   return { name: e.name, typ: e.typ, anschreiben: e.anschreiben, gruss: e.gruss, einstellung: leseEinstellung(e.karte) };
 }
 
-/** Baut auf dem Server das Objekt für die öffentliche Karte, Feld für Feld, damit nichts Privates mitrutscht. */
+/** Baut das Objekt für die öffentliche Karte, Feld für Feld, damit nichts Privates mitrutscht. */
 export function fuerKarte(stand: Kartenstand): KartenDaten {
   return {
     name: stand.name,
     anschreiben: stand.anschreiben.trim() || standardAnschreiben(stand.typ),
-    absender: ABSENDER,
+    absender: absenderTeile(),
     gruss: stand.gruss.trim(),
     szenen: szenenMitSpruch(stand.einstellung).map(({ effekt, spruch }) => ({ effekt, spruch, hinweis: HINWEISE[effekt] ?? '' })),
     worte: stand.einstellung.worte,
@@ -258,27 +279,40 @@ export function alsEntwurf(stand: Kartenstand): string {
 }
 
 export function leseEntwurf(roh: unknown, gespeichert: Kartenstand): Kartenstand {
-  if (typeof roh !== 'string') return gespeichert;
+  // Kaputter Entwurf: Die gespeicherte Karte ist besser als eine Fehlerseite.
+  return entpackeEntwurf(roh, gespeichert) ?? gespeichert;
+}
+
+/** Karte allein aus einem Entwurf, für die Vorschau im Browser. `null` heißt: nicht lesbar, bisheriges Bild behalten. */
+export function kartenDatenAus(entwurf: string): KartenDaten | null {
+  const stand = entpackeEntwurf(entwurf, { name: '', typ: '', anschreiben: '', gruss: '', einstellung: STANDARD });
+  return stand && fuerKarte(stand);
+}
+
+function entpackeEntwurf(roh: unknown, bisher: Kartenstand): Kartenstand | null {
+  if (typeof roh !== 'string') return null;
   try {
     const d: unknown = JSON.parse(roh);
-    return istObjekt(d) ? pruefeStand({ ...d, einstellung: d.e }, gespeichert) : gespeichert;
+    return istObjekt(d) ? pruefeStand({ ...d, einstellung: d.e }, bisher) : null;
   } catch {
-    // Kaputter Entwurf: Die gespeicherte Karte ist besser als eine Fehlerseite.
-    return gespeichert;
+    // Was an die Stelle eines kaputten Entwurfs tritt, entscheidet der Aufrufer.
+    return null;
   }
 }
 
-/** Zufallsvorschlag: Stichworte, Notizen und Instagram-Name bleiben, alles andere wird neu gewürfelt. */
+/** Zufallsvorschlag: Stichworte, Notizen, Instagram-Name und Schneeschalter bleiben, alles andere wird neu gewürfelt. */
 export function zufallsVorschlag(bisher: Einstellung): Einstellung {
   const w = () => Math.random();
   const mische = <T,>(liste: readonly T[]) => [...liste].sort(() => w() - 0.5);
   // Paare, die sich widersprechen, kommen nicht zusammen vor.
   const stimmungen = [['ruhig'], ['gediegen'], ['festlich'], ['verspielt'], ['progressiv'], ['minimalistisch'], ['ruhig', 'gediegen'], ['verspielt', 'festlich'], ['ruhig', 'minimalistisch'], []];
+  const { grund, schrift } = mische(FARBVORLAGEN)[0];
   const anzahl = 3 + (w() < 0.35 ? 1 : 0);
   return {
     ...bisher,
     eigenschaften: [...stimmungen[Math.floor(w() * stimmungen.length)], ...(bisher.eigenschaften.includes('reizarm') ? ['reizarm'] : [])],
-    palette: mische(Object.keys(PALETTEN))[0],
+    farben: { grund, schrift, akzent: '' },
+    schrift: mische(SCHRIFTEN)[0].id,
     szenen: mische(BAUSTEINE.map((b) => b.id)).slice(0, anzahl),
     spruchwahl: mische(SPRUECHE.map((s) => s.id)).slice(0, anzahl),
   };

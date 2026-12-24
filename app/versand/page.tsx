@@ -1,4 +1,4 @@
-import type { Viewport } from 'next';
+import Link from 'next/link';
 import { basisAdresse } from '@/lib/adresse';
 import { baserowAktiv, feldTyp, ladeTabelle, umzugGesperrt, vergibCodes, type Tabelle } from '@/lib/baserow';
 import { istAngemeldet, zugangEingerichtet } from '@/lib/zugang';
@@ -8,8 +8,6 @@ import './versand.css';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Versand' };
-// Die Karte sperrt das Zoomen, hier muss es gehen.
-export const viewport: Viewport = { maximumScale: 5 };
 
 export default async function Seite() {
   if (!(await istAngemeldet())) {
@@ -40,6 +38,7 @@ export default async function Seite() {
           ? 'Empfänger kommen aus Baserow. Neue Zeilen dort erscheinen hier nach dem Neuladen.'
           : 'Baserow ist nicht eingerichtet. Du siehst Beispieldaten, Änderungen werden nicht gespeichert.'}
       </p>
+      <p><Link href="/versand/muster">Musterbogen: alle Effekte, Schriften und Farben ansehen</Link></p>
       {fehler && <p className="meldung" role="alert">Baserow antwortet nicht wie erwartet: {fehler}</p>}
       {fehlendeFelder.length > 0 && (
         <div className="meldung">
