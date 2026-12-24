@@ -32,7 +32,7 @@
 // - Versalien nur über `versalien()`. Unter 24 px mindestens die Stärke `umriss.normal.staerke`. Keine Konturen.
 
 import type { Farben } from '@/lib/farben';
-import type { Feld, Form, Umriss } from '../umriss';
+import { setzeText, type Feld, type Form, type Umriss } from '../umriss';
 
 export type Ctx = CanvasRenderingContext2D;
 
@@ -119,6 +119,12 @@ export function teileName(name: string): string[] {
 /** Gegenstück zu `teileName`: fügt Teile zusammen, nach einem Bindestrich ohne Leerzeichen. */
 export function verbindeTeile(teile: readonly string[]): string {
   return teile.reduce((text, teil) => (text && !text.endsWith('-') ? `${text} ${teil}` : text + teil), '');
+}
+
+/** Lässt Wörter und Namensteile weg, von denen in dieser Schrift nichts übrig bleibt, etwa ein Emoji. */
+export function nurZeichenbares(u: Umriss, text: string): string {
+  const sichtbar = (teil: string) => setzeText(u, teil).zeichen.some((zeichen) => zeichen.p);
+  return text.split(/\s+/).map((wort) => teileName(wort).filter(sichtbar).join('')).filter(Boolean).join(' ');
 }
 
 const HOECHSTENS_NAMENSZEILEN = 4;

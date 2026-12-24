@@ -27,6 +27,8 @@ const hoereBewegung = (melde: () => void) => {
 
 export default function Muster({ anfang }: { anfang: Stand }) {
   const [stand, setStand] = useState(anfang);
+  /** Stand für das Vorschaubild. Folgt mit Abstand, damit der Farbwähler beim Ziehen nicht je Schritt ein Bild abruft. */
+  const [gebremst, setGebremst] = useState(anfang);
   const [vorlage, setVorlage] = useState<Vorlage | null>(null);
   /** Aufgeklappte Auswahl auf schmalen Geräten. Am Rechner stehen beide immer offen. */
   const [offen, setOffen] = useState<'farben' | 'schrift' | null>(null);
@@ -50,6 +52,7 @@ export default function Muster({ anfang }: { anfang: Stand }) {
     const warte = setTimeout(() => {
       const adresse = alsAdresse(stand);
       if (adresse !== window.location.search) window.history.replaceState(null, '', adresse);
+      setGebremst(stand);
     }, WARTE_ADRESSE);
     return () => clearTimeout(warte);
   }, [stand]);
@@ -123,6 +126,12 @@ export default function Muster({ anfang }: { anfang: Stand }) {
             <p className="meldung">Die Umrisse für {schriftZu(vorlage.schrift).name} ließen sich nicht laden. Zu sehen ist das Ersatzplakat.</p>
           )}
         </div>
+        <figure className="muster-vorschau">
+          {/* Kein next/image: Das Bild entsteht je Anfrage auf dem Server und soll unverändert ankommen. */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={`/versand/muster/vorschaubild${alsAdresse({ ...gebremst, t: null, gross: null })}`} width={1200} height={630} alt={`Vorschaubild für ${gezeigterName(gebremst.name)}`} />
+          <figcaption>Linkvorschau im Messenger</figcaption>
+        </figure>
         <ul className="muster-bogen" aria-busy={vorlage?.name !== name || vorlage.schrift !== schrift}>
           {STATIONEN.map((station) => (
             <Kachel key={station.id} {...station} {...bild} verdeckt={gross !== null} oeffne={() => aendere({ gross: station.id })} />

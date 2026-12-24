@@ -147,22 +147,25 @@ function entpackeDatei(datei: UmrissDatei): Umriss {
   };
 }
 
-async function holeJson(adresse: string): Promise<unknown> {
+/** Holt den Inhalt einer Datei unter /umrisse. `null` heißt: nicht da oder nicht lesbar. */
+export type Holer = (adresse: string) => Promise<unknown>;
+
+const holeJson: Holer = async (adresse) => {
   try {
     const antwort = await fetch(adresse);
     return antwort.ok ? await antwort.json() : null;
   } catch {
     return null;
   }
-}
+};
 
-async function ladeGrundsatz(schrift: string, adresse: string): Promise<Umriss | null> {
-  const inhalt = await holeJson(adresse);
+async function ladeGrundsatz(schrift: string, adresse: string, hole: Holer): Promise<Umriss | null> {
+  const inhalt = await hole(adresse);
   return istUmrissDatei(inhalt) && inhalt.schrift === schrift ? entpackeDatei(inhalt) : null;
 }
 
-async function ladeErweitert(grundsatz: Umriss, adresse: string): Promise<Umriss | null> {
-  const inhalt = await holeJson(adresse);
+async function ladeErweitert(grundsatz: Umriss, adresse: string, hole: Holer): Promise<Umriss | null> {
+  const inhalt = await hole(adresse);
   if (!istUmrissteil(inhalt) || inhalt.schrift !== grundsatz.schrift) return null;
   return { ...grundsatz, zeichen: new Map([...entpackeZeichen(inhalt), ...grundsatz.zeichen]) };
 }
@@ -181,15 +184,16 @@ async function ladeEinmal(adresse: string, lade: () => Promise<Umriss | null>): 
 /**
  * Lädt die Umrisse einer Schrift, die erweiterte Datei nur, wenn ein Zeichen aus `texte` im Grundsatz fehlt.
  * Großbuchstaben zählen mit, weil Effekte in Versalien setzen: ÿ liegt im Grundsatz, Ÿ nicht.
+ * `hole` ist im Browser der Abruf über das Netz. Der Server liest die Dateien selbst, siehe `lib/vorschaubild.tsx`.
  */
-export async function ladeUmriss(schrift: string, texte: readonly string[]): Promise<Umriss | null> {
+export async function ladeUmriss(schrift: string, texte: readonly string[], hole: Holer = holeJson): Promise<Umriss | null> {
   if (!Object.hasOwn(UMRISSDATEIEN, schrift)) return null;
   const adressen = UMRISSDATEIEN[schrift];
-  const grundsatz = await ladeEinmal(adressen.grundsatz, () => ladeGrundsatz(schrift, adressen.grundsatz));
+  const grundsatz = await ladeEinmal(adressen.grundsatz, () => ladeGrundsatz(schrift, adressen.grundsatz, hole));
   if (!grundsatz) return null;
   const fehlt = texte.some((text) => zerlege(text + versalien(grundsatz, text)).some((z) => !grundsatz.zeichen.has(z)));
   if (!fehlt) return grundsatz;
-  return (await ladeEinmal(adressen.erweitert, () => ladeErweitert(grundsatz, adressen.erweitert))) ?? grundsatz;
+  return (await ladeEinmal(adressen.erweitert, () => ladeErweitert(grundsatz, adressen.erweitert, hole))) ?? grundsatz;
 }
 
 // ---------------------------------------------------------------- Text zerlegen

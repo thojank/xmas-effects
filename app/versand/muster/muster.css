@@ -32,6 +32,9 @@
 .muster-zeit { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; min-height: 2.75rem; margin-bottom: 1rem; }
 .muster-zeit .taste { min-height: 2.75rem; }
 .muster-zeit p { margin: 0; }
+.muster-vorschau { max-width: 30rem; margin: 0 0 1.5rem; }
+.muster-vorschau img { display: block; width: 100%; height: auto; border-radius: 0.5rem; box-shadow: 0 0 0 1px var(--rand); }
+.muster-vorschau figcaption { padding: 0.6rem 0 0.25rem; font-weight: 700; line-height: 1.2; }
 .muster-bogen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.75rem; margin: 0; padding: 0; list-style: none; }
 .muster-kachel { display: block; width: 100%; padding: 0; border: 0; border-radius: 0.5rem; background: none; text-align: left; cursor: pointer; }
 .muster-name { display: block; padding: 0.6rem 0 0.25rem; font-weight: 700; line-height: 1.2; }

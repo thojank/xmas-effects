@@ -40,6 +40,9 @@ export function standardAnschreiben(typ: Typ): string {
 
 export const ABSENDER = process.env.NEXT_PUBLIC_ABSENDER?.trim() || 'Die Jankowskis: Claudia, Thorsten, Arthur, Richard';
 
+/** Beschreibung des Links im Messenger, unter dem Titel „Für {Name}“. */
+export const LINKTEXT = 'Frohe Weihnachten von den Jankowskis';
+
 export type Absender = { gross: string; klein: string };
 
 /** Trennt am ersten Doppelpunkt: „Die Jankowskis“ steht groß, die einzelnen Namen stehen klein. */

@@ -12,9 +12,9 @@ import { auftakt, schluss } from './effekte/quergelesen';
 import type { Schnee } from './effekte/schnee';
 import { schwerkraft } from './effekte/schwerkraft';
 import { textbaum } from './effekte/textbaum';
-import { teileName, type Augenblick, type Ctx, type Effekt, type Vorgabe, type Zeichner } from './effekte/vertrag';
+import { nurZeichenbares, type Augenblick, type Ctx, type Effekt, type Vorgabe, type Zeichner } from './effekte/vertrag';
 import { zusammenfinden } from './effekte/zusammenfinden';
-import { setzeText, type Feld, type Umriss } from './umriss';
+import type { Feld, Umriss } from './umriss';
 
 export { ladeErsatzschrift } from './effekte/ersatz';
 export { baueSchnee, type Schnee } from './effekte/schnee';
@@ -65,12 +65,6 @@ export function richteLeinwand(cv: HTMLCanvasElement, W: number, H: number, mass
 
 export type Plakat = { feld: Feld } & Omit<Effekt, 'baue'> & Zeichner;
 export type PlakatVorgabe = Omit<Vorgabe, 'umriss'> & { umriss: Umriss | null };
-
-/** Lässt Wörter und Namensteile weg, von denen in dieser Schrift nichts übrig bleibt, etwa ein Emoji. */
-function nurZeichenbares(u: Umriss, text: string): string {
-  const sichtbar = (teil: string) => setzeText(u, teil).zeichen.some((zeichen) => zeichen.p);
-  return text.split(/\s+/).map((wort) => teileName(wort).filter(sichtbar).join('')).filter(Boolean).join(' ');
-}
 
 /**
  * Baut das Plakat einer Station, `null` für `anschreiben` und Unbekanntes. Ohne Umrisse, oder wenn die Schrift kein

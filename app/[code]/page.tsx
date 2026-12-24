@@ -3,6 +3,7 @@ import { notFound } from 'next/navigation';
 import Karte from '@/components/Karte';
 import { empfaengerPerKuerzel } from '@/lib/baserow';
 import { fuerKarte, leseEntwurf, standVon } from '@/lib/karte';
+import { LINKTEXT } from '@/lib/text';
 import { istAngemeldet } from '@/lib/zugang';
 
 export const dynamic = 'force-dynamic';
@@ -20,8 +21,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const e = await empfaengerPerKuerzel(code).catch(() => null);
   if (!e) return { title: 'Frohe Weihnachten' };
   const titel = `Für ${e.name}`;
-  const text = 'Ein kleiner Weihnachtsgruß zum Antippen.';
-  return { title: titel, description: text, openGraph: { title: titel, description: text, type: 'website' } };
+  return { title: titel, description: LINKTEXT, openGraph: { title: titel, description: LINKTEXT, type: 'website' } };
 }
 
 export default async function Seite({ params, searchParams }: Props) {

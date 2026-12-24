@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from 'next';
 import '@fontsource-variable/bricolage-grotesque/standard.css';
 import '@fontsource/instrument-serif/400.css';
+import { LINKTEXT } from '@/lib/text';
 import './globals.css';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASIS_URL || 'http://localhost:3000'),
   title: 'Frohe Weihnachten',
-  description: 'Ein kleiner Weihnachtsgruß zum Antippen.',
+  description: LINKTEXT,
   robots: { index: false, follow: false },
 };
 
