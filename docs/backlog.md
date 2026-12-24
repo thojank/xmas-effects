@@ -35,12 +35,34 @@ Was dafür nötig wird:
 - Der Anlass wird eine Eigenschaft der Karte, mit eigenen Wörtern in den Effekten, eigenen Sprüchen und eigenem Standardtext.
 - Adresse und Projektname heißen heute „weihnachtsgruss“. Für andere Anlässe braucht es einen neutralen Namen oder eine zweite Adresse.
 
+### 5. Internationalisierung
+
+- Karten in anderen Sprachen, wählbar je Empfänger.
+
+Was dafür nötig wird:
+
+- Die Sprache wird eine Eigenschaft der Karte, wie der Anlass in Idee 4.
+- Betroffen sind alle Texte: Wörter in den Effekten, Sprüche, Standardtext, Bedienung („Weiter“, „Danke“), Rückkanal und Linkvorschau.
+- Die Anrede „dir“ oder „euch“ funktioniert in jeder Sprache anders.
+- Die Umrissdaten der Schriften enthalten nur lateinische Zeichen. Andere Schriftsysteme wären ein eigener Schritt.
+
+### 6. Allgemeine Seiten für Instagram und Social Media
+
+- Grüße ohne persönlichen Empfänger, die sich öffentlich teilen lassen.
+
+Was dafür nötig wird:
+
+- Instagram zeigt keine Webseiten im Beitrag. Es braucht Bild oder Video in den passenden Formaten: quadratisch, hochkant für Beiträge, hochkant für Storys.
+- Die allgemeine Karte unter `/` gibt es schon, sie ist der Ausgangspunkt.
+- Heute sind alle Seiten für Suchmaschinen gesperrt. Für öffentliche Seiten ist das neu zu entscheiden.
+
 ## Vorschlag zur Reihenfolge
 
 1. Idee 1: klein, und sie hilft sofort beim Verschicken.
-2. Idee 4: die Grundlage für alles, was nicht Weihnachten ist.
+2. Ideen 4 und 5 zusammen: Beide machen die Texte der Karte austauschbar, einmal nach Anlass, einmal nach Sprache. Das ist derselbe Umbau.
 3. Idee 2: baut auf Idee 4 auf.
-4. Idee 3: läuft nebenher, Effekt für Effekt.
+4. Idee 6: als erster Schritt reicht ein Standbild der Karte in den Social-Formaten.
+5. Idee 3: läuft nebenher, Effekt für Effekt.
 
 ## Offen aus den bisherigen Runden
 
