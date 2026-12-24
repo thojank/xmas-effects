@@ -499,7 +499,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
                   {saetze(szene.spruch).map((satz, i) => <Fragment key={i}><span>{satz}</span>{' '}</Fragment>)}
                 </p>
               )}
-              {szene?.hinweis && <p className="klein">{szene.hinweis}</p>}
+              {szene?.hinweis && <p className="klein hinweis">{szene.hinweis}</p>}
               {amSchluss && gruss && <p className={`klein gruss${istLang(gruss) ? ' lang' : ''}`}>{gruss}</p>}
               {(imBrief || amSchluss) && namen}
             </div>

@@ -71,6 +71,11 @@ export const SCHRIFTEN: readonly Schrift[] = [
   },
 ];
 
+/** Rechnet einen Wert der Schrift, etwa die Stärke 300, in die Lage 0..1 auf ihrer Achse um. */
+export function lageAufAchse({ min, max }: Achse, wert: number): number {
+  return max > min ? Math.min(1, Math.max(0, (wert - min) / (max - min))) : 0;
+}
+
 export const STANDARD_SCHRIFT = 'bricolage-grotesque';
 
 /** Findet eine Schrift über ihre ID. Unbekanntes ergibt die Standardschrift. */

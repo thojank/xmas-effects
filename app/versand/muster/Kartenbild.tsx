@@ -182,7 +182,7 @@ function Kleintext({ karte, station }: { karte: KartenDaten; station: string }) 
   return (
     <>
       {szene && saetze(szene.spruch).map((satz) => <span className="muster-klein" key={satz}>{satz}</span>)}
-      {szene?.hinweis && <span className="muster-klein">{szene.hinweis}</span>}
+      {szene?.hinweis && <span className="muster-klein muster-hinweis">{szene.hinweis}</span>}
     </>
   );
 }

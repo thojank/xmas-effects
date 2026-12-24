@@ -54,6 +54,7 @@
 }
 .muster-klein { display: block; text-wrap: balance; overflow-wrap: break-word; }
 .muster-klein + .muster-klein { margin-top: 0.125rem; }
+.muster-hinweis { opacity: 0.6; }
 .muster-dank { min-height: 1.3em; }
 .muster-leiste { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 4px; }
 .muster-weg { display: flex; gap: 5px; }
