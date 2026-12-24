@@ -4,6 +4,7 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import type { CSSProperties, MouseEvent, PointerEvent as ZeigerEreignis } from 'react';
 import { kartenDatenAus, type KartenDaten } from '@/lib/karte';
 import { saetze } from '@/lib/text';
+import Brief, { ladeKartenschrift } from './Brief';
 import {
   bauePlakat, baueSchnee, ladeErsatzschrift, plakatFeld, richteLeinwand, spuleVor, zeichneBild,
   type Augenblick, type Plakat, type Schnee, type Zeiger,
@@ -60,7 +61,7 @@ function melde(pfad: '/api/geoeffnet' | '/api/danke', code: string) {
   });
 }
 
-/** Lange Texte und solche mit vielen Absätzen brauchen kleinere Schrift. */
+/** Lange Grüße am Schluss und solche mit vielen Absätzen rollen. */
 function istLang(text: string) {
   return text.length + 35 * (text.split('\n').length - 1) > 160;
 }
@@ -271,6 +272,11 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
     };
   }, [look.schrift, textSchluessel]);
 
+  // Die Schrift des Anschreibens lädt schon am Auftakt, sonst stünde der Text erst in der Ersatzschrift.
+  useEffect(() => {
+    void ladeKartenschrift(look.schrift, anschreiben);
+  }, [look.schrift, anschreiben]);
+
   useEffect(() => {
     const cv = leinwand.current;
     if (!cv || !fuss.current) return;
@@ -473,7 +479,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
     >
       <canvas ref={leinwand} className="leinwand" aria-hidden="true" />
 
-      <div ref={fuss} className={`fuss${imBrief ? ' fuss-brief' : ''}${imBrief && istLang(anschreiben) ? ' lang' : ''}${mitDanke ? ' fuss-danke' : ''}`}>
+      <div ref={fuss} className={`fuss${imBrief ? ' fuss-brief' : ''}${mitDanke ? ' fuss-danke' : ''}`}>
         {/* Die Zeile hält ihren Platz von Anfang an frei, damit sich das Plakat nach „Danke“ nicht verschiebt. */}
         {mitDanke && <p className="klein dank" role="status">{gedankt && 'Danke zurück! Wir freuen uns.'}</p>}
         <div className="ansage" role="status">
@@ -481,7 +487,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, ab }: Pr
             <p className="nur-vorleser">Seite {nr + 1} von {stationen.length}</p>
             {imBrief && (
               <>
-                <p className="anschreiben">{anschreiben}</p>
+                <Brief text={anschreiben} schrift={look.schrift} />
                 <p className="absender" style={zeichen(absender.gross)}>{absender.gross}</p>
               </>
             )}

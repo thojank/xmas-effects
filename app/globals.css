@@ -47,24 +47,27 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .anschreiben, .gruss { hyphens: auto; -webkit-hyphens: auto; hyphenate-limit-chars: 14 4 4; -webkit-hyphenate-limit-before: 4; -webkit-hyphenate-limit-after: 4; }
 /* Was zu lang ist, rollt. Der Verlauf zeigt, dass es weitergeht, der Innenabstand hält das Ende frei davon.
    Senkrecht gehört die Berührung dem Rollen, waagerecht weiter dem Wischen. */
-.anschreiben, .gruss.lang {
+.anschreiben.rollt, .gruss.lang {
   overflow: hidden auto; touch-action: pan-y pinch-zoom; overscroll-behavior: contain;
   padding-bottom: 1.5rem; mask-image: linear-gradient(to top, transparent, #000 1.5rem);
 }
 
 /* Das Anschreiben nimmt den Platz des Plakats ein: Text oben, Absender groß über den Namen im Fuß. */
-.fuss-brief { --brief: clamp(1.5rem, min(6.4vw, 6.4vh), 1.875rem); top: var(--rand); display: flex; flex-direction: column; }
-.fuss-brief.lang { --brief: clamp(1.1875rem, min(5vw, 3vh), 1.5rem); }
+.fuss-brief { top: var(--rand); display: flex; flex-direction: column; }
 .fuss-brief .ansage { flex: 1; min-height: 0; }
 .fuss-brief .ansage-text { height: 100%; display: flex; flex-direction: column; animation-delay: 0s; }
+/* Der Platz des Grußtexts. `Brief.tsx` misst ihn und wählt die Schriftgröße, bei der der Text ihn füllt.
+   Die Breite ist begrenzt, damit die Zeilen am Rechner nicht über den ganzen Bildschirm laufen. */
+.brief-platz { flex: 1 1 0; min-height: 0; max-width: 30rem; }
+/* Größe und Zeilenabstand setzt `Brief.tsx`. Ohne Skript gilt der Kleintext. */
 .anschreiben {
-  min-height: 0; max-width: 21.5em; margin: 0; font-size: var(--brief); line-height: 1.45;
-  white-space: pre-line; text-wrap: pretty; overflow-wrap: break-word;
+  max-height: 100%; margin: 0; font-size: var(--brief, var(--klein)); line-height: var(--brief-zeile, 1.45); font-weight: 400;
+  white-space: pre-line; text-wrap: pretty; overflow-wrap: break-word; font-synthesis: none;
 }
-/* So breit wie die Karte, aber immer mindestens doppelt so groß wie der Text. Das D rückt optisch an den Rand. */
+/* So breit wie die Karte. Das D rückt optisch an den Rand. Im Musterbogen steht die Kartenhöhe in `--kartenhoehe`. */
 .absender {
-  flex: none; margin: auto 0 0.75rem -0.03em; line-height: 1; letter-spacing: -0.01em; text-wrap: balance;
-  font-size: max(2.1 * var(--brief), min(100cqi / (var(--zeichen) * 0.37), 14vh, 7rem));
+  flex: none; margin: 0.75rem 0 0.75rem -0.03em; line-height: 1; letter-spacing: -0.01em; text-wrap: balance;
+  font-size: min(100cqi / (var(--zeichen) * 0.37), 0.14 * var(--kartenhoehe, 100vh), 7rem);
 }
 
 .leiste { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 4px; }

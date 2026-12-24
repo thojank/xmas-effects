@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
+import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { ladeErsatzschrift } from '@/components/szenen';
 import { ladeUmriss } from '@/components/umriss';
@@ -10,10 +10,14 @@ import { BAUSTEINE, LAENGEN, STANDARD, fuerKarte } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
 import Farbwahl from '../Farbwahl';
 import Schriftwahl from '../Schriftwahl';
+import Briefkachel from './Briefkachel';
 import Grossansicht from './Grossansicht';
 import Kachel, { kachelId } from './Kachel';
 import type { Vorlage } from './Kartenbild';
 import { SCHNELLWAHL, STATIONEN, alsAdresse, gezeigterName, leseStand, type Stand } from './stand';
+
+/** Logische Größe der Karte in den Kacheln. */
+const FORMAT = { b: 390, h: 780 };
 
 /** Safari erlaubt nur rund 100 neue Adressen in 30 Sekunden, der Farbwähler liefert beim Ziehen weit mehr. */
 const WARTE_ADRESSE = 400;
@@ -129,12 +133,15 @@ export default function Muster({ anfang }: { anfang: Stand }) {
         <figure className="muster-vorschau">
           {/* Kein next/image: Das Bild entsteht je Anfrage auf dem Server und soll unverändert ankommen. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={`/versand/muster/vorschaubild${alsAdresse({ ...gebremst, t: null, gross: null })}`} width={1200} height={630} alt={`Vorschaubild für ${gezeigterName(gebremst.name)}`} />
+          <img src={`/versand/muster/vorschaubild${alsAdresse({ ...gebremst, t: null, gross: null, brief: 'kurz' })}`} width={1200} height={630} alt={`Vorschaubild für ${gezeigterName(gebremst.name)}`} />
           <figcaption>Linkvorschau im Messenger</figcaption>
         </figure>
         <ul className="muster-bogen" aria-busy={vorlage?.name !== name || vorlage.schrift !== schrift}>
           {STATIONEN.map((station) => (
-            <Kachel key={station.id} {...station} {...bild} verdeckt={gross !== null} oeffne={() => aendere({ gross: station.id })} />
+            <Fragment key={station.id}>
+              <Kachel {...station} {...bild} verdeckt={gross !== null} oeffne={() => aendere({ gross: station.id })} />
+              {station.id === 'auftakt' && <Briefkachel karte={karte} laenge={stand.brief} waehle={(brief) => aendere({ brief })} format={FORMAT} />}
+            </Fragment>
           ))}
         </ul>
       </main>

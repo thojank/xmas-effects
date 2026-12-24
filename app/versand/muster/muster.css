@@ -61,6 +61,17 @@
 .muster-weg .an { opacity: 1; }
 .muster-worte { display: flex; gap: 22px; }
 
+/* Die Seite „Anschreiben“ mit den Klassen der Karte. Dort ist `.karte` der ganze Bildschirm, hier ein Feld in
+   Handygröße, als Ganzes verkleinert. */
+.muster-brief.karte {
+  position: absolute; inset: 0 auto auto 0; width: calc(var(--muster-b) * 1px); height: calc(var(--muster-h) * 1px);
+  transform-origin: 0 0; transform: scale(tan(atan2(100cqw, var(--muster-b) * 1px))); text-align: left;
+}
+.muster-brief .ansage-text, .muster-brief .leiste { animation: none; }
+.muster-knopf { display: inline-flex; align-items: center; cursor: default; }
+.muster-laengen { margin-top: 0.35rem; }
+.muster-laengen .chip { min-height: 2.75rem; }
+
 /* ---------- Großansicht ---------- */
 html:has(.muster-gross[open]) { overflow: hidden; }
 .muster-gross {
