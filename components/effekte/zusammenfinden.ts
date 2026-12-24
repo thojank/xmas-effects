@@ -437,14 +437,20 @@ export const zusammenfinden: Effekt = {
             const frei = lose(s);
             const y = yBei(flug, ruheY, s, frei);
             const winkel = ruhewinkel + (flug.drehung * 0.6 - ruhewinkel) * frei;
-            // Wie die Teilchen: So tief reicht das gedrehte Zeichen unter seine Mitte auf der Grundlinie.
+            // Wie die Teilchen schmilzt das Zeichen um die Mitte seines Kastens. Die liegt nicht auf der Grundlinie,
+            // ein Bindestrich etwa schwebt darüber, deshalb rückt der Ort beim Schrumpfen nach.
             const { x0, x1, y0, y1 } = kaesten[i];
             const sin = Math.sin(winkel);
             const cos = Math.cos(winkel);
-            const tief = massstab * (Math.max(sin * x0, sin * x1) - Math.min(cos * y0, cos * y1));
-            const platz = tief > 0 ? Math.min(1, (unten - y) / tief) : 1;
+            const [mitteX, mitteY] = [(massstab * (x0 + x1)) / 2, (massstab * (y0 + y1)) / 2];
+            const [versatzX, versatzY] = [cos * mitteX + sin * mitteY, sin * mitteX - cos * mitteY];
+            const halb = 0.5 * massstab * (Math.abs(sin) * (x1 - x0) + Math.abs(cos) * (y1 - y0));
+            const fallX = x + (flug.xFall - x) * 0.6 * frei;
+            // Leerzeichen haben keinen Kasten und werden nicht gezeichnet.
+            if (!(halb > 0) || !Number.isFinite(halb)) return { x: fallX, y, winkel };
+            const platz = Math.min(1, (unten - y - versatzY) / halb);
             if (platz <= 0) return null;
-            return { x: x + (flug.xFall - x) * 0.6 * frei, y, winkel, sx: platz, sy: platz };
+            return { x: fallX + (1 - platz) * versatzX, y: y + (1 - platz) * versatzY, winkel, sx: platz, sy: platz };
           },
         });
       },
