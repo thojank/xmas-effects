@@ -44,7 +44,7 @@ Reihenfolge ist Priorität. Jeder Auftrag nennt den Ist-Stand, das Soll und wora
 
 - **Ist:** Der Grußtext steht in Instrument Serif mit rund 25 px oben, der Absender unten, dazwischen bleibt bei kurzen Texten mehr als die halbe Seite leer.
 - **Soll:**
-  - Die ganze Seite steht in der Schrift der Karte: Grußtext, „Die Jankowskis“ und die vier Namen.
+  - Nur der Grußtext steht in der Schrift der Karte. Alles unten bleibt in Instrument Serif: „Die Jankowskis“, die vier Namen, Kleintext und Knöpfe.
   - Der Grußtext passt sich dem Platz an. Er füllt die Fläche zwischen oberem Rand und Absender so weit wie möglich: kurze Texte groß, lange Texte klein. Rahmen: nicht unter 19 px, nicht über etwa 44 px.
   - Der Zeilenabstand folgt der Größe: etwa 1,15 bei großer Schrift, bis 1,45 bei kleiner.
   - Linksbündig, mit Silbentrennung, als echter Text im DOM. Dafür lädt die Karte die Webschrift der gewählten Familie und nur diese.
@@ -89,7 +89,7 @@ Reihenfolge ist Priorität. Jeder Auftrag nennt den Ist-Stand, das Soll und wora
 
 - Die Hinweiszeile unter dem Spruch („Schütteln oder mit dem Finger rühren“) steht mit 60 Prozent Deckkraft, damit sie nicht wie eine dritte Spruchzeile wirkt.
 - Im Textbaum ist keine Zeile dünner als Stärke 300, wenn sie niedriger als 30 px ist. In Fraunces brechen die feinen Zeilen sonst weg.
-- Kleintext im Fuß: siehe Entscheidung E2.
+- Der Kleintext im Fuß bleibt auf allen Seiten in Instrument Serif. Das hat Thorsten entschieden, daran wird nichts geändert.
 
 **K9 · „Danke“ bekommt einen Sinn**
 
@@ -142,7 +142,7 @@ Bitte im Plan vorlegen und vor dem Bau klären.
 | Nr. | Frage | Vorschlag |
 |---|---|---|
 | E1 | Was wird aus „Danke“? | Rückkanal wie in K9. Alternative: Knopf streichen. |
-| E2 | In welcher Schrift steht der Kleintext im Fuß? | In der Schrift der Karte, wie das Anschreiben. Damit entfällt Instrument Serif, und neben Fraunces oder Playfair stehen nicht mehr zwei Serifen. Alternative: Instrument Serif behalten. |
+| E2 | In welcher Schrift steht der Kleintext im Fuß? | **Entschieden am 24.12.: Instrument Serif bleibt.** Keine Rückfrage nötig. |
 | E3 | Reihenfolge der sechs Effekte | wie in K11 |
 
 ## 5. Vorgehen
