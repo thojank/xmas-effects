@@ -134,10 +134,10 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
   - Stichworte laufen auf der Karte in Textbaum, Kreis und Kugel mit.
   - Notizen sind nur für die KI. Sie stehen im Feld `Karte`, nicht im Feld `Notiz`.
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit der Ansprache.
-- **Szenen**: sechs Effekte, siehe unten. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
-- **Sprüche**: 25 zur Auswahl, verteilt in der Reihenfolge des Anhakens. Fehlen welche, ergänzt die App passende. Eigene Sprüche alter Karten gelten, bis du einen aus der Liste wählst.
+- **Szenen**: sechs Effekte, siehe unten. Neue Karten beginnen mit allen sechs in der Reihenfolge Textbaum, Kreis, Echo, Kugel, Schwerkraft, Zusammenfinden. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
+- **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
-- **Zufallsvorschlag** würfelt Szenen, Sprüche, Farben, Schrift und Eigenschaften. Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI. Änderungen von Hand nimmt es nicht zurück.
+- **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI. Änderungen von Hand nimmt es nicht zurück.
 
 ### Farben
 
@@ -148,7 +148,7 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
 
 ### Schrift
 
-Jede Karte hat eine Schrift für alle Plakate: Bricolage Grotesque (Standard), Anybody, Archivo, Big Shoulders Display, Unbounded, Fraunces, Playfair oder Martian Mono. Die Liste zeigt jede am Namen der Karte. Anschreiben, Sprüche und Bedienung stehen immer in Instrument Serif.
+Jede Karte hat eine Schrift für alle Plakate: Bricolage Grotesque (Standard), Anybody, Archivo, Big Shoulders Display, Unbounded, Fraunces, Playfair oder Martian Mono. Die Liste zeigt jede am Namen der Karte. Auch der Text des Anschreibens steht in dieser Schrift und füllt seinen Platz: kurze Texte groß, lange klein, was auch klein nicht passt, rollt. Sprüche, Absender, Gruß und Bedienung stehen immer in Instrument Serif. Das Vorschaubild im Messenger zeigt den Namen in der Schrift und den Farben der Karte.
 
 ### Schnee und Eigenschaften
 
@@ -168,7 +168,9 @@ Jede Karte hat eine Schrift für alle Plakate: Bricolage Grotesque (Standard), A
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts.
+
+`/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`.
 
 
 ## KI
@@ -223,6 +225,15 @@ Danach:
 7. Mit KI-Schlüssel beide KI-Knöpfe einmal ausprobieren.
 
 **Schon verschickte Links sehen nach dem Zusammenführen neu aus.** Alte Karten rechnet die App beim Lesen um: Aus der Farbstimmung oder den Eigenschaften werden Grund und Schriftfarbe, dazu kommt die Standardschrift, ohne Akzent und ohne Schnee. In Baserow ändert sich dabei nichts, erst „Speichern“ schreibt die neue Form.
+
+## Umstellung auf Runde 3
+
+1. In Baserow das Feld `Antwort` als „Langer Text“ anlegen, genau so geschrieben. Die Reihenfolge ist frei: Solange das Feld fehlt, bleibt „Danke“ wie bisher und die Versandseite nennt das fehlende Feld.
+2. Zusammenführen und das Deployment abwarten.
+3. Eine Karte im Messenger verschicken und das Vorschaubild ansehen. WhatsApp merkt sich Vorschaubilder, bei schon verschickten Links bleibt oft das alte stehen.
+4. Auf einem iPhone am Schluss „Danke“ tippen, etwas schreiben und senden. Die Nachricht muss in der Übersicht oben erscheinen.
+
+Karten, bei denen nie Szenen gespeichert wurden, zeigen danach sechs statt drei Szenen. Gespeicherte Karten behalten ihre Szenen und Sprüche.
 
 ## Anpassen
 
