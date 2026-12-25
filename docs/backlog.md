@@ -60,7 +60,7 @@ Was dafür nötig wird:
 
 ### 7. Eigene Bilder in der Typo-Animation
 
-Für das Release nach Version 2.0. Thorsten lädt beim Gestalten ein Bild hoch, die Animation baut es ein.
+Für das Release nach Version 2.0. Thorsten lädt beim Gestalten ein Bild hoch, die Animation baut es ein. Ausgearbeitet in `docs/konzept-bilder.md`.
 
 - Beides soll gehen: ein Bild für alle Karten und ein eigenes Bild je Empfänger.
 - Gestaltungsregel: Das Bild wird in die Farben der Karte umgefärbt, nie bunt gezeigt.
@@ -69,6 +69,17 @@ Für das Release nach Version 2.0. Thorsten lädt beim Gestalten ein Bild hoch, 
 - Zu klären: Speicherort, Verkleinern und Entfernen der Ortsdaten beim Hochladen, Hinweis, dass jeder mit dem Link das Bild sieht.
 - Kleinster Test vorab: ein Experiment im Labor mit einem festen Testbild, ohne Hochladen und ohne Speicher.
 - Löst den Wunsch nach Bildern von Unsplash ab oder ergänzt ihn.
+
+### 8. Umzug der Daten zu Supabase
+
+Entschieden am 25.12.2026: Für Version 2.0 und das Bilder-Release bleibt es bei Baserow und Vercel Blob. Der Umzug kommt mit einem späteren großen Release.
+
+- Anlass ist „mehr Anlässe“ (Punkt 4): Sobald eine Person mehrere Karten bekommt, braucht es Empfänger, Anlässe und Karten als getrennte Tabellen.
+- Dafür ein neues, eigenes Supabase-Konto, getrennt von den bestehenden Projekten.
+- Die Bilder ziehen dann mit um, von Vercel Blob in den Speicher von Supabase.
+- Zu beachten: Im Free-Tarif hält Supabase ein Projekt nach einer Woche ohne Aktivität an, auch in einem neuen Konto. Eine Karte, die elf Monate still liegt, braucht den Pro-Tarif oder einen regelmäßigen Aufruf.
+- Nicht während der Saison umziehen. Verschickte Links und Kürzel müssen weiter gelten.
+- Der Adress-Skill in Claude arbeitet heute auf Baserow und muss dann neu gebaut werden.
 
 ## Vorschlag zur Reihenfolge
 
