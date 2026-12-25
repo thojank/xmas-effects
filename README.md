@@ -9,8 +9,9 @@ Persönliche Weihnachtskarte im Browser: Plakate aus bewegter Schrift, ein Kurzl
 | `/` | Allgemeine Karte ohne Namen. Kein „Danke“, zählt nicht. |
 | `/<code>` | Karte einer Person oder Familie, mit eigenem Vorschaubild für Messenger |
 | `/fuer/<kuerzel>` | Alte Links. Leitet auf `/<code>` weiter. |
-| `/versand` | Übersicht: anlegen, Link kopieren, Status sehen. Geschützt mit `VERSAND_CODE`. |
+| `/versand` | Übersicht: anlegen, suchen, Link kopieren, Status sehen. Geschützt mit `VERSAND_CODE`. |
 | `/versand/<id>` | Karte gestalten, mit Live-Vorschau. Ebenfalls geschützt. |
+| `/versand/miniatur/<id>` | Miniatur der Karte für die Übersicht, als SVG. Liest nur und zählt nie als Aufruf. Ohne Anmeldung kommt 404. |
 | `/versand/muster` | Musterbogen: Auftakt, Schluss und alle sechs Effekte nebeneinander, zum Prüfen von Name, Schrift und Farben. Ebenfalls geschützt, ohne Zugriff auf Baserow. |
 
 Unbekannte Codes zeigen „Nicht gefunden“. Keine Seite soll in Suchmaschinen auftauchen, alle stehen auf `noindex`.
@@ -20,7 +21,7 @@ Unbekannte Codes zeigen „Nicht gefunden“. Keine Seite soll in Suchmaschinen 
 Auf der Versandseite:
 
 1. „+ Neue Person/Familie“: Pflicht ist nur der Name.
-2. Name anklicken, Karte gestalten, „Speichern“.
+2. Name oder Miniatur anklicken, Karte gestalten, „Speichern“.
 3. „Kopieren“ legt den Kurzlink in die Zwischenablage. Verschickt wird er von Hand, die App sendet nichts.
 4. Schalter „Verschickt“ setzen.
 
@@ -32,6 +33,23 @@ Auf der Karte:
 4. **Schluss**: der Absender als Plakat, darunter der Gruß, falls ausgefüllt, „Danke“ und „Nochmal“. Nach „Danke“ fragt die Karte „Magst du uns etwas zurückschreiben?“ und zeigt ein Textfeld, siehe „Antworten von der Karte“.
 
 Wischen geht in beide Richtungen, am Rechner auch mit den Pfeiltasten. Nichts läuft von selbst weiter. Wer am Gerät reduzierte Bewegung eingestellt hat, sieht jedes Plakat als Standbild.
+
+## Übersicht
+
+Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Liste. Kopf, Filter, Suche und Kurzlinks sind in beiden gleich.
+
+- **Filter**: Die sechs Zahlen im Kopf filtern nach Status. Sie zählen immer alle Empfänger, auch während einer Suche.
+- **Suche**: findet Teile von Name, Notiz und Antwort. Groß- und Kleinschreibung zählt nicht. Suche und Filter wirken zusammen.
+- **Startordnung**: Karten mit Antwort stehen oben, die jüngste zuerst, danach gilt die Reihenfolge aus Baserow.
+- **Halten**: Nach „Kopieren“ oder „Verschickt“ bleibt die Zeile an ihrem Platz, auch wenn sie nicht mehr zum Filter passt. Erst ein neuer Filter, eine neue Suche oder eine neue Sortierung ordnet neu. Ein erneuter Klick auf denselben Filter genügt.
+- **Antworten**: Passt eine Antwort nicht in zwei Zeilen, öffnet ein Klick den ganzen Text.
+
+Nur in der Tabelle:
+
+- **Sortieren**: Ein Klick auf den Spaltenkopf sortiert aufsteigend, der zweite absteigend, der dritte stellt die Startordnung wieder her. Leere Werte stehen immer am Ende. „Karte“, „Kurzlink“ und „Telefon“ lassen sich nicht sortieren.
+- **Spalten**: Der Knopf neben der Suche blendet Spalten ein und aus, nur „Name“ bleibt immer stehen. „Notiz“ und „Telefon“ sind anfangs ausgeblendet. Auswahl und Breiten merkt sich der Browser unter dem Schlüssel `versand-spalten`. Filter, Suche und Sortierung beginnen bei jedem Laden neu.
+
+**Miniaturen** zeigen den Auftakt als Standbild, in Schrift und Farben der Karte. Der Browser behält sie, bis sich Name, Schrift oder Farben ändern. Gleichzeitig geladene Miniaturen teilen sich einen Lesevorgang in Baserow. Lädt ein Bild nicht, steht dort eine Fläche in der Grundfarbe der Karte, und der Link zur Gestaltung geht weiter.
 
 ## Einrichten
 
@@ -77,7 +95,7 @@ Sechzehn Felder, alle als Text:
 | `Aufrufe` | Einzeiliger Text | Zahl der Aufrufe |
 | `Danke` | Einzeiliger Text | Zeitpunkt des ersten Tipps auf „Danke“ |
 | `Antwort` | Langer Text | Nachricht von der Karte. Die erste Zeile schreibt die App, darunter steht der Text. Fehlt das Feld, bleibt „Danke“ ein Zähler ohne Textfeld. |
-| `Notiz` | Langer Text | Freie Notiz. Die App zeigt sie nirgends an, auch die KI bekommt sie nicht. |
+| `Notiz` | Langer Text | Freie Notiz, nur für dich. In der Tabelle der Versandseite einblendbar und über die Suche zu finden. Die KI bekommt sie nicht. |
 | `Karte` | Langer Text | Gestaltung als JSON. Nicht von Hand pflegen. |
 
 Das Feld `Anrede` aus der ersten Fassung wird nicht mehr genutzt und kann stehen bleiben.
@@ -243,7 +261,9 @@ Karten, bei denen nie Szenen gespeichert wurden, zeigen danach sechs statt drei 
 - Liste der Schriften: `lib/schriften.ts`
 - Eigenschaften, Liste der Effekte und Umrechnung alter Karten: `lib/karte.ts`
 - Ablauf der Karte: `components/Karte.tsx`
-- Aussehen: `app/globals.css` für die Karte, `app/versand/versand.css` für die Versandseite
+- Aussehen: `app/globals.css` für die Karte, `app/versand/versand.css` für die Versandseite, `app/versand/tabelle.css` für die Tabelle der Übersicht
+- Spalten und Thema der Tabelle: `app/versand/Tabelle.tsx`. Nur diese Datei bindet AG Grid ein, und zwar die freie Fassung `ag-grid-community`. `VersandListe.tsx` lädt sie erst ab 720 px nach. Die Grenze steht dort und in beiden Stylesheets der Übersicht.
+- Miniaturen: `lib/miniatur.ts`. Wer den Auftakt oder die Zeichnung ändert, erhöht dort die Zahl `FASSUNG`. Sonst zeigen Browser weiter die alten Bilder.
 
 ### Neue Schrift
 
