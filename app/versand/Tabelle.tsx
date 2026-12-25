@@ -1,0 +1,424 @@
+'use client';
+
+// Die einzige Datei, die AG Grid einbindet. `VersandListe` lädt sie erst ab 720 px nach, damit weder die kompakte
+// Liste noch die Karte den Code mitbekommt.
+
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
+import type { FocusEvent } from 'react';
+import { createPortal } from 'react-dom';
+import Link from 'next/link';
+import {
+  CellStyleModule, ColumnApiModule, GridStateModule, LocaleModule, ModuleRegistry, RenderApiModule, RowStyleModule, ScrollApiModule,
+  ValidationModule, createTheme,
+  type CellClickedEvent, type ColDef, type ColumnSizeState, type FocusGridInnerElementParams, type GetRowIdParams,
+  type GridReadyEvent, type GridState, type StateUpdatedEvent, type SuppressKeyboardEventParams,
+  type SuppressNavigableCallbackParams,
+} from 'ag-grid-community';
+import { AgGridReact, type CustomCellRendererProps } from 'ag-grid-react';
+import { ZUSTAENDE, istVerschickt, type Typ } from '@/lib/typen';
+import Antwort from './Antwort';
+import KurzLink from './KurzLink';
+import Miniatur from './Miniatur';
+import { vergleiche, zeitenVon, type Sortierspalte, type Zeile } from './zeilen';
+
+ModuleRegistry.registerModules([
+  CellStyleModule, ColumnApiModule, GridStateModule, LocaleModule, RenderApiModule, RowStyleModule, ScrollApiModule,
+]);
+// Prüft Einstellungen und meldet Fehler in der Konsole. Beim Veröffentlichen fällt der Zweig samt Modul weg.
+if (process.env.NODE_ENV !== 'production') ModuleRegistry.registerModules([ValidationModule]);
+
+/* ---------- Aussehen ---------- */
+
+const KEINE_LINIE = { style: 'none', width: 0 } as const;
+
+/**
+ * Leeres Thema ohne die Bausteine von AG Grid. Alle Werte zeigen auf die Variablen aus versand.css. Was sich
+ * nicht über einen Parameter sagen lässt, steht in tabelle.css.
+ */
+const THEMA = createTheme().withParams({
+  accentColor: 'var(--gold)',
+  backgroundColor: 'var(--grund)',
+  foregroundColor: 'var(--text)',
+  borderColor: 'var(--linie)',
+  browserColorScheme: 'dark',
+  fontFamily: 'inherit',
+  fontSize: '0.9rem',
+  spacing: '0.5rem',
+  cellHorizontalPadding: '0.75rem',
+  wrapperBorder: KEINE_LINIE,
+  wrapperBorderRadius: 0,
+  columnBorder: KEINE_LINIE,
+  headerColumnBorder: KEINE_LINIE,
+  rowBorder: { style: 'solid', width: 1, color: 'var(--linie)' },
+  headerRowBorder: { style: 'solid', width: 1, color: 'var(--linie)' },
+  headerHeight: '2.75rem',
+  headerBackgroundColor: 'var(--grund)',
+  headerTextColor: 'var(--leise)',
+  headerFontSize: '0.8rem',
+  headerFontWeight: 500,
+  headerCellHoverBackgroundColor: 'transparent',
+  headerColumnResizeHandleColor: 'var(--rand)',
+  headerColumnResizeHandleHeight: '1rem',
+  headerColumnResizeHandleWidth: '1px',
+  oddRowBackgroundColor: 'transparent',
+  rowHoverColor: 'var(--hauch)',
+  focusShadow: 'none',
+  scrollbarThumbColor: 'var(--rand)',
+  scrollbarTrackColor: 'transparent',
+});
+
+const ZEICHEN = { sortAscending: '<span class="richtung">↑</span>', sortDescending: '<span class="richtung">↓</span>' };
+
+/** Nur was hier sichtbar oder vorgelesen wird. Das Sprachpaket von AG Grid brächte Hunderte ungenutzter Texte mit. */
+const TEXTE = {
+  noRowsToShow: 'Keine Einträge in dieser Ansicht.',
+  loadingOoo: 'Wird geladen …',
+  ariaSortableColumn: 'Eingabetaste zum Sortieren',
+  ariaAnnouncementSeparator: '. ',
+};
+
+/* ---------- Zellen ---------- */
+
+// Alle Zellen stehen auf Modulebene. Eine Komponente, die bei jedem Zeichnen neu entsteht, baute ihre Zelle neu
+// auf, und Meldung und Fokus in KurzLink gingen verloren.
+type Zelle = CustomCellRendererProps<Zeile>;
+
+const TYPEN: Record<Typ, string> = { person: 'Person', familie: 'Familie', '': 'noch nicht gewählt' };
+const LEER = <span className="leer">–</span>;
+
+const Karte = ({ data }: Zelle) => data && <Miniatur id={data.e.id} name={data.e.name} bild={data.bild} />;
+
+const Name = ({ data }: Zelle) => data && (
+  <div>
+    <Link className="person" href={`/versand/${data.e.id}`} prefetch={false} title={data.e.name}>{data.e.name}</Link>
+    <span className="art">{TYPEN[data.e.typ]}</span>
+  </div>
+);
+
+const Status = ({ data }: Zelle) => data && <span className={`marke ${data.stand}`}>{ZUSTAENDE[data.stand]}</span>;
+const Verschickt = ({ data }: Zelle) => data && (zeitenVon(data).verschickt || LEER);
+const Geoeffnet = ({ data }: Zelle) => data && (zeitenVon(data).geoeffnet || LEER);
+const Aufrufe = ({ data }: Zelle) => data && (data.e.aufrufe || LEER);
+
+const AntwortZelle = ({ data, context }: CustomCellRendererProps<Zeile, unknown, Kontext>) =>
+  data && <div><Antwort zeile={data} onLies={context.onLies} /></div>;
+
+// Ohne Kürzel zeigte der Link auf die allgemeine Karte.
+const Kurzlink = ({ data }: Zelle) => data && (data.link
+  ? <KurzLink id={data.e.id} link={data.link} verschickt={istVerschickt(data.e)} />
+  : <small>Noch kein Kurzlink. Er entsteht beim nächsten Laden dieser Seite.</small>);
+
+const Notiz = ({ data }: Zelle) => data && <span className="notiz" title={data.e.notiz}>{data.e.notiz}</span>;
+const Telefon = ({ data }: Zelle) => data && data.e.telefon;
+
+/* ---------- Tastatur ---------- */
+
+const BEDIENBAR = 'a[href], button, input';
+
+/** Bei `true` hält sich AG Grid heraus, und der Browser geht zum nächsten Bedienelement derselben Zelle. */
+function imInneren({ event }: SuppressKeyboardEventParams<Zeile>): boolean {
+  if (event.key !== 'Tab' || !(event.target instanceof HTMLElement)) return false;
+  const elemente = [...(event.target.closest('[role="gridcell"]')?.querySelectorAll<HTMLElement>(BEDIENBAR) ?? [])];
+  const stelle = elemente.indexOf(event.target);
+  return event.shiftKey ? stelle > 0 : stelle < elemente.length - 1;
+}
+
+/**
+ * Ob die Antwort eine Schaltfläche ist, weiß nur die gezeichnete Zelle, denn sie misst ihren Text. AG Grid hält
+ * genug Zeilen über den Rand hinaus bereit, die nächste steht beim Weitergehen also schon da.
+ */
+const ohneKnopf = ({ node }: SuppressNavigableCallbackParams<Zeile>) =>
+  !document.querySelector(`.rahmen [row-id="${node.id}"] .zelle-antwort button`);
+
+/* ---------- Spalten ---------- */
+
+type Spalte = 'karte' | 'name' | 'status' | 'verschickt' | 'geoeffnet' | 'aufrufe' | 'antwort' | 'kurzlink' | 'notiz' | 'telefon';
+
+/** AG Grid sortiert bei neuen Daten von selbst neu. Verglichen wird deshalb der gehaltene Stand, siehe zeilen.ts. */
+const nach = (spalte: Sortierspalte): Pick<ColDef<Zeile>, 'sortable' | 'comparator'> => ({
+  sortable: true,
+  comparator: (_a, _b, x, y, absteigend) => (x.data && y.data ? vergleiche(spalte, x.data, y.data, absteigend) : 0),
+});
+
+// Ohne `field`: Sonst frischte AG Grid eine Zelle nur auf, wenn sich genau dieser eine Wert ändert.
+const SPALTEN: (ColDef<Zeile> & { colId: Spalte; headerName: string })[] = [
+  { colId: 'karte', headerName: 'Karte', width: 76, minWidth: 76, cellRenderer: Karte, suppressNavigable: false },
+  { colId: 'name', headerName: 'Name', width: 208, minWidth: 128, cellRenderer: Name, suppressNavigable: false, ...nach('name') },
+  { colId: 'status', headerName: 'Status', width: 128, minWidth: 120, cellRenderer: Status, ...nach('status') },
+  { colId: 'verschickt', headerName: 'Verschickt', width: 124, minWidth: 104, cellRenderer: Verschickt, cellClass: 'zahl', ...nach('verschickt') },
+  { colId: 'geoeffnet', headerName: 'Geöffnet', width: 124, minWidth: 104, cellRenderer: Geoeffnet, cellClass: 'zahl', ...nach('geoeffnet') },
+  {
+    colId: 'aufrufe', headerName: 'Aufrufe', width: 96, minWidth: 96, cellRenderer: Aufrufe, cellClass: 'zahl rechts', headerClass: 'rechts',
+    ...nach('aufrufe'),
+  },
+  {
+    colId: 'antwort', headerName: 'Antwort', flex: 1, minWidth: 240, cellRenderer: AntwortZelle, cellClass: 'zelle-antwort',
+    suppressNavigable: ohneKnopf, ...nach('antwort'),
+  },
+  // Die Obergrenze lässt auch bei 720 px neben der Zelle Platz für ihre Meldungen.
+  {
+    colId: 'kurzlink', headerName: 'Kurzlink', width: 288, minWidth: 264, maxWidth: 360, cellRenderer: Kurzlink, cellClass: 'zelle-kurzlink',
+    suppressNavigable: ({ data }) => !data?.link,
+  },
+  { colId: 'notiz', headerName: 'Notiz', width: 192, minWidth: 96, cellRenderer: Notiz, ...nach('notiz') },
+  { colId: 'telefon', headerName: 'Telefon', width: 168, minWidth: 96, cellRenderer: Telefon, cellClass: 'zahl' },
+];
+
+// Mit Tab erreichbar sind nur Zellen mit Bedienelementen, sonst hielte der Fokus auf jedem Status und jeder Zeit.
+const JEDE_SPALTE: ColDef<Zeile> = { sortable: false, suppressMovable: true, suppressNavigable: true, suppressKeyboardEvent: imInneren };
+
+/* ---------- Merken ---------- */
+
+const SCHLUESSEL = 'versand-spalten';
+
+type Spaltenstand = { versteckt: Spalte[]; breiten: ColumnSizeState[] };
+
+const STANDARD: Spaltenstand = { versteckt: ['notiz', 'telefon'], breiten: [] };
+
+/** Name lässt sich nicht ausblenden, sonst wüsste man nicht mehr, wessen Zeile man sieht. */
+const WAEHLBAR = SPALTEN.filter(({ colId }) => colId !== 'name');
+
+const istZahl = (wert: unknown, von: number, bis: number): wert is number => typeof wert === 'number' && wert >= von && wert <= bis;
+
+/** Der Speicher gehört dem Browser und kann alles enthalten. Übernommen wird nur, was zu heutigen Spalten passt. */
+function pruefeSpalten(roh: unknown): Spaltenstand {
+  if (typeof roh !== 'object' || roh === null) return STANDARD;
+  const versteckt = 'versteckt' in roh ? roh.versteckt : null;
+  const breiten = 'breiten' in roh ? roh.breiten : null;
+  return {
+    versteckt: Array.isArray(versteckt) ? WAEHLBAR.map(({ colId }) => colId).filter((id) => versteckt.includes(id)) : STANDARD.versteckt,
+    breiten: !Array.isArray(breiten) ? [] : breiten.flatMap((eintrag: unknown): ColumnSizeState[] => {
+      if (typeof eintrag !== 'object' || eintrag === null || !('colId' in eintrag)) return [];
+      const spalte = SPALTEN.find(({ colId }) => colId === eintrag.colId);
+      const width = 'width' in eintrag && istZahl(eintrag.width, 40, 2000) ? eintrag.width : undefined;
+      const flex = 'flex' in eintrag && istZahl(eintrag.flex, 0.01, 100) ? eintrag.flex : undefined;
+      return spalte && (width ?? flex) !== undefined ? [{ colId: spalte.colId, width, flex }] : [];
+    }),
+  };
+}
+
+function leseSpalten(): Spaltenstand {
+  try {
+    return pruefeSpalten(JSON.parse(localStorage.getItem(SCHLUESSEL) ?? 'null'));
+  } catch {
+    // Gesperrter Speicher oder kaputter Inhalt. Die Standardspalten genügen, eine Meldung hülfe niemandem.
+    return STANDARD;
+  }
+}
+
+function merkeSpalten({ sources, state }: StateUpdatedEvent<Zeile>) {
+  if (!sources.includes('columnSizing') && !sources.includes('columnVisibility')) return;
+  const stand = {
+    // Sind alle Spalten sichtbar, fehlt der Eintrag im Zustand ganz.
+    versteckt: state.columnVisibility?.hiddenColIds ?? [],
+    breiten: state.columnSizing?.columnSizingModel ?? [],
+  };
+  try {
+    localStorage.setItem(SCHLUESSEL, JSON.stringify(stand));
+  } catch {
+    // Gesperrter oder voller Speicher. Die Spalten gelten dann nur bis zum nächsten Laden.
+  }
+}
+
+const alsZustand = ({ versteckt, breiten }: Spaltenstand): GridState => ({
+  partialColumnState: true,
+  columnVisibility: { hiddenColIds: versteckt },
+  ...(breiten.length > 0 && { columnSizing: { columnSizingModel: breiten } }),
+});
+
+/* ---------- Tabelle ---------- */
+
+const zeilenId = ({ data }: GetRowIdParams<Zeile>) => String(data.e.id);
+const ZEILENKLASSEN = { 'neu-da': ({ data }: { data?: Zeile }) => data?.neu === true };
+const benenne = ({ api }: GridReadyEvent<Zeile>) => api.setGridAriaProperty('label', 'Empfänger');
+
+/** Schmaler als das liest sich eine Meldung neben der Zelle nicht mehr gut, in px. */
+const MELDUNG_BREITE = 290;
+
+type Kontext = { onLies: (id: number) => void };
+
+type Props = {
+  /** Passend und in Startordnung. */
+  zeilen: readonly Zeile[];
+  onLies: (id: number) => void;
+  /** Nach jeder neuen Sortierung. */
+  onNeuOrdnen: () => void;
+  /** Platz für „Spalten“ neben der Suche. */
+  spaltenplatz: HTMLElement | null;
+};
+
+export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz }: Props) {
+  const [anfang] = useState(leseSpalten);
+  const [initialState] = useState(() => alsZustand(anfang));
+  const [versteckt, setVersteckt] = useState<ReadonlySet<Spalte>>(() => new Set(anfang.versteckt));
+  const kontext = useMemo<Kontext>(() => ({ onLies }), [onLies]);
+  const gitter = useRef<AgGridReact<Zeile>>(null);
+  const rahmen = useRef<HTMLDivElement>(null);
+  /** Richtung des letzten Tab: 1 vorwärts, -1 zurück, 0 heißt, der Fokus kam anders. */
+  const richtung = useRef(0);
+
+  // Ein neuer Filter oder eine neue Suche beginnt oben, sonst stünde man nach „neu“ mitten in der Auswahl. Erkannt am
+  // Fokus: Wer in der Tabelle arbeitet, behält seine Stelle, auch wenn eine Zeile in Baserow gelöscht wurde.
+  const bisher = useRef(zeilen);
+  useEffect(() => {
+    const da = new Set(zeilen.map(({ e }) => e.id));
+    const losgelassen = bisher.current.some(({ e }) => !da.has(e.id));
+    bisher.current = zeilen;
+    if (losgelassen && da.size > 0 && !rahmen.current?.contains(document.activeElement)) gitter.current?.api?.ensureIndexVisible(0, 'top');
+  }, [zeilen]);
+
+  const neueId = zeilen.find((z) => z.neu)?.e.id;
+  // Rollt nur. Der Fokus bleibt im Formular, damit gleich der nächste Name folgen kann.
+  useEffect(() => {
+    if (neueId === undefined) return;
+    let bild = 0;
+    const holeInSicht = (versuche: number) => {
+      // Bei jedem Versuch neu: War die Tabelle leer, blendet AG Grid die Zeilen erst nach diesem Effekt wieder ein. Bis
+      // dahin hat der Inhalt keine Höhe, und das Rollen bliebe bei 0 stehen. Ein Ereignis für das Einblenden gibt es nicht.
+      gitter.current?.api?.ensureNodeVisible((node) => node.data?.e.id === neueId);
+      // Ein niedriges Fenster rollt auch selbst. AG Grid zeichnet die Zeile erst ein paar Bilder später.
+      const zeile = rahmen.current?.querySelector(`[row-id="${neueId}"]`);
+      if (zeile) zeile.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      else if (versuche > 0) bild = requestAnimationFrame(() => holeInSicht(versuche - 1));
+    };
+    holeInSicht(60);
+    return () => cancelAnimationFrame(bild);
+  }, [neueId]);
+
+  const ordneNeu = useCallback(() => onNeuOrdnen(), [onNeuOrdnen]);
+
+  /**
+   * Meldungen von KurzLink erscheinen neben der Zelle, dort ist mehr Platz. Vor dem Klick steht nicht fest, auf
+   * welcher Seite. Außerdem rückt eine angeschnittene Zeile ganz in Sicht, sonst wäre es auch ihre Meldung.
+   */
+  const schaffePlatz = useCallback(({ api, column, node, event }: CellClickedEvent<Zeile>) => {
+    const flaeche = rahmen.current;
+    const zelle = event?.target instanceof Element && event.target.closest('.zelle-kurzlink');
+    if (!flaeche || !zelle) return;
+    api.ensureNodeVisible(node);
+    api.ensureColumnVisible(column);
+    const miss = () => {
+      const [aussen, innen] = [flaeche.getBoundingClientRect(), zelle.getBoundingClientRect()];
+      return { links: innen.left - aussen.left, rechts: aussen.right - innen.right };
+    };
+    let platz = miss();
+    if (Math.max(platz.links, platz.rechts) < MELDUNG_BREITE) {
+      api.ensureColumnVisible(column, 'end');
+      platz = miss();
+    }
+    const nachRechts = platz.links < MELDUNG_BREITE && platz.rechts > platz.links;
+    flaeche.classList.toggle('meldung-rechts', nachRechts);
+    flaeche.style.setProperty('--platz', `${Math.floor(nachRechts ? platz.rechts : platz.links)}px`);
+  }, []);
+
+  // AG Grid setzt den Fokus auf die ganze Zelle. Kam er mit Tab, geht er gleich weiter auf ihr Bedienelement.
+  const inDieZelle = (ev: FocusEvent<HTMLElement>) => {
+    const zelle = ev.target;
+    const weg = richtung.current;
+    if (!weg || zelle.role !== 'gridcell') return;
+    const springe = () => {
+      const elemente = zelle.querySelectorAll<HTMLElement>(BEDIENBAR);
+      elemente[weg < 0 ? elemente.length - 1 : 0]?.focus();
+      return elemente.length > 0;
+    };
+    // Eine gerade erst in Sicht gerollte Zelle bekommt den Fokus, bevor ihr Inhalt gezeichnet ist.
+    if (!springe()) requestAnimationFrame(() => { if (document.activeElement === zelle) springe(); });
+  };
+
+  const vonAussen = useCallback(({ fromBottom }: FocusGridInnerElementParams<Zeile>) => {
+    if (fromBottom) richtung.current = -1;
+    return false;
+  }, []);
+
+  const schalteSpalte = (spalte: Spalte, an: boolean) => {
+    setVersteckt((bisher) => new Set(an ? [...bisher].filter((id) => id !== spalte) : [...bisher, spalte]));
+    gitter.current?.api.setColumnsVisible([spalte], an);
+  };
+
+  return (
+    <div
+      ref={rahmen}
+      className="rahmen"
+      onKeyDownCapture={(ev) => { richtung.current = ev.key !== 'Tab' ? 0 : ev.shiftKey ? -1 : 1; }}
+      onPointerDownCapture={() => { richtung.current = 0; }}
+      onFocus={inDieZelle}
+    >
+      {spaltenplatz && createPortal(<Spaltenwahl versteckt={versteckt} onSchalte={schalteSpalte} />, spaltenplatz)}
+      <AgGridReact<Zeile>
+        ref={gitter}
+        theme={THEMA}
+        // In einer Ebene für sich gewinnen versand.css und tabelle.css immer, gleich wie genau AG Grid auswählt.
+        themeCssLayer="ag-grid"
+        icons={ZEICHEN}
+        localeText={TEXTE}
+        // Nur der Typ ist enger: AG Grid verlangt ein änderbares Array, ändert es aber nicht.
+        rowData={zeilen as Zeile[]}
+        columnDefs={SPALTEN}
+        defaultColDef={JEDE_SPALTE}
+        context={kontext}
+        getRowId={zeilenId}
+        rowHeight={112}
+        rowClassRules={ZEILENKLASSEN}
+        initialState={initialState}
+        enableCellTextSelection
+        suppressMultiSort
+        suppressDragLeaveHidesColumns
+        // Sonst baute waagerechtes Rollen Zellen ab, und eine Meldung ginge verloren.
+        suppressColumnVirtualisation
+        animateRows={false}
+        focusGridInnerElement={vonAussen}
+        onGridReady={benenne}
+        onStateUpdated={merkeSpalten}
+        onSortChanged={ordneNeu}
+        onCellClicked={schaffePlatz}
+      />
+    </div>
+  );
+}
+
+/** Eigenes kleines Menü, AG Grid hat eine Spaltenauswahl nur in der Bezahlfassung. */
+function Spaltenwahl({ versteckt, onSchalte }: { versteckt: ReadonlySet<Spalte>; onSchalte: (spalte: Spalte, an: boolean) => void }) {
+  const [offen, setOffen] = useState(false);
+  const menue = useId();
+  const knopf = useRef<HTMLButtonElement>(null);
+  const huelle = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!offen) return;
+    const druecke = (ev: PointerEvent) => {
+      if (ev.target instanceof Node && !huelle.current?.contains(ev.target)) setOffen(false);
+    };
+    // Am Dokument, denn Safari gibt einem angeklickten Knopf keinen Fokus. Escape käme sonst nicht hier an.
+    const taste = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      setOffen(false);
+      knopf.current?.focus();
+    };
+    document.addEventListener('pointerdown', druecke);
+    document.addEventListener('keydown', taste);
+    return () => {
+      document.removeEventListener('pointerdown', druecke);
+      document.removeEventListener('keydown', taste);
+    };
+  }, [offen]);
+
+  return (
+    <div
+      ref={huelle}
+      // Wer mit Tab weitergeht, soll nicht unter dem offenen Menü landen.
+      onBlur={(ev) => { if (ev.relatedTarget && !ev.currentTarget.contains(ev.relatedTarget)) setOffen(false); }}
+    >
+      <button ref={knopf} type="button" className="taste" aria-expanded={offen} aria-controls={menue} onClick={() => setOffen(!offen)}>
+        Spalten
+      </button>
+      <div id={menue} className="spaltenwahl" role="group" aria-label="Sichtbare Spalten" hidden={!offen}>
+        {WAEHLBAR.map(({ colId, headerName }) => (
+          <label key={colId}>
+            <input type="checkbox" checked={!versteckt.has(colId)} onChange={(ev) => onSchalte(colId, ev.target.checked)} />
+            {headerName}
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+}
