@@ -2,7 +2,7 @@
 
 Stand: 25.12.2026. Ausgangspunkt ist `main` bei `8b67e0e` (Runde 3 ist zusammengeführt, 50 Karten sind verschickt).
 
-Dieses Briefing löst die Punkte 1, 3 und 5 aus `docs/backlog.md` ein. Die früheren Briefings (`briefing-p0.md`, `-runde-2.md`, `-runde-3.md`) gelten weiter, wo dieses nichts anderes sagt.
+Dieses Briefing löst die Punkte 1, 3 und 5 aus `docs/backlog.md` ein, dazu die drei Nacharbeiten aus Runde 3. Die früheren Briefings (`briefing-p0.md`, `-runde-2.md`, `-runde-3.md`) gelten weiter, wo dieses nichts anderes sagt.
 
 ## Worum es geht
 
@@ -14,9 +14,11 @@ Version 2.0 hat drei Teile, in dieser Reihenfolge:
 
 Jeder Teil ist eine Stufe mit eigenem Pull Request und eigener Abnahme.
 
+Davor steht eine kleine Vorarbeit: drei Nacharbeiten aus Runde 3, ebenfalls mit eigenem Pull Request.
+
 ## Was für alle Stufen gilt
 
-- **Verschickte Karten ändern sich nicht.** Die Links sind unterwegs. Jede Karte sieht nach Version 2.0 genauso aus wie vorher, samt Linkvorschau. Belege das je Stufe mit drei Karten aus `daten/beispiel.ts` als Bildvergleich vorher und nachher.
+- **Verschickte Karten ändern sich nicht.** Die Links sind unterwegs. Jede Karte sieht nach Version 2.0 genauso aus wie vorher, samt Linkvorschau. Belege das je Stufe mit drei Karten aus `daten/beispiel.ts` als Bildvergleich vorher und nachher. Einzige Ausnahme sind die drei Punkte der Vorarbeit. Verglichen wird ab Stufe 1 mit dem Stand nach der Vorarbeit.
 - **Nichts nach `main` ohne Thorstens Freigabe.**
 - **Die `.env.local` im Workspace zeigt auf die echte Tabelle.** Nur ansehen. Keine Testpersonen anlegen, keine Zeile ändern, keine Empfängerdaten in Berichten oder Bildern. Zum Probieren dienen die Beispieldaten ohne Baserow.
 - **Keine Geheimnisse ins Repo.**
@@ -24,6 +26,40 @@ Jeder Teil ist eine Stufe mit eigenem Pull Request und eigener Abnahme.
 - **Deutsch im Code,** wie bisher: Bezeichner, Kommentare, Commit-Texte.
 - **Am Bild prüfen.** Was du als erledigt meldest, hast du gerendert und angesehen. Was nur am iPhone prüfbar ist, meldest du als „nicht geprüft“.
 - `package.json` bekommt die Version `2.0.0`, wenn die letzte Stufe zusammengeführt ist.
+
+---
+
+## Vorarbeit: drei Nacharbeiten aus Runde 3
+
+Diese drei Punkte sind bei der Abnahme von Runde 3 offen geblieben. Sie kommen vor Stufe 1, in einem eigenen Pull Request. Es sind die einzigen Änderungen in Version 2.0, die an verschickten Karten zu sehen sind. Thorsten will sie so.
+
+### N1 Anschreiben: kein Wort allein
+
+- **Heute:** Im Grußtext des Anschreibens kann ein einzelnes Wort allein in der ersten oder in der letzten Zeile eines Absatzes stehen. Der Text kommt aus `components/Brief.tsx`, die Regeln stehen unter `.anschreiben` in `app/globals.css`. Dort steht schon `text-wrap: pretty`. Das reicht nicht.
+- **Soll:** In der ersten und in der letzten Zeile jedes Absatzes stehen mindestens zwei Wörter. Ausnahme ist ein Absatz aus einem einzigen Wort.
+- **Achtung:** `Brief.tsx` sucht die Schriftgröße über die Höhe des umbrochenen Texts. Ein anderer Umbruch ändert diese Höhe. Die Größe muss danach weiter stimmen, und der Text darf nicht springen, wenn die Schrift der Karte nachlädt.
+- **Prüfen:** Musterbogen, Anschreiben mit kurzem, üblichem und langem Text, bei 390 px und 1280 px Breite, in drei Schriften.
+
+### N2 Zusammenfinden: beide Bahnen gleich breit
+
+- **Heute:** In `components/effekte/zusammenfinden.ts` bekommt jede Zeile des Grußes eine eigene Höhe (`hoehen` in `entwirfGruss`). Im Hochformat sind die Bahnen „FROHE“ und „WEIHNACHTEN“ deshalb verschieden breit.
+- **Soll:** Beide Bahnen sind gleich breit. Die Bahn des Namens bleibt, wie sie ist.
+- **Grenze:** Die Wörter bleiben lesbar. `STRECKUNG` gilt weiter. Sag im Plan, wie du das bei Schriften ohne Breitenachse löst.
+- **Prüfen:** Musterbogen bei 390 × 844 mit Anybody, Unbounded und Fraunces, Standbild im Ruhepunkt.
+
+### N3 Danke: Das Schlussplakat rückt nach oben
+
+- **Heute:** Nach „Danke“ wachsen Frage, Textfeld und „Senden“ über das Schlussplakat. Das Plakat bleibt stehen und wird verdeckt. Die Stellen: `.rueckkanal` in `app/globals.css` und der Fuß in `components/Karte.tsx`.
+- **Soll:** Das Plakat rückt um die Höhe des Rückkanals nach oben und bleibt ganz sichtbar. Der Übergang ist ruhig, bei reduzierter Bewegung entfällt er.
+- **Offen für deinen Plan:** Was geschieht, wenn über dem Plakat nicht genug Platz ist?
+- Die Kommentare an beiden Stellen beschreiben das alte Verhalten. Passe sie an.
+- Das Verhalten mit der Tastatur am iPhone kannst du nicht prüfen. Melde es als „nicht geprüft“.
+
+### Abnahme Vorarbeit
+
+1. Je Punkt ein Bildpaar vorher und nachher.
+2. Sonst ändert sich an den drei Beispielkarten nichts: Auftakt, die übrigen Szenen und die Linkvorschau sind bildgleich.
+3. `tsc` und `next build` laufen sauber.
 
 ---
 
@@ -406,4 +442,4 @@ Von Thorsten am 25.12.2026 entschieden. Sie stehen auch an den jeweiligen Stelle
 
 ## Dein erster Schritt
 
-Lies dieses Briefing, den Vertrag und die genannten Dateien. Schreib dann für Stufe 1 einen Plan mit deinen offenen Fragen und warte auf die Freigabe. Die Stufen 2 und 3 planst du jeweils erst, wenn die Stufe davor abgenommen ist.
+Lies dieses Briefing, den Vertrag und die genannten Dateien. Schreib dann einen Plan für die Vorarbeit und für Stufe 1, mit deinen offenen Fragen, und warte auf die Freigabe. Es werden zwei Pull Requests, die Vorarbeit zuerst. Die Stufen 2 und 3 planst du jeweils erst, wenn die Stufe davor abgenommen ist.

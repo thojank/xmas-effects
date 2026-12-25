@@ -2,7 +2,7 @@
 
 > Stand 25.12.2026: Die Punkte 1 (Übersicht), 3 (Typo-Experimente) und 5 (Sprachen) sind in `docs/briefing-p0-v2.md` ausgearbeitet.
 
-Stand: 24.12.2026 · gesammelt von Thorsten, sortiert von Claude · noch kein Auftrag an p0
+Gesammelt von Thorsten, sortiert von Claude. Ein Auftrag an p0 entsteht erst durch ein Briefing.
 
 ## Ideen
 
@@ -66,7 +66,7 @@ Für das Release nach Version 2.0. Thorsten lädt beim Gestalten ein Bild hoch, 
 - Gestaltungsregel: Das Bild wird in die Farben der Karte umgefärbt, nie bunt gezeigt.
 - Drei Arten: Bild in der Schrift (der Name ist das Fenster), Bild als unscharfer Grund, Bild als Übergang (zerfließt zum Namen).
 - Hängt am Ergebnis der Unschärfe-Prüfung aus Stufe 3 von Version 2.0: Bilder in bewegter Schrift brauchen auf dem iPhone WebGL.
-- Zu klären: Speicherort, Verkleinern und Entfernen der Ortsdaten beim Hochladen, Hinweis, dass jeder mit dem Link das Bild sieht.
+- Speicher entschieden am 25.12.2026: Vercel Blob privat. Offen sind die Entscheidungen B2 bis B5 im Konzept.
 - Kleinster Test vorab: ein Experiment im Labor mit einem festen Testbild, ohne Hochladen und ohne Speicher.
 - Löst den Wunsch nach Bildern von Unsplash ab oder ergänzt ihn.
 
@@ -83,15 +83,17 @@ Entschieden am 25.12.2026: Für Version 2.0 und das Bilder-Release bleibt es bei
 
 ## Vorschlag zur Reihenfolge
 
-1. Idee 1: klein, und sie hilft sofort beim Verschicken.
-2. Ideen 4 und 5 zusammen: Beide machen die Texte der Karte austauschbar, einmal nach Anlass, einmal nach Sprache. Das ist derselbe Umbau.
-3. Idee 2: baut auf Idee 4 auf.
-4. Idee 6: als erster Schritt reicht ein Standbild der Karte in den Social-Formaten.
-5. Idee 3: läuft nebenher, Effekt für Effekt.
+Stand 25.12.2026.
+
+1. Version 2.0 nach `docs/briefing-p0-v2.md`: Vorarbeit, dann Punkt 1, Punkt 5 mit der neuen Schriftliste, Punkt 3.
+2. Punkt 7, eigene Bilder: das Release nach 2.0, auf Baserow und Vercel Blob.
+3. Punkte 4 und 8 zusammen, mehr Anlässe und der Umzug zu Supabase: ein großes Release, außerhalb der Saison.
+4. Punkt 2, Geburtstage: baut auf Punkt 4 auf.
+5. Punkt 6, Social Media: hängt an nichts und passt in jede Lücke. Als erster Schritt reicht ein Standbild der Karte in den Social-Formaten.
 
 ## Offen aus den bisherigen Runden
 
-- Drei Nacharbeiten aus der Abnahme von Runde 3:
+- Drei Nacharbeiten aus der Abnahme von Runde 3, seit 25.12.2026 als Vorarbeit im Briefing für Version 2.0 (N1 bis N3):
   - Anschreiben: kein einzelnes Wort allein in der ersten oder letzten Zeile.
   - Zusammenfinden: Bahnen „FROHE“ und „WEIHNACHTEN“ gleich breit.
   - Danke-Formular: Das Schlussplakat rückt nach oben, statt verdeckt zu werden.
