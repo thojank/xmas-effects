@@ -104,7 +104,7 @@ Entschieden am 25.12.2026: Für Version 2.0 und das Bilder-Release bleibt es bei
 
 ### 9. Urlaubsgrüße
 
-Besprochen und getestet am 25.12.2026. Urteil: weiterverfolgen.
+Besprochen und getestet am 25.12.2026. Urteil: weiterverfolgen. Der Teil ohne Fotos ist in `docs/briefing-p0-ortsinfos-freitext.md` ausgearbeitet.
 
 Im Urlaub ein Foto machen, den Ort nutzen und daraus einen typografischen Gruß schicken.
 
@@ -123,10 +123,29 @@ Was der Test gezeigt hat:
 - Das Fenster braucht Landschaft. Buchstaben zerschneiden Gesichter. Im Test ist der Ausschnitt auf Himmel, Berge und Palme gezoomt, die Menschen sind nicht im Bild.
 - Die Karte hat Stationen. Fenster und ganzes Foto schließen sich deshalb nicht aus: der Ort als Fenster im Auftakt, das Foto mit den Menschen ganz auf einer eigenen Station.
 - Querformat passt schlecht in die hohe Karte. Als Hintergrund sind nur 35 Prozent der Bildbreite zu sehen.
-- Den Ort muss das Handy liefern oder Thorsten tippt ihn ein. Fotos verlieren ihre Ortsdaten auf dem Weg durch Apps und Messenger.
-- Die Ortsdaten eines Fotos sind hausgenau. Die Karte zeigt nur den Ort und entfernt die Daten aus dem Bild.
+- Der Ort kommt aus dem Foto, wenn es Ortsdaten trägt. Fehlen sie, tippt Thorsten den Ort ein. Im Test hatte ein Foto keine, das zweite alle.
+- Die Ortsdaten eines Fotos sind hausgenau, im Test auf 33 Meter. Die Karte zeigt nur den Ort, rundet Koordinaten auf zwei Nachkommastellen und entfernt die Daten aus dem Bild.
 - Die Zeichen für Minuten und Sekunden fehlen in Anybody und Instrument Serif. Koordinaten stehen als Dezimalgrad, oder die Zeichen kommen in den Vorrat.
 - Annahme, im Labor zu prüfen: Für ein scharfes Foto hinter einer bewegten Buchstabenmaske reicht Canvas 2D. WebGL braucht erst ein Bild, das selbst unscharf wird oder sich verformt.
+
+Zweiter Test mit einem iPhone-Foto aus Clausthal-Zellerfeld, Ort aus dem Foto gelesen:
+
+- Ein Foto liefert mehr als den Ort: Höhe (568 m), Datum und Uhrzeit, Blickrichtung. Das ist Material für die Ziffernzeile.
+- Lange Ortsnamen stehen in zwei Bahnen wie „FROHE“ und „WEIHNACHTEN“: „CLAUSTHAL“ und „ZELLERFELD“.
+- Die Ebene ist eine Wahl je Karte: Ort oder Region. „HARZ“ gibt mit vier Buchstaben größere Fenster.
+- Ganze Figuren aus Abstand funktionieren im Fenster. Zerschnitten werden nur nahe Gesichter wie im Selfie.
+- Die Schrift darf nicht zu fett sein. Bei Stärke 640 bis 700 und engster Breite liefen die Innenräume zu, das Wort war ein Foto mit Schlitzen. Lesbar wurde es bei Stärke 560 bis 620 und etwas mehr Breite.
+- In Instrument Serif sieht die 1 aus wie ein kleines l. Zeilen mit Ziffern stehen deshalb in der Schrift der Karte.
+
+Weitere Seiten, von Thorsten am 25.12.2026 verlangt: Der Urlaubsgruß hat wie die Weihnachtskarte mehrere typografische Seiten, mit Infos zum Ort und mit Grüßen, die zum Ort passen.
+
+- Der Ort spielt die Rolle, die bei den Geburtstagen der Tag spielt: Er liefert den Stoff. Die Bausteine bleiben dieselben.
+- Stichworte kommen vom Ort statt aus der festen Liste: was es dort gibt, was man dort isst, wofür der Ort bekannt ist. Sie füllen Kreis, Kugel und Textbaum.
+- Der Gruß kommt vom Ort: das Wort, mit dem man sich dort begrüßt. Im Oberharz ist das „Glück auf“, in Nerja „Hola“.
+- Zahlen des Orts als eigene Seite: Höhe, Koordinaten, Entfernung nach Hause, Datum.
+- Sprüche zum Urlaub statt zu Weihnachten, als eigene Liste je Anlass.
+- Das ganze Foto auf einer eigenen Seite, in zwei Farben.
+- Wie bei den Geburtstagen gilt: Die Infos zum Ort sind ein Vorschlag, Thorsten wählt aus, Fakten werden an der Quelle geprüft.
 
 Die zwei riskantesten Annahmen:
 
@@ -137,7 +156,7 @@ Hängt an Punkt 7 (eigene Bilder) und Punkt 4 (Anlässe). Der Urlaubsgruß ist d
 
 ### 10. Absender je Karte
 
-Von Thorsten am 25.12.2026 verlangt: Der Absender muss sich je Karte ändern lassen.
+Von Thorsten am 25.12.2026 verlangt: Der Absender muss sich je Karte ändern lassen. Ausgearbeitet in `docs/briefing-p0-ortsinfos-freitext.md`, Teil 3.
 
 - Heute gilt ein Absender für alle Karten, aus `NEXT_PUBLIC_ABSENDER`: „Die Jankowskis: Claudia, Thorsten, Arthur, Richard“.
 - Soll: Die Vorgabe bleibt. Je Karte lässt sich ein anderer Absender setzen, etwa nur ein Teil der Familie oder Thorsten allein.
