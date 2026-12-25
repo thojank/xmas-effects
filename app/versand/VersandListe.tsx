@@ -1,100 +1,181 @@
 'use client';
 
-import { startTransition, useActionState, useEffect, useMemo, useRef, useState } from 'react';
+import { startTransition, useActionState, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
-import Link from 'next/link';
-import { antwortStand, leseAntwort } from '@/lib/antwort';
+import dynamic from 'next/dynamic';
 import { LAENGEN } from '@/lib/karte';
-import { ZUSTAENDE, istVerschickt, zustand, type Empfaenger, type Typ, type Zustand } from '@/lib/typen';
+import type { Miniaturbild } from '@/lib/miniatur';
+import type { Empfaenger } from '@/lib/typen';
 import { neuerEmpfaenger, type AnlegeStand } from './aktionen';
-import KurzLink from './KurzLink';
+import AntwortDialog from './AntwortDialog';
+import Kompaktliste from './Kompaktliste';
+import {
+  FILTER, fuehreFort, liesZeilen, nimmAuf, startordnung, zaehle,
+  type Auswahl, type Filter, type Grundzeile, type Momentaufnahme, type Zeile,
+} from './zeilen';
+import './tabelle.css';
 
-type Filter = 'alle' | Zustand;
+/** Steht da, bis die Breite feststeht und die Tabelle geladen ist. Gleich groß wie sie, damit nichts springt. */
+const Platzhalter = () => <div className="rahmen" aria-busy="true" />;
 
-const FILTER: Record<Filter, string> = { alle: 'Alle', ...ZUSTAENDE };
-const TYPEN: Record<Typ, string> = { person: 'Person', familie: 'Familie', '': 'Person oder Familie: noch nicht gewählt' };
+// Nachgeladen statt eingebunden: AG Grid ist groß, und die Liste am Handy braucht es nicht.
+const Tabelle = dynamic(() => import('./Tabelle'), { ssr: false, loading: Platzhalter });
+
+/** Ab hier steht die Tabelle, darunter die Liste. Dieselbe Bedingung nutzen versand.css und tabelle.css. */
+const AB_TABELLE = '(min-width: 720px)';
+
+const istBreit = () => matchMedia(AB_TABELLE).matches;
+function beobachteBreite(melde: () => void) {
+  const abfrage = matchMedia(AB_TABELLE);
+  abfrage.addEventListener('change', melde);
+  return () => abfrage.removeEventListener('change', melde);
+}
+
 const LEER: AnlegeStand = { fehler: '', angelegt: '' };
+const ALLES: Auswahl = { filter: 'alle', suche: '' };
 
-export default function VersandListe({ empfaenger, basis }: { empfaenger: Empfaenger[]; basis: string }) {
-  const [filter, setFilter] = useState<Filter>('alle');
-  const [gehalten, setGehalten] = useState<ReadonlySet<number>>(new Set());
+/** So lange bleibt eine neue Zeile hervorgehoben, in ms. Etwas länger als die Bewegung `neu-da` im Stylesheet. */
+const HERVORGEHOBEN = 3000;
+/** So lange nach der Antwort der Aktion darf die neue Zeile noch eintreffen, in ms. Sie kommt meist gleichzeitig. */
+const NACHLAUF = 2000;
+
+/** Ein abgeschicktes Formular, dessen Zeile noch nicht in den Daten steht. */
+type Erwartet = {
+  name: string;
+  /** Zeilennummern beim Abschicken. */
+  bekannt: ReadonlySet<number>;
+  /** Die Aktion ist zurück. Nach dem Nachlauf wird nicht mehr gewartet, sonst träfe es später eine fremde Zeile. */
+  zurueck: boolean;
+};
+
+type Ansicht = {
+  /** Die zuletzt übernommene Lieferung vom Server und ihre Zeilen. */
+  daten: readonly Empfaenger[];
+  zeilen: readonly Grundzeile[];
+  auswahl: Auswahl;
+  aufnahme: Momentaufnahme;
+  erwartet: Erwartet | null;
+  neueId: number | null;
+};
+
+function beginne(daten: readonly Empfaenger[]): Ansicht {
+  const zeilen = liesZeilen(daten);
+  return { daten, zeilen, auswahl: ALLES, aufnahme: nimmAuf(zeilen, ALLES), erwartet: null, neueId: null };
+}
+
+/**
+ * Die gerade angelegte Zeile. Die Aktion meldet keine Nummer, deshalb der Vergleich mit den Nummern vom
+ * Abschicken. Der Name trennt sie von Zeilen, die zugleich in Baserow entstanden sind. Bei gleichen Namen gilt die
+ * höchste Nummer.
+ */
+function findeNeue(zeilen: readonly Grundzeile[], { name, bekannt }: Erwartet): number | null {
+  const nummern = zeilen.filter(({ e }) => !bekannt.has(e.id) && e.name === name).map(({ e }) => e.id);
+  return nummern.length ? Math.max(...nummern) : null;
+}
+
+function uebernimm(a: Ansicht, daten: readonly Empfaenger[]): Ansicht {
+  const zeilen = liesZeilen(daten);
+  const aufnahme = fuehreFort(a.aufnahme, zeilen, a.auswahl);
+  const neueId = a.erwartet && findeNeue(zeilen, a.erwartet);
+  if (neueId === null) return { ...a, daten, zeilen, aufnahme };
+  const gefunden = { ...a, daten, zeilen, erwartet: null, neueId };
+  if (aufnahme.gehalten.has(neueId)) return { ...gefunden, aufnahme };
+  // Eine neue Zeile soll man immer sehen, auch wenn Filter oder Suche sie verbergen.
+  return { ...gefunden, auswahl: ALLES, aufnahme: nimmAuf(zeilen, ALLES) };
+}
+
+type Props = { empfaenger: Empfaenger[]; basis: string; miniaturen: Readonly<Record<number, Miniaturbild>> };
+
+export default function VersandListe({ empfaenger, basis, miniaturen }: Props) {
+  const [ansicht, setAnsicht] = useState(() => beginne(empfaenger));
   const [offen, setOffen] = useState(false);
+  const [gelesen, setGelesen] = useState<number | null>(null);
+  const [spaltenplatz, setSpaltenplatz] = useState<HTMLDivElement | null>(null);
+  const { zeilen, auswahl, aufnahme, erwartet, neueId } = ansicht;
+  // Der Server kennt die Breite nicht. `null` heißt: noch offen, also weder Tabelle noch Liste.
+  const breit = useSyncExternalStore<boolean | null>(beobachteBreite, istBreit, () => null);
 
-  const zahlen = useMemo(() => {
-    const z: Record<Filter, number> = { alle: empfaenger.length, neu: 0, kopiert: 0, verschickt: 0, geoeffnet: 0, geantwortet: 0 };
-    for (const e of empfaenger) z[zustand(e)] += 1;
-    return z;
-  }, [empfaenger]);
+  // Schon beim Zeichnen statt in einem Effekt, sonst fehlte eine gehaltene Zeile für einen Augenblick.
+  if (ansicht.daten !== empfaenger) setAnsicht((a) => uebernimm(a, empfaenger));
 
-  const passt = (e: Empfaenger, f: Filter) => f === 'alle' || zustand(e) === f;
+  /** Neuer Filter, neue Suche oder neue Sortierung: Losgelassen wird, was nicht mehr passt. */
+  const ordneNeu = useCallback((aenderung: Partial<Auswahl> = {}) => {
+    setAnsicht((a) => {
+      const neu = { ...a.auswahl, ...aenderung };
+      return { ...a, auswahl: neu, aufnahme: nimmAuf(a.zeilen, neu) };
+    });
+  }, []);
 
-  // Beim Kopieren unter „neu“ wechselt der Status. Die Zeile bleibt trotzdem stehen, bis wieder gefiltert
-  // wird, sonst verschwänden Rückmeldung und Tastaturfokus mitten im Klick.
-  const filtere = (f: Filter) => {
-    setFilter(f);
-    setGehalten(new Set(empfaenger.filter((e) => passt(e, f)).map((e) => e.id)));
-  };
-  // Neue Antworten stehen oben, die jüngste zuerst. Alle anderen behalten die Reihenfolge der Tabelle.
-  const geordnet = useMemo(() => {
-    const mitAntwort = empfaenger.map((e) => ({ e, antwort: leseAntwort(e.antwort) }));
-    return mitAntwort.sort((a, b) => antwortStand(b.antwort) - antwortStand(a.antwort));
-  }, [empfaenger]);
-  const sichtbar = geordnet.filter(({ e }) => passt(e, filter) || gehalten.has(e.id));
+  useEffect(() => {
+    if (neueId === null) return;
+    const warte = setTimeout(() => setAnsicht((a) => ({ ...a, neueId: null })), HERVORGEHOBEN);
+    return () => clearTimeout(warte);
+  }, [neueId]);
+
+  useEffect(() => {
+    if (!erwartet?.zurueck) return;
+    const warte = setTimeout(() => setAnsicht((a) => ({ ...a, erwartet: null })), NACHLAUF);
+    return () => clearTimeout(warte);
+  }, [erwartet]);
+
+  const zahlen = useMemo(() => zaehle(zeilen), [zeilen]);
+  const sichtbar = useMemo(
+    () => zeilen
+      .filter(({ e }) => aufnahme.gehalten.has(e.id))
+      .map(({ e, stand, antwort, werte }): Zeile => ({
+        e, stand, antwort, bild: miniaturen[e.id], link: e.kuerzel && `${basis}/${e.kuerzel}`,
+        halt: aufnahme.halt.get(e.id) ?? werte, neu: e.id === neueId,
+      }))
+      .sort(startordnung),
+    [zeilen, aufnahme, miniaturen, basis, neueId],
+  );
 
   return (
     <>
       <button type="button" className="taste haupt" aria-expanded={offen} aria-controls="anlegen" onClick={() => setOffen(!offen)}>
         + Neue Person/Familie
       </button>
-      <div id="anlegen" hidden={!offen}>{offen && <Anlegen />}</div>
-
-      <div className="zahlen" role="group" aria-label="Nach Status filtern">
-        {(Object.keys(FILTER) as Filter[]).map((f) => (
-          <button type="button" key={f} className="filter" aria-pressed={filter === f} onClick={() => filtere(f)}>
-            {FILTER[f]} {zahlen[f]}
-          </button>
-        ))}
+      <div id="anlegen" hidden={!offen}>
+        {offen && (
+          <Anlegen
+            onSenden={(name) => setAnsicht((a) => ({ ...a, erwartet: { name, bekannt: new Set(a.zeilen.map(({ e }) => e.id)), zurueck: false } }))}
+            onZurueck={() => setAnsicht((a) => ({ ...a, erwartet: a.erwartet && { ...a.erwartet, zurueck: true } }))}
+          />
+        )}
       </div>
 
-      {sichtbar.length === 0 && <p>Keine Einträge in dieser Ansicht.</p>}
+      <div className="auswahl">
+        <div className="zahlen" role="group" aria-label="Nach Status filtern">
+          {(Object.keys(FILTER) as Filter[]).map((f) => (
+            <button type="button" key={f} className="filter" aria-pressed={auswahl.filter === f} onClick={() => ordneNeu({ filter: f })}>
+              {FILTER[f]} <b>{zahlen[f]}</b>
+            </button>
+          ))}
+        </div>
+        <div className="suchen">
+          <input
+            className="feld"
+            type="search"
+            value={auswahl.suche}
+            placeholder="Name, Notiz oder Antwort"
+            aria-label="Suchen in Name, Notiz und Antwort"
+            autoComplete="off"
+            onChange={(ev) => ordneNeu({ suche: ev.target.value })}
+          />
+          {/* Platz für den Knopf „Spalten“, den nur die Tabelle mitbringt. */}
+          <div className="spaltenplatz" ref={setSpaltenplatz} />
+        </div>
+      </div>
 
-      {sichtbar.map(({ e, antwort }) => {
-        const z = zustand(e);
-        const zeiten = [
-          e.angeschrieben && `verschickt ${e.angeschrieben}`,
-          (e.aufrufe > 0 || e.geoeffnet) && `geöffnet ${e.geoeffnet} (${e.aufrufe === 1 ? '1 Aufruf' : `${e.aufrufe} Aufrufe`})`,
-          e.danke && `Danke ${e.danke}`,
-        ].filter(Boolean);
-        return (
-          <article className="zeile" key={e.id} aria-labelledby={`person-${e.id}`}>
-            <div className="zeile-kopf">
-              {/* Ohne Vorabladen, sonst fragt jede sichtbare Zeile den Server nach ihrer Gestaltungsseite. */}
-              <h2 id={`person-${e.id}`}><Link href={`/versand/${e.id}`} prefetch={false}>{e.name}</Link></h2>
-              <span className={`marke ${z}`}>{ZUSTAENDE[z]}</span>
-              <small>{TYPEN[e.typ]}</small>
-            </div>
-            {zeiten.length > 0 && <small>{zeiten.join(' · ')}</small>}
-            {antwort.text && (
-              <figure className="antwort">
-                {/* Reiner Text von außen. React gibt ihn maskiert aus, Zeilenumbrüche setzt das Stylesheet. */}
-                <blockquote>{antwort.text}</blockquote>
-                <figcaption>Antwort von der Karte{antwort.zeit && `, ${antwort.zeit}`}</figcaption>
-              </figure>
-            )}
-            {/* Ohne Kürzel zeigte der Link auf die allgemeine Karte. */}
-            {e.kuerzel ? (
-              <KurzLink id={e.id} link={`${basis}/${e.kuerzel}`} verschickt={istVerschickt(e)} />
-            ) : (
-              <small>Noch kein Kurzlink. Er entsteht beim nächsten Laden dieser Seite.</small>
-            )}
-          </article>
-        );
-      })}
+      {breit === null && <Platzhalter />}
+      {breit === true && <Tabelle zeilen={sichtbar} onLies={setGelesen} onNeuOrdnen={ordneNeu} spaltenplatz={spaltenplatz} />}
+      {breit === false && <Kompaktliste zeilen={sichtbar} onLies={setGelesen} />}
+      <AntwortDialog zeile={sichtbar.find(({ e }) => e.id === gelesen) ?? null} onSchliessen={() => setGelesen(null)} />
     </>
   );
 }
 
-function Anlegen() {
+function Anlegen({ onSenden, onZurueck }: { onSenden: (name: string) => void; onZurueck: () => void }) {
   const [stand, aktion, speichert] = useActionState(neuerEmpfaenger, LEER);
   const formular = useRef<HTMLFormElement>(null);
 
@@ -102,11 +183,18 @@ function Anlegen() {
     if (stand.angelegt) formular.current?.reset();
   }, [stand]);
 
+  const zurueck = useEffectEvent(onZurueck);
+  useEffect(() => {
+    if (stand !== LEER) zurueck();
+  }, [stand]);
+
   // Nicht über `action`: React leert das Formular danach immer, auch nach einem Fehler.
   const sende = (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     if (speichert) return;
     const daten = new FormData(ev.currentTarget);
+    // In derselben Form, in der die Aktion den Namen speichert.
+    onSenden(String(daten.get('name') ?? '').trim().replace(/\s+/g, ' ').slice(0, LAENGEN.name).trim());
     startTransition(() => aktion(daten));
   };
 

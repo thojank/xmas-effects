@@ -1,0 +1,92 @@
+/* Aussehen der Tabelle auf /versand ab 720 px. Schrift, Farben und Linien setzt das Thema in Tabelle.tsx, hier steht
+   der Rest. Die Regeln von AG Grid liegen in einer eigenen Ebene und verlieren deshalb gegen jede Regel hier.
+   `VersandListe` lädt diese Datei, nicht `Tabelle`: Der Platzhalter braucht seine Höhe schon vorher. */
+
+.rahmen { height: 28rem; border-top: 1px solid var(--rand); border-bottom: 1px solid var(--linie); }
+
+/* ---------- Höhe ---------- */
+@media (min-width: 720px) {
+  /* Die Seite füllt das Fenster, und die Tabelle nimmt, was übrig bleibt. Öffnet sich das Formular, wird sie kleiner,
+     erst unter der Mindesthöhe rollt die Seite. Wie viele Meldungen darüber stehen, ist nicht bekannt. Deshalb hat die
+     Tabelle eine feste Zeile weit unten im Raster, leere Zeilen davor sind 0 hoch. */
+  .versand.uebersicht:has(> .rahmen) { min-height: 100dvh; padding-bottom: 1.5rem; grid-template-rows: repeat(19, auto) minmax(28rem, 1fr); }
+  /* `contain` hält den Inhalt aus der Rechnung heraus, sonst bestimmten die Zeilen die Höhe. */
+  .uebersicht > .rahmen { grid-row: 20; height: auto; contain: size; }
+  /* Der Knopf „Spalten“ kommt erst mit der Tabelle. Sein Platz ist schon frei, damit das Suchfeld nicht springt. */
+  .suchen > .spaltenplatz:empty { display: block; }
+  .suchen > .spaltenplatz { min-width: 5.5rem; }
+}
+
+/* AG Grid zeichnet Schrift auf dem Mac dünner als der Rest der Seite. */
+.rahmen .ag-styled-root { -webkit-font-smoothing: auto; }
+
+/* ---------- Spaltenkopf ---------- */
+.rahmen .rechts .ag-header-cell-label { justify-content: flex-end; }
+.rahmen .ag-header-cell-sortable { cursor: pointer; }
+.rahmen .ag-header-cell:is([aria-sort='ascending'], [aria-sort='descending']) { color: var(--gold); }
+.rahmen .ag-sort-indicator-icon { padding: 0; }
+.richtung { margin-left: 0.35rem; }
+.rahmen .ag-header-cell-resize::after { opacity: 0; }
+.rahmen .ag-header-cell:hover .ag-header-cell-resize::after, .rahmen .ag-column-resizing .ag-header-cell-resize::after { opacity: 1; }
+
+/* Nach innen, sonst schnitte der Rand der Tabelle den Rahmen ab. */
+.rahmen :is(.ag-header-cell, .ag-cell):focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
+
+/* ---------- Zellen ---------- */
+/* Offen nach außen: Die Meldung von KurzLink und der Fokusrahmen ragen über ihre Zelle hinaus. */
+.rahmen .ag-cell {
+  display: flex; align-items: center; overflow: visible; border: 0; line-height: 1.4; white-space: normal; -webkit-font-smoothing: inherit;
+}
+.rahmen :is(.ag-cell-wrapper, .ag-cell-value) { flex: 1; min-width: 0; overflow: visible; }
+/* Den Rahmen um die Zelle zeichnet AG Grid auch nach einem Mausklick und zusätzlich zum Fokus ihres Knopfs. */
+.rahmen .ag-cell-focus:focus-within::before { border: 0; }
+.rahmen .zahl { font-variant-numeric: tabular-nums; }
+.rahmen .rechts { text-align: right; }
+.rahmen .leer { color: var(--leise); }
+.rahmen :is(.person, .notiz) { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
+.rahmen .person { -webkit-line-clamp: 2; }
+.rahmen .art { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: var(--leise); }
+.rahmen .notiz { -webkit-line-clamp: 4; white-space: pre-line; overflow-wrap: anywhere; }
+.rahmen small { color: var(--leise); }
+
+/* ---------- Meldungen von KurzLink ---------- */
+/* Die Zeile ist fest 112 px hoch, neben der Zelle ist aber Platz. Dort verdecken Meldungen weder Link noch Knöpfe.
+   `--platz` und die Seite bestimmt Tabelle.tsx beim Klick. */
+.rahmen .zelle-kurzlink { z-index: 1; }
+.rahmen .zelle-kurzlink :is(.rueckmeldung, .meldung) {
+  position: absolute; inset: 0.4rem 100% 0.4rem auto; width: max-content; max-width: min(44rem, var(--platz, 18rem)); height: fit-content; max-height: calc(100% - 0.8rem);
+  margin: auto 0; padding: 0.45rem 0.75rem; overflow-y: auto; border: 1px solid var(--gold); border-radius: 0.6rem;
+  background: color-mix(in srgb, var(--grund) 94%, var(--text)); font-size: 0.8rem; line-height: 1.35; overflow-wrap: anywhere;
+}
+.rahmen .zelle-kurzlink .meldung { border-color: var(--akzent); color: var(--text); }
+.rahmen.meldung-rechts .zelle-kurzlink :is(.rueckmeldung, .meldung) { inset-inline: 100% auto; }
+/* Kopiert, aber der Status ließ sich nicht speichern: Dann stehen beide da, die kurze unter den Knöpfen. */
+.rahmen .zelle-kurzlink .kurzlink:has(> .meldung) > .rueckmeldung { inset: auto auto 0 0.75rem; margin: 0; padding: 0; border: 0; }
+
+/* ---------- Neue Zeile ---------- */
+.rahmen .ag-row.neu-da { animation: neu-da 2.4s ease-out; }
+
+/* ---------- Leere Ansicht ---------- */
+.rahmen .ag-overlay-no-rows-wrapper { align-items: flex-start; justify-content: flex-start; }
+.rahmen .ag-overlay-no-rows-center { padding: 2rem 0.75rem; color: var(--leise); }
+
+/* ---------- Spaltenwahl ---------- */
+.spaltenwahl {
+  position: absolute; right: 0; top: calc(100% + 0.4rem); z-index: 9; width: 13rem; padding: 0.5rem; border: 1px solid var(--rand); border-radius: 0.8rem;
+  background: color-mix(in srgb, var(--grund) 92%, var(--text)); animation: herein 0.25s var(--ruhe) both;
+}
+.spaltenwahl[hidden] { display: none; }
+.spaltenwahl label { display: flex; align-items: center; gap: 0.6rem; min-height: 2.5rem; padding: 0 0.6rem; border-radius: 0.5rem; font-size: 0.9rem; cursor: pointer; }
+.spaltenwahl input { width: 1.05rem; height: 1.05rem; margin: 0; accent-color: var(--gold); color-scheme: dark; cursor: pointer; }
+.spaltenwahl input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+@media (hover: hover) {
+  .rahmen .ag-header-cell-sortable:hover:not([aria-sort='ascending'], [aria-sort='descending']) { color: var(--text); }
+  .spaltenwahl label:hover { background: var(--hauch); }
+}
+/* Ohne Zeigen gäbe es sonst keinen Hinweis, dass sich die Breite ziehen lässt. */
+@media (hover: none) { .rahmen .ag-header-cell-resize::after { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  /* Wie in der Liste: Die Farbe steht still da, bis die Klasse wieder verschwindet. */
+  .rahmen .ag-row.neu-da { background: color-mix(in srgb, var(--gold) 16%, transparent); }
+}

@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { basisAdresse } from '@/lib/adresse';
 import { baserowAktiv, feldTyp, ladeTabelle, umzugGesperrt, vergibCodes, type Tabelle } from '@/lib/baserow';
+import { miniaturbild } from '@/lib/miniatur';
 import { istAngemeldet, zugangEingerichtet } from '@/lib/zugang';
 import Anmeldung from './Anmeldung';
 import VersandListe from './VersandListe';
@@ -31,14 +32,16 @@ export default async function Seite() {
   const gesperrt = umzugGesperrt(tabelle);
 
   return (
-    <div className="versand">
-      <h1>Versand</h1>
-      <p>
-        {baserowAktiv
-          ? 'Empfänger kommen aus Baserow. Neue Zeilen dort erscheinen hier nach dem Neuladen.'
-          : 'Baserow ist nicht eingerichtet. Du siehst Beispieldaten, Änderungen werden nicht gespeichert.'}
-      </p>
-      <p><Link href="/versand/muster">Musterbogen: alle Effekte, Schriften und Farben ansehen</Link></p>
+    <div className="versand uebersicht">
+      <header className="kopf">
+        <h1>Versand</h1>
+        <p>
+          {baserowAktiv
+            ? 'Empfänger kommen aus Baserow. Neue Zeilen dort erscheinen hier nach dem Neuladen.'
+            : 'Baserow ist nicht eingerichtet. Du siehst Beispieldaten, Änderungen werden nicht gespeichert.'}
+        </p>
+        <p><Link href="/versand/muster">Musterbogen: alle Effekte, Schriften und Farben ansehen</Link></p>
+      </header>
       {fehler && <p className="meldung" role="alert">Baserow antwortet nicht wie erwartet: {fehler}</p>}
       {fehlendeFelder.length > 0 && (
         <div className="meldung">
@@ -56,7 +59,11 @@ export default async function Seite() {
             : 'Grund: Das hier ist nicht die veröffentlichte Fassung. Neue Kurzlinks entstehen erst dort. Bitte auch Links nur dort kopieren.'}
         </p>
       )}
-      <VersandListe empfaenger={liste} basis={await basisAdresse()} />
+      <VersandListe
+        empfaenger={liste}
+        basis={await basisAdresse()}
+        miniaturen={Object.fromEntries(liste.map((e) => [e.id, miniaturbild(e)]))}
+      />
     </div>
   );
 }

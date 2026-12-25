@@ -1,0 +1,56 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import Link from 'next/link';
+import { ZUSTAENDE, istVerschickt } from '@/lib/typen';
+import Antwort from './Antwort';
+import KurzLink from './KurzLink';
+import Miniatur from './Miniatur';
+import { zeitenVon, type Zeile } from './zeilen';
+
+export default function Kompaktliste({ zeilen, onLies }: { zeilen: readonly Zeile[]; onLies: (id: number) => void }) {
+  if (zeilen.length === 0) return <p className="nichts">Keine Einträge in dieser Ansicht.</p>;
+  return (
+    // Safari liest eine Liste ohne Punkte sonst nicht als Liste vor.
+    <ul className="liste" role="list">
+      {zeilen.map((zeile) => <Eintrag key={zeile.e.id} zeile={zeile} onLies={onLies} />)}
+    </ul>
+  );
+}
+
+function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void }) {
+  const { e, stand, antwort, bild, link, neu } = zeile;
+  const eintrag = useRef<HTMLLIElement>(null);
+
+  // Rollt nur. Der Fokus bleibt im Formular, damit gleich der nächste Name folgen kann.
+  useEffect(() => {
+    if (neu) eintrag.current?.scrollIntoView({ block: 'nearest' });
+  }, [neu]);
+
+  const { verschickt, geoeffnet, danke } = zeitenVon(zeile);
+  const aufrufe = e.aufrufe > 0 && `(${e.aufrufe === 1 ? '1\u00a0Aufruf' : `${e.aufrufe}\u00a0Aufrufe`})`;
+  const zeiten = [
+    verschickt && `verschickt ${verschickt}`,
+    (geoeffnet || aufrufe) && ['geöffnet', geoeffnet, aufrufe].filter(Boolean).join(' '),
+    // Mit einer Antwort steht „Danke“ bei ihrem Zeitpunkt.
+    !antwort.text && danke && `Danke ${danke}`,
+  ].filter(Boolean);
+
+  return (
+    <li ref={eintrag} className={neu ? 'eintrag neu-da' : 'eintrag'}>
+      <Miniatur id={e.id} name={e.name} bild={bild} />
+      <div className="eintrag-haupt">
+        <div className="eintrag-kopf">
+          <h2><Link className="person" href={`/versand/${e.id}`} prefetch={false}>{e.name}</Link></h2>
+          <span className={`marke ${stand}`}>{ZUSTAENDE[stand]}</span>
+        </div>
+        {/* Ohne Kürzel zeigte der Link auf die allgemeine Karte. */}
+        {link
+          ? <KurzLink id={e.id} link={link} verschickt={istVerschickt(e)} />
+          : <small>Noch kein Kurzlink. Er entsteht beim nächsten Laden dieser Seite.</small>}
+      </div>
+      {zeiten.length > 0 && <div className="zeiten">{zeiten.join(' · ')}</div>}
+      {antwort.text && <div className="rueck"><Antwort zeile={zeile} onLies={onLies} /></div>}
+    </li>
+  );
+}
