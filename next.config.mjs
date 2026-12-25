@@ -1,4 +1,5 @@
-const VORSCHAU_DATEIEN = ['./public/umrisse/*.json', './node_modules/@fontsource/instrument-serif/files/*-400-normal.woff'];
+const UMRISSE = './public/umrisse/*.json';
+const VORSCHAU_DATEIEN = [UMRISSE, './node_modules/@fontsource/instrument-serif/files/*-400-normal.woff'];
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
@@ -9,6 +10,9 @@ const nextConfig = {
     '/opengraph-image': VORSCHAU_DATEIEN,
     '/[code]/opengraph-image': VORSCHAU_DATEIEN,
     '/versand/muster/vorschaubild': VORSCHAU_DATEIEN,
+    // Miniaturen lesen nur Umrisse (lib/namensplakat.ts). Der Stern statt `[id]`, weil eckige Klammern hier ein
+    // Muster sind und nicht den Ordnernamen treffen.
+    '/versand/miniatur/*': [UMRISSE],
   },
   // Der Dateiname enthält die Fassung (scripts/umrisse.mjs), geänderter Inhalt bekommt also eine neue Adresse.
   async headers() {
