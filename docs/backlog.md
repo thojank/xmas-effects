@@ -1,6 +1,6 @@
 # Backlog Grußkarte
 
-> Stand 25.12.2026: Die Punkte 1 (Übersicht), 3 (Typo-Experimente) und 5 (Sprachen) sind in `docs/briefing-p0-v2.md` ausgearbeitet.
+> Stand 25.12.2026: Die Punkte 1 (Übersicht), 3 (Typo-Experimente) und 5 (Sprachen) sind in `docs/briefing-p0-v2.md` ausgearbeitet. Für weitere Anlässe gibt es drei Entwürfe: `docs/briefing-p0-anlaesse-grundlage.md`, `docs/briefing-p0-urlaub.md` und `docs/briefing-p0-geburtstag.md`.
 
 Gesammelt von Thorsten, sortiert von Claude. Ein Auftrag an p0 entsteht erst durch ein Briefing.
 
@@ -16,7 +16,7 @@ Hinweis: Das Vorschaubild je Karte gibt es schon unter `/[code]/opengraph-image`
 
 ### 2. Geburtstage: Kalender und Bezüge zum Tag
 
-Besprochen und getestet am 25.12.2026.
+Besprochen und getestet am 25.12.2026. Die Karte ist in `docs/briefing-p0-geburtstag.md` ausgearbeitet. Kalender und Erinnerung übernimmt ein Skill in Claude, nicht p0.
 
 Die Idee hat zwei Hälften:
 
@@ -49,6 +49,8 @@ Offen:
 - Der Musterbogen unter `/versand/muster` ist der Ort zum Ausprobieren.
 
 ### 4. Mehr Anlässe und automatische Erinnerung
+
+Der Anlass je Karte ist in `docs/briefing-p0-anlaesse-grundlage.md` ausgearbeitet, Teil 1.
 
 - Weitere Anlässe neben Weihnachten: Ostern, Geburtstag, Neujahr und andere.
 - Automatische Erinnerung zum Anlass: „Es ist Ostern, wie wäre es mit …“
@@ -104,7 +106,7 @@ Entschieden am 25.12.2026: Für Version 2.0 und das Bilder-Release bleibt es bei
 
 ### 9. Urlaubsgrüße
 
-Besprochen und getestet am 25.12.2026. Urteil: weiterverfolgen. Der Teil ohne Fotos ist in `docs/briefing-p0-ortsinfos-freitext.md` ausgearbeitet.
+Besprochen und getestet am 25.12.2026. Urteil: weiterverfolgen. Der Teil ohne Fotos ist in `docs/briefing-p0-urlaub.md` ausgearbeitet, das Gemeinsame in `docs/briefing-p0-anlaesse-grundlage.md`.
 
 Im Urlaub ein Foto machen, den Ort nutzen und daraus einen typografischen Gruß schicken.
 
@@ -156,7 +158,7 @@ Hängt an Punkt 7 (eigene Bilder) und Punkt 4 (Anlässe). Der Urlaubsgruß ist d
 
 ### 10. Absender je Karte
 
-Von Thorsten am 25.12.2026 verlangt: Der Absender muss sich je Karte ändern lassen. Ausgearbeitet in `docs/briefing-p0-ortsinfos-freitext.md`, Teil 3.
+Von Thorsten am 25.12.2026 verlangt: Der Absender muss sich je Karte ändern lassen. Ausgearbeitet in `docs/briefing-p0-anlaesse-grundlage.md`, Teil 3.
 
 - Heute gilt ein Absender für alle Karten, aus `NEXT_PUBLIC_ABSENDER`: „Die Jankowskis: Claudia, Thorsten, Arthur, Richard“.
 - Soll: Die Vorgabe bleibt. Je Karte lässt sich ein anderer Absender setzen, etwa nur ein Teil der Familie oder Thorsten allein.
@@ -169,11 +171,12 @@ Von Thorsten am 25.12.2026 verlangt: Der Absender muss sich je Karte ändern las
 Stand 25.12.2026.
 
 1. Version 2.0 nach `docs/briefing-p0-v2.md`: Vorarbeit, dann Punkt 1, Punkt 5 mit der neuen Schriftliste, Punkt 3.
-2. Punkt 10, Absender je Karte: klein, und er berührt die Texte aus Stufe 2. Am besten direkt mit oder nach Stufe 2.
-3. Punkte 7 und 9 zusammen, eigene Bilder und Urlaubsgrüße: das Release nach 2.0, auf Baserow und Vercel Blob. Der Urlaubsgruß ist der Anlass, an dem sich die Bilder beweisen.
-4. Punkte 4 und 8 zusammen, mehr Anlässe und der Umzug zu Supabase: ein großes Release, außerhalb der Saison.
-5. Punkt 2, Geburtstage: baut auf Punkt 4 auf.
-6. Punkt 6, Social Media: hängt an nichts und passt in jede Lücke. Als erster Schritt reicht ein Standbild der Karte in den Social-Formaten.
+2. Grundlage für Anlässe nach `docs/briefing-p0-anlaesse-grundlage.md`: Anlass je Karte, Vorschlag und Auswahl, Baustein „Zahlen“, freie Seiten, Absender je Karte. Darin steckt Punkt 10.
+3. Urlaubsgruß ohne Fotos nach `docs/briefing-p0-urlaub.md`: der erste Teil von Punkt 9.
+4. Punkt 7, eigene Bilder, mit dem Fenster für den Urlaubsgruß: der zweite Teil von Punkt 9, auf Baserow und Vercel Blob.
+5. Punkt 8, der Umzug zu Supabase: außerhalb der Saison.
+6. Punkt 2, Geburtstage, nach `docs/briefing-p0-geburtstag.md`: am besten nach dem Umzug, weil je Person und Jahr eine Karte entsteht.
+7. Punkt 6, Social Media: hängt an nichts und passt in jede Lücke. Als erster Schritt reicht ein Standbild der Karte in den Social-Formaten.
 
 ## Offen aus den bisherigen Runden
 
