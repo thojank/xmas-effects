@@ -1,6 +1,6 @@
 # Briefing für p0: Grundlage für mehrere Anlässe
 
-**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Die sechs Entscheidungen hat Thorsten am 25.12.2026 getroffen, sie stehen am Ende. Offen ist nur der Name der neuen Adresse.
+**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Die sechs Entscheidungen hat Thorsten am 25.12.2026 getroffen, sie stehen am Ende.
 
 **Voraussetzung:** Version 2.0 ist bis einschließlich Stufe 2 zusammengeführt (`docs/briefing-p0-v2.md`). Dieses Briefing baut auf dem Wörterbuch je Sprache auf und darauf, dass kein Satz an den Empfänger mehr fest im Code steht.
 
@@ -211,7 +211,7 @@ Von Thorsten am 25.12.2026 entschieden.
 | Nr. | Frage | Entschieden |
 |---|---|---|
 | G1 | Zweiter Gruß an dieselbe Person | Neue Zeile in derselben Tabelle, bis zum Umzug zu Supabase. |
-| G2 | Adresse der Seite | Eine neue, neutrale Adresse für alle Anlässe. Die alte bleibt für die verschickten Links. Der Name ist offen: generisch, für alle Sprachen, ohne „Jankowski“. |
+| G2 | Adresse der Seite | Eine neue, neutrale Adresse für alle Anlässe. Die alte bleibt für die verschickten Links. Der Name ist „holahallohey“: der Gruß in den drei Sprachen der Karte. Ob er als Adresse frei ist, zeigt der Versuch bei Vercel. |
 | G3 | Absender | Feste Auswahl aus sieben Absendern, siehe F2. Kein freies Tippen. |
 | G4 | Freie Seiten je Karte | Bis zu drei. |
 | G5 | Baustein „Zahlen“ | Ja, in dieser Grundlage. |
@@ -219,7 +219,7 @@ Von Thorsten am 25.12.2026 entschieden.
 
 ## Was Thorsten noch liefert
 
-- den Namen der neuen Adresse
+- die neue Adresse „holahallohey“, eingerichtet bei Vercel neben der alten
 - `docs/texte-ich-form.md`: Standard-Anschreiben, Rückfrage und Dank in der Ich-Form, je Sprache und Ansprache
 - Freigabe der Effekte „Zahlen“ und „Freitext“ am Musterbogen
 - Prüfung am iPhone

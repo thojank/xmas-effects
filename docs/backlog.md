@@ -58,7 +58,7 @@ Der Anlass je Karte ist in `docs/briefing-p0-anlaesse-grundlage.md` ausgearbeite
 Was dafür nötig wird:
 
 - Der Anlass wird eine Eigenschaft der Karte, mit eigenen Wörtern in den Effekten, eigenen Sprüchen und eigenem Standardtext.
-- Adresse und Projektname heißen heute „weihnachtsgruss“. Entschieden am 25.12.2026: eine neue, neutrale Adresse für alle Anlässe, die alte bleibt für die verschickten Links. Der Name ist offen: generisch, für alle Sprachen, ohne „Jankowski“.
+- Adresse und Projektname heißen heute „weihnachtsgruss“. Entschieden am 25.12.2026: eine neue, neutrale Adresse für alle Anlässe, die alte bleibt für die verschickten Links. Der Name ist „holahallohey“, der Gruß in den drei Sprachen der Karte.
 
 ### 5. Internationalisierung
 
@@ -181,7 +181,7 @@ Stand 25.12.2026.
 
 ## Offen
 
-- Name der neuen, neutralen Adresse.
+- Neue Adresse „holahallohey“ bei Vercel einrichten, neben der alten. Ob der Name dort frei ist, zeigt erst der Versuch.
 - `docs/texte-v2.md`: Gegenlesen der englischen und spanischen Texte durch Muttersprachler, danach die Freigabe.
 - Texte, die Thorsten für die neuen Anlässe liefert: `docs/texte-ich-form.md`, `docs/texte-urlaub.md`, `docs/texte-geburtstag.md`.
 
