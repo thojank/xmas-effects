@@ -95,16 +95,12 @@ Für das Release nach Version 2.0. Thorsten lädt beim Gestalten ein Bild hoch, 
 
 ### 8. Umzug der Daten zu Supabase
 
-Am 25.12.2026 vorgezogen. Ausgearbeitet in `docs/briefing-p0-supabase.md`, das Schema liegt in `supabase/migrations/`.
+Geparkt seit dem 25.12.2026. Thorsten bleibt bei Baserow, bis es an Grenzen stößt. Briefing und Schema liegen bereit: `docs/briefing-p0-supabase.md` und `supabase/migrations/`.
 
-- Neues, eigenes Supabase-Konto: Organisation „holahallohey“, Projekt „greeting cards“, Free-Tarif.
-- Zwei Tabellen statt einer: Personen und Karten. Eine Person kann mehrere Karten haben.
-- Jetzt wird vorbereitet, umgeschaltet wird erst, wenn kaum noch Antworten auf die 50 Weihnachtskarten kommen, voraussichtlich Anfang Januar.
-- p0 baut den Code. Die echten Daten kopiert nur Thorsten, mit einem Skript, das sich wiederholen lässt.
-- Free-Tarif mit Wachhalten: ein Aufruf mehrmals am Tag und ein Alarm, falls er scheitert. Supabase sagt dazu, einige Anfragen am Tag reichten in der Regel, eine Zusage sei das nicht.
-- Verschickte Links und Kürzel gelten weiter. Baserow bleibt beim Umzug unverändert, der Rückweg bleibt offen.
-- Die Bilder bleiben vorerst bei Vercel Blob.
-- Der Adress-Skill in Claude arbeitet heute auf Baserow und wird nach dem Umschalten neu gebaut.
+- Es gibt schon ein eigenes Supabase-Konto: Organisation „holahallohey“, Projekt „greeting cards“, Free-Tarif. Ungenutzt hält Supabase es nach einer Woche an. Das schadet nicht, es hängt nichts daran.
+- Der Plan: zwei Tabellen statt einer, Personen und Karten. p0 baut den Code, die echten Daten kopiert nur Thorsten, umgeschaltet wird in einer ruhigen Zeit.
+- Woran man die Grenze erkennt: Personen stehen mehrfach in der Tabelle, die Geburtstage sollen kommen, Aufrufe werden falsch gezählt, oder Baserow begrenzt Zeilen und Zugriffe.
+- Die Geburtstage (Punkt 2) bleiben an den Umzug gebunden.
 
 ### 9. Urlaubsgrüße
 
@@ -173,11 +169,11 @@ Von Thorsten am 25.12.2026 verlangt: Der Absender muss sich je Karte ändern las
 
 Stand 25.12.2026.
 
-1. Punkt 8, der Umzug zu Supabase, nach `docs/briefing-p0-supabase.md`: vorbereiten jetzt, umschalten Anfang Januar.
-2. Version 2.0 nach `docs/briefing-p0-v2.md`: Vorarbeit, dann Punkt 1, Punkt 5 mit der neuen Schriftliste, Punkt 3.
-3. Grundlage für Anlässe nach `docs/briefing-p0-anlaesse-grundlage.md`: Anlass je Karte, Vorschlag und Auswahl, Baustein „Zahlen“, freie Seiten, Absender je Karte. Darin steckt Punkt 10.
-4. Urlaubsgruß ohne Fotos nach `docs/briefing-p0-urlaub.md`: der erste Teil von Punkt 9.
-5. Punkt 7, eigene Bilder, mit dem Fenster für den Urlaubsgruß: der zweite Teil von Punkt 9, mit Vercel Blob als Speicher.
+1. Version 2.0 nach `docs/briefing-p0-v2.md`: Vorarbeit, dann Punkt 1, Punkt 5 mit der neuen Schriftliste, Punkt 3.
+2. Grundlage für Anlässe nach `docs/briefing-p0-anlaesse-grundlage.md`: Anlass je Karte, Vorschlag und Auswahl, Baustein „Zahlen“, freie Seiten, Absender je Karte. Darin steckt Punkt 10.
+3. Urlaubsgruß ohne Fotos nach `docs/briefing-p0-urlaub.md`: der erste Teil von Punkt 9.
+4. Punkt 7, eigene Bilder, mit dem Fenster für den Urlaubsgruß: der zweite Teil von Punkt 9, mit Vercel Blob als Speicher.
+5. Punkt 8, der Umzug zu Supabase, nach `docs/briefing-p0-supabase.md`: sobald Baserow an Grenzen stößt, spätestens vor den Geburtstagen.
 6. Punkt 2, Geburtstage, nach `docs/briefing-p0-geburtstag.md`.
 7. Punkt 6, Social Media: hängt an nichts und passt in jede Lücke. Als erster Schritt reicht ein Standbild der Karte in den Social-Formaten.
 

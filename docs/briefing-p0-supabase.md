@@ -1,8 +1,10 @@
 # Briefing für p0: Umzug der Daten von Baserow zu Supabase
 
-**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Die vier Entscheidungen von Thorsten stehen am Ende.
+**Status: geparkt seit dem 25.12.2026, kein Auftrag.** Thorsten bleibt bei Baserow, bis es an Grenzen stößt. Dieses Briefing und das Schema liegen bereit für den Tag, an dem das geschieht. Vorher baut niemand etwas davon.
 
-**Reihenfolge:** Dieses Briefing kommt vor Version 2.0 (`docs/briefing-p0-v2.md`). Alles Spätere baut dann auf der neuen Datenschicht auf.
+**Woran man die Grenze erkennt:** Dieselbe Person bekommt regelmäßig mehrere Karten und ihre Angaben stehen mehrfach in der Tabelle. Die Geburtstage sollen kommen, mit einer Karte je Person und Jahr. Aufrufe werden bei gleichzeitigem Öffnen falsch gezählt. Baserow begrenzt Zeilen oder Zugriffe.
+
+**Reihenfolge, wenn es so weit ist:** vor dem nächsten größeren Briefing, damit alles Spätere auf der neuen Datenschicht aufbaut.
 
 Es löst aus `docs/backlog.md` Punkt 8 ein.
 
@@ -250,7 +252,8 @@ Von Thorsten am 25.12.2026 entschieden.
 
 | Nr. | Frage | Entschieden |
 |---|---|---|
-| D1 | Wann umschalten? | Jetzt vorbereiten, umschalten erst, wenn kaum noch Antworten kommen. |
+| D0 | Wann beginnen? | Noch nicht. Am Abend des 25.12.2026 zurückgestellt: Baserow bleibt, bis es an Grenzen stößt. |
+| D1 | Wann umschalten? | Erst vorbereiten, umschalten in einer ruhigen Zeit ohne frisch verschickte Karten. |
 | D2 | Wer baut den Code? | p0, nach diesem Briefing. |
 | D3 | Tarif | Free, mit regelmäßigem Aufruf, der das Projekt wach hält, und mit Alarm. |
 | D4 | Wie kommt das Schema in die Datenbank? | Als SQL-Datei im Repo. Thorsten führt sie aus. |
