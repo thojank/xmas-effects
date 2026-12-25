@@ -14,12 +14,33 @@ Gesammelt von Thorsten, sortiert von Claude. Ein Auftrag an p0 entsteht erst dur
 
 Hinweis: Das Vorschaubild je Karte gibt es schon unter `/[code]/opengraph-image`. Es lässt sich als Miniatur verwenden.
 
-### 2. Geburtstage aus dem Kalender
+### 2. Geburtstage: Kalender und Bezüge zum Tag
 
-- Kalender automatisch nach Geburtstagen auswerten.
-- Daraus Geburtstagsgrüße vorbereiten.
+Besprochen und getestet am 25.12.2026.
 
-Hängt an Idee 4: Die Karte kennt bisher nur Weihnachten.
+Die Idee hat zwei Hälften:
+
+- **Buchhaltung:** Geburtstage aus dem Kalender lesen und pflegen, in den Kalender zurückschreiben, verschickte Grüße am Geburtstag der Person festhalten.
+- **Stoff:** Der Tag selbst wird Material der Karte. Wer hat am selben Tag Geburtstag, im selben oder in einem anderen Jahr? Was ist an dem Tag Schönes geschehen? Welche Bezüge hat der Tag, bis zum Sternzeichen?
+
+Was der Test mit drei Geburtstagen gezeigt hat:
+
+- Der Tag gibt genug her. Stark ist ein einzelner Aufhänger je Tag („Das Kino hat mit dir Geburtstag“), nicht die Liste.
+- Die Namen bekannter Menschen mit demselben Geburtstag taugen als typografisches Material: der Name des Empfängers in einer Kugel aus Namen, nur seiner in der Akzentfarbe. Das Datum steht groß, wo heute der Gruß steht.
+- Auswählen muss ein Mensch. Die rohen Listen enthalten auch Namen, mit denen niemand den Tag teilen will. Der Ablauf ist wie bei den Sprüchen: Vorschlag, dann Thorstens Wahl.
+- „Selber Tag, selbes Jahr“ trägt selten. Nur bei einem Glückstreffer nehmen.
+- Quelle im Test waren die Tagesseiten der deutschen Wikipedia. Jeder Fakt wird vor der Karte an der Quelle geprüft.
+
+Zur Buchhaltung:
+
+- Thorstens Geburtstage liegen im eigenen Kalender „Geburtstage“: 94 gewöhnliche Termine mit Name und oft dem Jahr im Titel. Elf Tage sind doppelt belegt, einer dreifach.
+- Weil es gewöhnliche Termine sind, passen verschickte Grüße in die Beschreibung des Termins.
+- Vorschlag: Der Kalender bleibt außerhalb der App. Lesen und Zurückschreiben übernimmt Claude über den Kalender-Connector, wie beim Adress-Skill. Die App braucht dann keine eigene Google-Anmeldung.
+
+Offen:
+
+- Weihnachten ist ein Termin für viele Karten, Geburtstage sind viele Termine für je eine. Ohne Erinnerung schläft das ein. Das ist der zweite Teil von Punkt 4.
+- Hängt an Punkt 4: Die Karte kennt bisher nur Weihnachten.
 
 ### 3. Mehr Typo-Experimente
 
@@ -81,15 +102,59 @@ Entschieden am 25.12.2026: Für Version 2.0 und das Bilder-Release bleibt es bei
 - Nicht während der Saison umziehen. Verschickte Links und Kürzel müssen weiter gelten.
 - Der Adress-Skill in Claude arbeitet heute auf Baserow und muss dann neu gebaut werden.
 
+### 9. Urlaubsgrüße
+
+Besprochen und getestet am 25.12.2026. Urteil: weiterverfolgen.
+
+Im Urlaub ein Foto machen, den Ort nutzen und daraus einen typografischen Gruß schicken.
+
+- Vorbild sind die amerikanischen „Greetings from“-Postkarten: Fotos in den großen Buchstaben des Ortsnamens.
+- Der Ort liefert das Material: Ortsname als Plakat, Koordinaten als Ziffernzeile, Entfernung nach Hause, das Wort für „Hallo“ in der Landessprache.
+- Passt zum heutigen Modell: ein Anlass, viele Empfänger, ein Schwung.
+
+Test mit einem Foto aus Nerja, drei Standbilder im Format der Karte:
+
+- **A Fenster:** Der Ortsname steht quer und formatfüllend, das Foto ist nur in den Buchstaben zu sehen. **Thorstens Wahl.**
+- **B Grund:** Foto unscharf hinter der Schrift. Schwach, hinter formatfüllender Schrift bleibt vom Foto fast nichts.
+- **C Band:** Ort und Koordinaten groß, das ganze Foto in zwei Farben darunter.
+
+Was der Test gezeigt hat:
+
+- Das Fenster braucht Landschaft. Buchstaben zerschneiden Gesichter. Im Test ist der Ausschnitt auf Himmel, Berge und Palme gezoomt, die Menschen sind nicht im Bild.
+- Die Karte hat Stationen. Fenster und ganzes Foto schließen sich deshalb nicht aus: der Ort als Fenster im Auftakt, das Foto mit den Menschen ganz auf einer eigenen Station.
+- Querformat passt schlecht in die hohe Karte. Als Hintergrund sind nur 35 Prozent der Bildbreite zu sehen.
+- Den Ort muss das Handy liefern oder Thorsten tippt ihn ein. Fotos verlieren ihre Ortsdaten auf dem Weg durch Apps und Messenger.
+- Die Ortsdaten eines Fotos sind hausgenau. Die Karte zeigt nur den Ort und entfernt die Daten aus dem Bild.
+- Die Zeichen für Minuten und Sekunden fehlen in Anybody und Instrument Serif. Koordinaten stehen als Dezimalgrad, oder die Zeichen kommen in den Vorrat.
+- Annahme, im Labor zu prüfen: Für ein scharfes Foto hinter einer bewegten Buchstabenmaske reicht Canvas 2D. WebGL braucht erst ein Bild, das selbst unscharf wird oder sich verformt.
+
+Die zwei riskantesten Annahmen:
+
+- Thorsten baut im Urlaub wirklich eine Karte. Sie muss am Handy in drei Schritten fertig sein: Foto, Ort, Empfänger.
+- Das Fenster wirkt auch bewegt und auf dem iPhone. Geprüft sind nur Standbilder aus Chrome.
+
+Hängt an Punkt 7 (eigene Bilder) und Punkt 4 (Anlässe). Der Urlaubsgruß ist der erste Anwendungsfall für beides.
+
+### 10. Absender je Karte
+
+Von Thorsten am 25.12.2026 verlangt: Der Absender muss sich je Karte ändern lassen.
+
+- Heute gilt ein Absender für alle Karten, aus `NEXT_PUBLIC_ABSENDER`: „Die Jankowskis: Claudia, Thorsten, Arthur, Richard“.
+- Soll: Die Vorgabe bleibt. Je Karte lässt sich ein anderer Absender setzen, etwa nur ein Teil der Familie oder Thorsten allein.
+- Betroffen sind das Schlussplakat mit seiner Regel für den Artikel, die Absenderzeile im Anschreiben und am Schluss, der Text im Bild der Linkvorschau und die Beschreibung des Links („… von den Jankowskis“).
+- Bei Stufe 2 von Version 2.0 mitdenken: `docs/texte-v2.md` führt `absender` und `link.beschreibung` als feste Texte je Sprache. Mit einem Absender je Karte sind das nur noch die Vorgaben.
+- Verschickte Karten behalten ihren Absender.
+
 ## Vorschlag zur Reihenfolge
 
 Stand 25.12.2026.
 
 1. Version 2.0 nach `docs/briefing-p0-v2.md`: Vorarbeit, dann Punkt 1, Punkt 5 mit der neuen Schriftliste, Punkt 3.
-2. Punkt 7, eigene Bilder: das Release nach 2.0, auf Baserow und Vercel Blob.
-3. Punkte 4 und 8 zusammen, mehr Anlässe und der Umzug zu Supabase: ein großes Release, außerhalb der Saison.
-4. Punkt 2, Geburtstage: baut auf Punkt 4 auf.
-5. Punkt 6, Social Media: hängt an nichts und passt in jede Lücke. Als erster Schritt reicht ein Standbild der Karte in den Social-Formaten.
+2. Punkt 10, Absender je Karte: klein, und er berührt die Texte aus Stufe 2. Am besten direkt mit oder nach Stufe 2.
+3. Punkte 7 und 9 zusammen, eigene Bilder und Urlaubsgrüße: das Release nach 2.0, auf Baserow und Vercel Blob. Der Urlaubsgruß ist der Anlass, an dem sich die Bilder beweisen.
+4. Punkte 4 und 8 zusammen, mehr Anlässe und der Umzug zu Supabase: ein großes Release, außerhalb der Saison.
+5. Punkt 2, Geburtstage: baut auf Punkt 4 auf.
+6. Punkt 6, Social Media: hängt an nichts und passt in jede Lücke. Als erster Schritt reicht ein Standbild der Karte in den Social-Formaten.
 
 ## Offen aus den bisherigen Runden
 
