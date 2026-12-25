@@ -1,5 +1,7 @@
 # Backlog Grußkarte
 
+> Stand 25.12.2026: Die Punkte 1 (Übersicht), 3 (Typo-Experimente) und 5 (Sprachen) sind in `docs/briefing-p0-v2.md` ausgearbeitet.
+
 Stand: 24.12.2026 · gesammelt von Thorsten, sortiert von Claude · noch kein Auftrag an p0
 
 ## Ideen
@@ -55,6 +57,18 @@ Was dafür nötig wird:
 - Instagram zeigt keine Webseiten im Beitrag. Es braucht Bild oder Video in den passenden Formaten: quadratisch, hochkant für Beiträge, hochkant für Storys.
 - Die allgemeine Karte unter `/` gibt es schon, sie ist der Ausgangspunkt.
 - Heute sind alle Seiten für Suchmaschinen gesperrt. Für öffentliche Seiten ist das neu zu entscheiden.
+
+### 7. Eigene Bilder in der Typo-Animation
+
+Für das Release nach Version 2.0. Thorsten lädt beim Gestalten ein Bild hoch, die Animation baut es ein.
+
+- Beides soll gehen: ein Bild für alle Karten und ein eigenes Bild je Empfänger.
+- Gestaltungsregel: Das Bild wird in die Farben der Karte umgefärbt, nie bunt gezeigt.
+- Drei Arten: Bild in der Schrift (der Name ist das Fenster), Bild als unscharfer Grund, Bild als Übergang (zerfließt zum Namen).
+- Hängt am Ergebnis der Unschärfe-Prüfung aus Stufe 3 von Version 2.0: Bilder in bewegter Schrift brauchen auf dem iPhone WebGL.
+- Zu klären: Speicherort, Verkleinern und Entfernen der Ortsdaten beim Hochladen, Hinweis, dass jeder mit dem Link das Bild sieht.
+- Kleinster Test vorab: ein Experiment im Labor mit einem festen Testbild, ohne Hochladen und ohne Speicher.
+- Löst den Wunsch nach Bildern von Unsplash ab oder ergänzt ihn.
 
 ## Vorschlag zur Reihenfolge
 
