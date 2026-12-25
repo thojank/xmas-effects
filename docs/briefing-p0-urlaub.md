@@ -1,6 +1,6 @@
 # Briefing für p0: Urlaubsgruß – Ort und Ortsinfos
 
-**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Zwei Entscheidungen von Thorsten stehen am Ende offen.
+**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Beide Entscheidungen hat Thorsten am 25.12.2026 getroffen, sie stehen am Ende.
 
 **Voraussetzung:** `docs/briefing-p0-anlaesse-grundlage.md` ist ganz zusammengeführt. Von dort kommen der Anlass je Karte, die Vorschlagsliste mit Häkchen, der Gruß aus der Vorgabe, der Auftakt in zwei Bahnen, der Baustein „Zahlen“, die freien Seiten und der Absender je Karte. Dieses Briefing baut davon nichts neu.
 
@@ -55,13 +55,19 @@ Zwei Wege, beide im Formular der Gestaltung:
 
 Aus dem Test vom 25.12.2026: Von zwei Fotos trug eines alle Ortsdaten, das andere keine. Fehlen sie, sagt das Formular das in einem Satz und lässt die Felder leer.
 
-Den Namen des Orts tippt Thorsten auch dann selbst, wenn die Koordinaten aus dem Foto kommen. Ob ein Dienst den Namen aus den Koordinaten liefert, ist Entscheidung U1.
+**Der Ortsname kommt von einem Dienst** (Entscheidung U1):
+
+- Liegen Koordinaten vor, fragt der Server einen Dienst nach Ort, Region und Land. Das Ergebnis ist ein Vorschlag in den drei Feldern. Thorsten kann ihn ändern, gespeichert wird erst mit „Speichern“.
+- Die Anfrage geht über eine Route des Servers. Der Schlüssel des Dienstes steht nie im Browser und nie im Repo.
+- Antwortet der Dienst nicht oder kennt er den Ort nicht, bleiben die Felder leer, und Thorsten tippt.
+- Schlag im Plan einen Dienst vor, mit Lizenz, Kosten, Grenzen je Tag, Pflicht zur Nennung der Quelle und dem, was der Dienst mit den Anfragen tut. Thorsten wählt aus.
 
 Zum Lesen der Fotodaten: Schlag im Plan vor, ob du es selbst schreibst oder eine kleine Bibliothek nimmst, mit Größe und Lizenz.
 
 ## O4 Schutz der Daten
 
-- **Koordinaten werden gerundet, bevor sie irgendwohin gehen.** Zwei Nachkommastellen, das ist etwa ein Kilometer. Genauer wird nichts gespeichert, angezeigt oder an die KI geschickt. Das Testfoto war auf 33 Meter genau.
+- **Koordinaten werden gerundet.** Zwei Nachkommastellen, das ist etwa ein Kilometer. Genauer wird nichts gespeichert, angezeigt oder an die KI geschickt. Das Testfoto war auf 33 Meter genau.
+- **Einzige Ausnahme ist die Frage nach dem Ortsnamen.** Dafür gehen die genauen Koordinaten einmal vom Server an den Dienst. Sie werden dabei nicht gespeichert und nicht protokolliert.
 - **Vom Datum bleibt der Tag,** nicht die Uhrzeit.
 - **Die KI bekommt Name, Region und Land,** keine Koordinaten.
 - Die Seiten bleiben für Suchmaschinen gesperrt wie heute. Ein Urlaubsgruß sagt auch, dass niemand zu Hause ist.
@@ -78,7 +84,7 @@ Der Ort füllt die vier Arten von Inhalten aus S1 der Grundlage:
 | **Zahlen** | Höhe, Koordinaten, Datum, Entfernung nach Hause | gerechnet aus `ort`, nie von der KI |
 
 - Fehlt der Gruß des Orts, steht in den Effekten der Ortsname an seiner Stelle.
-- Die Entfernung nach Hause braucht einen Heimatort. Siehe Entscheidung U2.
+- Die Entfernung nach Hause braucht einen Heimatort (Entscheidung U2). Er steht als Umgebungsvariable mit zwei Nachkommastellen in der `.env.local`, nicht im Repo. Die Karte zeigt nur die Entfernung, auf zehn Kilometer gerundet, nie den Heimatort. Fehlt die Variable, entfällt die Entfernung.
 
 ## O6 Der Auftrag an die KI
 
@@ -105,7 +111,7 @@ Der Ort füllt die vier Arten von Inhalten aus S1 der Grundlage:
 
 1. Drei Urlaubskarten vollständig durchgespielt, mit kurzem Ort („Nerja“), langem Ort in zwei Bahnen („Clausthal-Zellerfeld“) und Region („Harz“), bei 390 × 664 und 390 × 844: Format gefüllt, Fußkante gehalten, Ortsname lesbar.
 2. Eine Urlaubskarte zeigt an keiner Stelle „Weihnachten“, auch nicht in Linkvorschau, Seitentitel und KI-Vorschlag.
-3. Ein Foto mit Ortsdaten füllt Koordinaten, Höhe und Datum. Ein Foto ohne Ortsdaten ergibt den Hinweis. In beiden Fällen geht keine Anfrage mit dem Foto oder mit ungerundeten Koordinaten hinaus. Beleg: Liste der Netzanfragen.
+3. Ein Foto mit Ortsdaten füllt Koordinaten, Höhe und Datum. Ein Foto ohne Ortsdaten ergibt den Hinweis. In beiden Fällen geht keine Anfrage mit dem Foto hinaus. Ungerundete Koordinaten gehen nur an den Dienst für den Ortsnamen. Beleg: Liste der Netzanfragen.
 4. Im gespeicherten JSON und im Quelltext der Kartenseite stehen Koordinaten mit höchstens zwei Nachkommastellen und kein Zeitpunkt.
 5. Kein Vorschlag der KI erscheint auf einer Karte, ohne angehakt zu sein.
 6. Die Umrissdateien bleiben unter 150 KB.
@@ -120,16 +126,19 @@ Der Ort füllt die vier Arten von Inhalten aus S1 der Grundlage:
 - alles, was in der Grundlage steht
 - Geburtstage, Kalender, Erinnerungen
 
-## Entscheidungen, die bei Thorsten liegen
+## Entscheidungen
 
-| Nr. | Frage | Empfehlung |
+Von Thorsten am 25.12.2026 entschieden.
+
+| Nr. | Frage | Entschieden |
 |---|---|---|
-| U1 | Soll ein Dienst aus Koordinaten den Ortsnamen liefern? | Zuerst nein. Thorsten tippt den Namen, das Foto liefert die Zahlen. Ein Dienst kann später dazukommen, p0 schlägt dann einen mit Lizenz und Grenzen vor. |
-| U2 | Heimatort für die Entfernung | Ein Ort mit zwei Nachkommastellen als Umgebungsvariable. Ohne sie entfällt die Entfernung. |
+| U1 | Ortsname aus Koordinaten | Ein Dienst von Anfang an. p0 schlägt einen vor, Thorsten wählt. Tippen geht immer. |
+| U2 | Entfernung nach Hause | Ja, mit einem Heimatort als Umgebungsvariable. |
 
 ## Was Thorsten noch liefert
 
-- die Entscheidungen U1 und U2
+- die Wahl des Dienstes für den Ortsnamen, nach deinem Vorschlag
+- den Heimatort für die `.env.local`
 - `docs/texte-urlaub.md`: Sprüche für den Urlaub, Standard-Anschreiben, Titel und Text der Linkvorschau, je Sprache
 - Prüfung am iPhone
 

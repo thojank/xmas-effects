@@ -1,6 +1,6 @@
 # Briefing für p0: Grundlage für mehrere Anlässe
 
-**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Sechs Entscheidungen von Thorsten stehen am Ende offen.
+**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Die sechs Entscheidungen hat Thorsten am 25.12.2026 getroffen, sie stehen am Ende. Offen ist nur der Name der neuen Adresse.
 
 **Voraussetzung:** Version 2.0 ist bis einschließlich Stufe 2 zusammengeführt (`docs/briefing-p0-v2.md`). Dieses Briefing baut auf dem Wörterbuch je Sprache auf und darauf, dass kein Satz an den Empfänger mehr fest im Code steht.
 
@@ -157,31 +157,40 @@ Ein Baustein im Formular der Gestaltung, den jeder Anlass nutzt:
 
 ### F2 Absender je Karte
 
-- Neues Feld `absender` in der Einstellung, freier Text bis 60 Zeichen. Leer heißt Vorgabe: der Absender aus dem Wörterbuch der Sprache, im Deutschen aus `NEXT_PUBLIC_ABSENDER`.
-- Die Form bleibt: Vor dem ersten Doppelpunkt steht, was groß erscheint, dahinter die einzelnen Namen. Ohne Doppelpunkt steht alles groß.
-- Das Formular bietet die Absender an, die in anderen Karten schon vorkommen. Tippen geht immer. Siehe Entscheidung G3.
-- Betroffen:
-  - das Schlussplakat mit seiner Regel für den Artikel in `quergelesen.ts`
-  - die Absenderzeile im Anschreiben und am Schluss
-  - der Text im Bild der Linkvorschau
-  - die Beschreibung des Links: Mit eigenem Absender lautet sie „{Gruß} · {Absender groß}“. Der feste Satz „… von den Jankowskis“ bleibt der Vorgabe vorbehalten, weil sich die Beugung nicht aus freiem Text ableiten lässt.
-- Die Vorschau zeigt den neuen Absender sofort, auch im Schlussplakat.
-- Verschickte Karten haben kein Feld `absender` und behalten die Vorgabe.
+Thorsten wählt den Absender je Karte aus einer festen Liste. Frei tippen lässt er sich nicht. Siehe Entscheidung G3.
+
+| ID | Groß | Klein | Es schreiben |
+|---|---|---|---|
+| `alle` | Die Jankowskis | Claudia, Thorsten, Arthur, Richard | mehrere |
+| `claudia-thorsten` | Claudia und Thorsten | | mehrere |
+| `arthur-richard` | Arthur und Richard | | mehrere |
+| `thorsten` | Thorsten | | eine Person |
+| `claudia` | Claudia | | eine Person |
+| `arthur` | Arthur | | eine Person |
+| `richard` | Richard | | eine Person |
+
+- Neues Feld `absender` in der Einstellung, darin die ID. Fehlt es, gilt `alle`. Verschickte Karten haben das Feld nicht und behalten ihren Absender.
+- Die Liste steht an einer Stelle im Code. Ein weiterer Absender ist dort ein neuer Eintrag.
+- `alle` bleibt, was heute gilt: im Deutschen der Wert aus `NEXT_PUBLIC_ABSENDER`, in den anderen Sprachen der aus dem Wörterbuch.
+- Die Namen bleiben in jeder Sprache gleich. Es ändern sich nur „Die Jankowskis“ (englisch „The Jankowskis“, spanisch „Los Jankowski“) und das „und“ zwischen zwei Namen (englisch „and“, spanisch „y“).
+- Die Beschreibung des Links nennt den Absender: deutsch „{Gruß} von den Jankowskis“ für `alle`, sonst „{Gruß} von {Groß}“. Englisch „from the Jankowskis“ und „from {Groß}“, spanisch „de parte de los Jankowski“ und „de parte de {Groß}“.
+- Betroffen sind außerdem das Schlussplakat mit seiner Regel für den Artikel in `quergelesen.ts`, die Absenderzeile im Anschreiben und am Schluss und der Text im Bild der Linkvorschau.
+- Die Vorschau zeigt den gewählten Absender sofort, auch im Schlussplakat.
 
 ### F3 Einer oder mehrere
 
 Schreibt nur eine Person, stimmt „wir“ nicht mehr. Das betrifft das Standard-Anschreiben („Wir wünschen dir …“), die Rückfrage („Magst du uns …“), den Dank („Wir freuen uns“) und den Auftrag an die KI („Absender ist eine Familie, also wir“).
 
-- Neuer Schalter neben dem Absender: „Es schreibt eine Person“. Vorgabe aus.
-- Mit dem Schalter gelten die Texte in der Ich-Form. Sie stehen je Sprache und Ansprache ausgeschrieben im Wörterbuch, wie schon „dir“ und „euch“. Kein Ersetzen von Wörtern.
+- Ob einer oder mehrere schreiben, folgt aus dem gewählten Absender, Spalte „Es schreiben“ in F2. Einen eigenen Schalter gibt es nicht.
+- Schreibt eine Person, gelten die Texte in der Ich-Form. Sie stehen je Sprache und Ansprache ausgeschrieben im Wörterbuch, wie schon „dir“ und „euch“. Kein Ersetzen von Wörtern.
 - Der Auftrag an die KI nennt, ob einer oder mehrere schreiben.
 - Die Texte in der Ich-Form liefert Thorsten in `docs/texte-ich-form.md`.
 
 ### Abnahme Teil 3
 
 1. Eine Karte mit drei freien Seiten, kurzen und langen Zeilen, „ÄÖÜ ẞ“ und einer Zeile aus drei Zeichen, bei 390 × 664 und 390 × 844: Format gefüllt, Fußkante gehalten, Ruhepunkt bildgleich am Anfang und Ende des Fensters.
-2. Eine Karte mit eigenem Absender aus einem Wort, aus zwei Wörtern und mit Artikel: Schlussplakat, Absenderzeile und Linkvorschau stimmen überein.
-3. Eine Karte mit „Es schreibt eine Person“, je Sprache und Ansprache durchgespielt: kein „wir“, kein „uns“, auch nicht im Antwortformular und im Vorschlag der KI.
+2. Alle sieben Absender gerendert, je Sprache: Schlussplakat, Absenderzeile, Bild und Beschreibung der Linkvorschau stimmen überein.
+3. Eine Karte mit einem einzelnen Absender, je Sprache und Ansprache durchgespielt: kein „wir“, kein „uns“, auch nicht im Antwortformular und im Vorschlag der KI.
 4. Karten ohne `absender` und ohne freie Seiten sind bildgleich mit vorher.
 5. `tsc` und `next build` laufen sauber.
 
@@ -195,20 +204,22 @@ Schreibt nur eine Person, stimmt „wir“ nicht mehr. Das betrifft das Standard
 - der Umzug zu Supabase
 - eine neue Adresse für die Seite (Entscheidung G2)
 
-## Entscheidungen, die bei Thorsten liegen
+## Entscheidungen
 
-| Nr. | Frage | Empfehlung |
+Von Thorsten am 25.12.2026 entschieden.
+
+| Nr. | Frage | Entschieden |
 |---|---|---|
-| G1 | Zweiter Gruß an dieselbe Person: neue Zeile in derselben Tabelle? | Ja. Das hält bis zum Umzug zu Supabase und lässt verschickte Links in Ruhe. Der Preis: Name und Telefon stehen dann doppelt. |
-| G2 | Die Adresse heißt „weihnachtsgruss“. Bleibt sie für andere Anlässe? | Neue, neutrale Adresse, bevor der erste andere Gruß hinausgeht. Die alte bleibt für die verschickten Links bestehen. |
-| G3 | Absender frei tippen oder feste Auswahl? | Frei, mit den schon benutzten Absendern als Vorschlag. |
-| G4 | Wie viele freie Seiten je Karte? | Bis zu drei. |
-| G5 | Baustein „Zahlen“ in dieser Grundlage? | Ja. Urlaub und Geburtstag brauchen ihn beide. |
-| G6 | Dürfen Vorschläge von der KI kommen? | Ja, mit Häkchen und dem Hinweis „nicht geprüft“. Zahlen rechnet immer der Code. |
+| G1 | Zweiter Gruß an dieselbe Person | Neue Zeile in derselben Tabelle, bis zum Umzug zu Supabase. |
+| G2 | Adresse der Seite | Eine neue, neutrale Adresse für alle Anlässe. Die alte bleibt für die verschickten Links. Der Name ist offen: generisch, für alle Sprachen, ohne „Jankowski“. |
+| G3 | Absender | Feste Auswahl aus sieben Absendern, siehe F2. Kein freies Tippen. |
+| G4 | Freie Seiten je Karte | Bis zu drei. |
+| G5 | Baustein „Zahlen“ | Ja, in dieser Grundlage. |
+| G6 | Vorschläge von der KI | Ja, mit Häkchen und dem Hinweis „nicht geprüft“. Zahlen rechnet immer der Code. |
 
 ## Was Thorsten noch liefert
 
-- die Entscheidungen G1 bis G6
+- den Namen der neuen Adresse
 - `docs/texte-ich-form.md`: Standard-Anschreiben, Rückfrage und Dank in der Ich-Form, je Sprache und Ansprache
 - Freigabe der Effekte „Zahlen“ und „Freitext“ am Musterbogen
 - Prüfung am iPhone

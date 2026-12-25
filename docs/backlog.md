@@ -58,7 +58,7 @@ Der Anlass je Karte ist in `docs/briefing-p0-anlaesse-grundlage.md` ausgearbeite
 Was dafür nötig wird:
 
 - Der Anlass wird eine Eigenschaft der Karte, mit eigenen Wörtern in den Effekten, eigenen Sprüchen und eigenem Standardtext.
-- Adresse und Projektname heißen heute „weihnachtsgruss“. Für andere Anlässe braucht es einen neutralen Namen oder eine zweite Adresse.
+- Adresse und Projektname heißen heute „weihnachtsgruss“. Entschieden am 25.12.2026: eine neue, neutrale Adresse für alle Anlässe, die alte bleibt für die verschickten Links. Der Name ist offen: generisch, für alle Sprachen, ohne „Jankowski“.
 
 ### 5. Internationalisierung
 
@@ -161,7 +161,8 @@ Hängt an Punkt 7 (eigene Bilder) und Punkt 4 (Anlässe). Der Urlaubsgruß ist d
 Von Thorsten am 25.12.2026 verlangt: Der Absender muss sich je Karte ändern lassen. Ausgearbeitet in `docs/briefing-p0-anlaesse-grundlage.md`, Teil 3.
 
 - Heute gilt ein Absender für alle Karten, aus `NEXT_PUBLIC_ABSENDER`: „Die Jankowskis: Claudia, Thorsten, Arthur, Richard“.
-- Soll: Die Vorgabe bleibt. Je Karte lässt sich ein anderer Absender setzen, etwa nur ein Teil der Familie oder Thorsten allein.
+- Soll: Die Vorgabe bleibt. Je Karte lässt sich ein anderer Absender wählen.
+- Entschieden am 25.12.2026: feste Auswahl aus sieben Absendern, kein freies Tippen. Die Jankowskis, Claudia und Thorsten, Arthur und Richard, Thorsten, Claudia, Arthur, Richard. Schreibt eine Person, stehen die Texte in der Ich-Form.
 - Betroffen sind das Schlussplakat mit seiner Regel für den Artikel, die Absenderzeile im Anschreiben und am Schluss, der Text im Bild der Linkvorschau und die Beschreibung des Links („… von den Jankowskis“).
 - Bei Stufe 2 von Version 2.0 mitdenken: `docs/texte-v2.md` führt `absender` und `link.beschreibung` als feste Texte je Sprache. Mit einem Absender je Karte sind das nur noch die Vorgaben.
 - Verschickte Karten behalten ihren Absender.
@@ -177,6 +178,12 @@ Stand 25.12.2026.
 5. Punkt 8, der Umzug zu Supabase: außerhalb der Saison.
 6. Punkt 2, Geburtstage, nach `docs/briefing-p0-geburtstag.md`: am besten nach dem Umzug, weil je Person und Jahr eine Karte entsteht.
 7. Punkt 6, Social Media: hängt an nichts und passt in jede Lücke. Als erster Schritt reicht ein Standbild der Karte in den Social-Formaten.
+
+## Offen
+
+- Name der neuen, neutralen Adresse.
+- `docs/texte-v2.md`: Gegenlesen der englischen und spanischen Texte durch Muttersprachler, danach die Freigabe.
+- Texte, die Thorsten für die neuen Anlässe liefert: `docs/texte-ich-form.md`, `docs/texte-urlaub.md`, `docs/texte-geburtstag.md`.
 
 ## Offen aus den bisherigen Runden
 

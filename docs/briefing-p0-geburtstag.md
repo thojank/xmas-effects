@@ -1,10 +1,8 @@
 # Briefing für p0: Geburtstagsgruß – der Tag als Stoff
 
-**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Sechs Entscheidungen von Thorsten stehen am Ende offen.
+**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Die Entscheidungen hat Thorsten am 25.12.2026 getroffen, sie stehen am Ende.
 
-**Voraussetzung:** `docs/briefing-p0-anlaesse-grundlage.md` ist ganz zusammengeführt. Von dort kommen der Anlass je Karte, die Vorschlagsliste mit Häkchen, der Gruß aus der Vorgabe, der Baustein „Zahlen“, die freien Seiten und der Absender je Karte. Dieses Briefing baut davon nichts neu.
-
-**Empfohlen:** erst nach dem Umzug der Daten zu Supabase (`docs/backlog.md` Punkt 8). Warum, steht unter T7 und in Entscheidung B3.
+**Voraussetzungen:** `docs/briefing-p0-anlaesse-grundlage.md` ist ganz zusammengeführt, und die Daten sind zu Supabase umgezogen (`docs/backlog.md` Punkt 8). Dort sind Person und Karte getrennt. Von dort kommen der Anlass je Karte, die Vorschlagsliste mit Häkchen, der Gruß aus der Vorgabe, der Baustein „Zahlen“, die freien Seiten und der Absender je Karte. Dieses Briefing baut davon nichts neu.
 
 Es löst aus `docs/backlog.md` Punkt 2 ein, soweit er die Karte betrifft. Kalender und Erinnerung baut nicht p0, siehe „Was Claude übernimmt“.
 
@@ -38,9 +36,8 @@ Alles aus „Was für alle Teile gilt“ in der Grundlage. Dazu:
 
 ### T1 Der Geburtstag gehört zur Person
 
-- Neues Feld in Baserow: `Geburtstag`, Typ Text. Thorsten legt es an. Siehe Entscheidung B5.
-- Form: `28.12.` ohne Jahr oder `28.12.1970` mit Jahr. Das Jahr darf fehlen.
-- Fehlt das Feld, meldet die Versandseite es wie andere fehlende Felder, und der Anlass `geburtstag` wird nicht angeboten.
+- Der Geburtstag ist eine Angabe zur Person, nicht zur Karte: Tag, Monat und, wenn bekannt, das Jahr. Das Jahr darf fehlen.
+- Nach dem Umzug liegen die Personen in einer eigenen Tabelle in Supabase. Schlag im Plan vor, wie der Geburtstag dort steht. Siehe Entscheidung B5.
 - Das Formular der Gestaltung zeigt und ändert den Wert. Ungültiges wird nicht gespeichert, der 30.2. etwa.
 - Der 29.2.: Auf der Karte steht der 29.2. Für „nächster Geburtstag“ zählt in Jahren ohne Schalttag der 28.2. Sag im Plan, wenn du es anders lösen willst.
 
@@ -131,9 +128,9 @@ Für den Filter „Geburtstag“ in der Versandübersicht:
 
 ### T9 Jedes Jahr eine Karte
 
-- Ein Geburtstagsgruß gilt für ein Jahr. Im nächsten Jahr entsteht eine neue Karte mit eigenem Link, die alte bleibt, wie sie verschickt wurde.
-- Mit dem Modell „eine Zeile ist eine Karte“ heißt das: je Person und Jahr eine Zeile. Bei 94 Geburtstagen wächst die Tabelle schnell, und Name und Geburtstag stehen mehrfach darin. Das ist der Grund für die Empfehlung, erst nach dem Umzug zu Supabase zu beginnen. Dort sind Person und Karte getrennt.
-- „Empfänger übernehmen“ aus der Grundlage kann für diesen Anlass die Gestaltung des Vorjahrs als Ausgangspunkt mitnehmen: Schrift, Farben, Seiten. Nicht den Stoff und nicht `fuerJahr`.
+- Ein Geburtstagsgruß gilt für ein Jahr. Im nächsten Jahr entsteht für dieselbe Person eine neue Karte mit eigenem Link. Die alte bleibt, wie sie verschickt wurde.
+- Die neue Karte nimmt die Gestaltung des Vorjahrs als Ausgangspunkt: Schrift, Farben, Seiten. Nicht den Stoff und nicht `fuerJahr`.
+- Die Übersicht zeigt je Person die Karte für den nächsten Geburtstag. Frühere Karten sind von dort erreichbar.
 - Siehe Entscheidungen B3 und B4.
 
 ### Abnahme Teil 2
@@ -154,10 +151,10 @@ Für den Filter „Geburtstag“ in der Versandübersicht:
 Der Kalender bleibt außerhalb der App. Die App bekommt keine Anmeldung bei Google.
 
 - Thorstens Geburtstage liegen in einem eigenen Kalender, 94 Termine mit Name und oft dem Jahr im Titel.
-- Ein Skill in Claude liest diesen Kalender, schlägt Werte für das Feld `Geburtstag` vor und legt nach Thorstens Ja Zeilen über den Baserow-Connector an.
+- Ein Skill in Claude liest diesen Kalender, schlägt Geburtstage für die Personen vor und trägt sie nach Thorstens Ja ein.
 - Derselbe Skill trägt verschickte Grüße in die Beschreibung des Kalendertermins ein und erinnert vor einem Geburtstag.
 
-Für p0 folgt daraus nur eines: Die Form des Felds `Geburtstag` aus T1 ist die Schnittstelle. Ändere sie nicht ohne Rückfrage.
+Für p0 folgt daraus nur eines: Wie der Geburtstag bei der Person steht, ist die Schnittstelle zu diesem Skill. Ändere sie nach der Freigabe des Plans nicht ohne Rückfrage.
 
 ## Nicht in diesem Briefing
 
@@ -165,21 +162,21 @@ Für p0 folgt daraus nur eines: Die Form des Felds `Geburtstag` aus T1 ist die S
 - Fotos in der Schrift (`docs/konzept-bilder.md`)
 - alles, was in der Grundlage steht
 
-## Entscheidungen, die bei Thorsten liegen
+## Entscheidungen
 
-| Nr. | Frage | Empfehlung |
+Von Thorsten am 25.12.2026 entschieden.
+
+| Nr. | Frage | Entschieden |
 |---|---|---|
-| B1 | Woher kommen die Bezüge zum Tag? | Aus der Tagesseite der Wikipedia, die KI wählt nur daraus. Die KI aus dem Gedächtnis erfindet Geburtstage. Nur Tippen ginge auch, ist aber mühsam. |
+| B1 | Quelle der Bezüge zum Tag | Die Tagesseite der Wikipedia. Die KI wählt nur daraus. |
 | B2 | Alter auf der Karte | Nur mit Schalter, Vorgabe aus. |
-| B3 | Vor oder nach dem Umzug zu Supabase? | Danach. Je Person und Jahr eine Zeile ist in Baserow machbar, aber unschön. |
-| B4 | Jedes Jahr eine neue Karte je Person? | Ja, mit der Gestaltung des Vorjahrs als Ausgangspunkt. |
-| B5 | Feld `Geburtstag` in Baserow als Text in der Form `28.12.` oder `28.12.1970`? | Ja. |
+| B3 | Zeitpunkt | Nach dem Umzug zu Supabase. |
+| B4 | Jedes Jahr eine neue Karte je Person | Ja, mit der Gestaltung des Vorjahrs als Ausgangspunkt. |
+| B5 | Wo der Geburtstag steht | Folgt aus B3: bei der Person in Supabase, nicht als Feld in Baserow. Die Form schlägt p0 im Plan vor. |
 | B6 | Namen aus dem eigenen Kreis, die den Tag teilen | Nur als Hinweis für Thorsten in der Übersicht, nie von selbst auf einer Karte. |
 
 ## Was Thorsten noch liefert
 
-- die Entscheidungen B1 bis B6
-- das Feld `Geburtstag` in Baserow
 - `docs/texte-geburtstag.md`: Gruß, Sprüche, Standard-Anschreiben, Titel und Text der Linkvorschau, die zwölf Sternzeichen, die Sätze um die Zahlen, je Sprache
 - Prüfung am iPhone
 
