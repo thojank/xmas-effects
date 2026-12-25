@@ -32,6 +32,11 @@
 /* Nach innen, sonst schnitte der Rand der Tabelle den Rahmen ab. */
 .rahmen :is(.ag-header-cell, .ag-cell):focus-visible { outline: 3px solid var(--gold); outline-offset: -3px; }
 
+/* ---------- Festgehaltener Name ---------- */
+/* AG Grid legt über die Farbe der Zeile noch eine deckende Fläche. Die Hervorhebung einer neuen Zeile endete sonst am Namen. */
+.rahmen .ag-row > .ag-grid-pinned-left-cells { background-image: none; }
+.rahmen .ag-cell.ag-cell-last-left-pinned { border-right: 1px solid var(--linie); }
+
 /* ---------- Zellen ---------- */
 /* Offen nach außen: Die Meldung von KurzLink und der Fokusrahmen ragen über ihre Zelle hinaus. */
 .rahmen .ag-cell {
@@ -48,10 +53,13 @@
 .rahmen .art { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: var(--leise); }
 .rahmen .notiz { -webkit-line-clamp: 4; white-space: pre-line; overflow-wrap: anywhere; }
 .rahmen small { color: var(--leise); }
+/* So bleibt der Code am Ende der langen echten Adresse in der schmalen Spalte auf einer Zeile. */
+.rahmen .zelle-kurzlink { padding-right: 0.25rem; }
+.rahmen .zelle-kurzlink .link { font-size: 0.75rem; }
 
 /* ---------- Meldungen von KurzLink ---------- */
 /* Die Zeile ist fest 112 px hoch, neben der Zelle ist aber Platz. Dort verdecken Meldungen weder Link noch Knöpfe.
-   `--platz` und die Seite bestimmt Tabelle.tsx beim Klick. */
+   `--platz` und `data-meldung` bestimmt Tabelle.tsx beim Klick. */
 .rahmen .zelle-kurzlink { z-index: 1; }
 .rahmen .zelle-kurzlink :is(.rueckmeldung, .meldung) {
   position: absolute; inset: 0.4rem 100% 0.4rem auto; width: max-content; max-width: min(44rem, var(--platz, 18rem)); height: fit-content; max-height: calc(100% - 0.8rem);
@@ -59,12 +67,18 @@
   background: color-mix(in srgb, var(--grund) 94%, var(--text)); font-size: 0.8rem; line-height: 1.35; overflow-wrap: anywhere;
 }
 .rahmen .zelle-kurzlink .meldung { border-color: var(--akzent); color: var(--text); }
-.rahmen.meldung-rechts .zelle-kurzlink :is(.rueckmeldung, .meldung) { inset-inline: 100% auto; }
+.rahmen[data-meldung='rechts'] .zelle-kurzlink :is(.rueckmeldung, .meldung) { inset-inline: 100% auto; }
+/* Sind Name und Kurzlink breit gezogen, ist daneben kein Platz mehr. */
+.rahmen:is([data-meldung='oben'], [data-meldung='unten']) .zelle-kurzlink :is(.rueckmeldung, .meldung) { inset: auto 0 100%; width: auto; max-width: none; margin: 0; }
+.rahmen[data-meldung='unten'] .zelle-kurzlink :is(.rueckmeldung, .meldung) { inset: 100% 0 auto; }
+.rahmen:is([data-meldung='oben'], [data-meldung='unten']) .ag-row:has(.zelle-kurzlink :is(.meldung, .rueckmeldung:not(:empty))) { z-index: 1; }
 /* Kopiert, aber der Status ließ sich nicht speichern: Dann stehen beide da, die kurze unter den Knöpfen. */
 .rahmen .zelle-kurzlink .kurzlink:has(> .meldung) > .rueckmeldung { inset: auto auto 0 0.75rem; margin: 0; padding: 0; border: 0; }
 
 /* ---------- Neue Zeile ---------- */
-.rahmen .ag-row.neu-da { animation: neu-da 2.4s ease-out; }
+/* Deckend gemischt, anders als in der Liste: Der festgehaltene Name erbt die Farbe und läge sonst doppelt darüber. */
+.rahmen .ag-row.neu-da { animation: neu-da-zeile 2.4s ease-out; }
+@keyframes neu-da-zeile { from { background-color: color-mix(in srgb, var(--gold) 34%, var(--grund)); } }
 
 /* ---------- Leere Ansicht ---------- */
 .rahmen .ag-overlay-no-rows-wrapper { align-items: flex-start; justify-content: flex-start; }
@@ -88,5 +102,5 @@
 @media (hover: none) { .rahmen .ag-header-cell-resize::after { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) {
   /* Wie in der Liste: Die Farbe steht still da, bis die Klasse wieder verschwindet. */
-  .rahmen .ag-row.neu-da { background: color-mix(in srgb, var(--gold) 16%, transparent); }
+  .rahmen .ag-row.neu-da { background-color: color-mix(in srgb, var(--gold) 16%, var(--grund)); }
 }

@@ -49,6 +49,7 @@ const THEMA = createTheme().withParams({
   wrapperBorderRadius: 0,
   columnBorder: KEINE_LINIE,
   headerColumnBorder: KEINE_LINIE,
+  pinnedColumnBorder: { style: 'solid', width: 1, color: 'var(--linie)' },
   rowBorder: { style: 'solid', width: 1, color: 'var(--linie)' },
   headerRowBorder: { style: 'solid', width: 1, color: 'var(--linie)' },
   headerHeight: '2.75rem',
@@ -60,7 +61,8 @@ const THEMA = createTheme().withParams({
   headerColumnResizeHandleColor: 'var(--rand)',
   headerColumnResizeHandleHeight: '1rem',
   headerColumnResizeHandleWidth: '1px',
-  oddRowBackgroundColor: 'transparent',
+  // Deckend: Unter dem festgehaltenen Namen rollen die anderen Spalten durch.
+  oddRowBackgroundColor: 'var(--grund)',
   rowHoverColor: 'var(--hauch)',
   focusShadow: 'none',
   scrollbarThumbColor: 'var(--rand)',
@@ -141,10 +143,23 @@ const nach = (spalte: Sortierspalte): Pick<ColDef<Zeile>, 'sortable' | 'comparat
 });
 
 // Ohne `field`: Sonst frischte AG Grid eine Zelle nur auf, wenn sich genau dieser eine Wert ändert.
+//
+// Name, Karte, Status und Kurzlink sind zusammen 640 px breit. So passen sie auch bei 720 px Fensterbreite ohne
+// seitliches Rollen in die 656 px der Tabelle, selbst neben einer festen Bildlaufleiste. Der Name steht vor der Karte,
+// weil Festgehaltenes immer außen liegt. Hielte man die Karte mit fest, bliebe neben dem Kurzlink kein Platz für Meldungen.
 const SPALTEN: (ColDef<Zeile> & { colId: Spalte; headerName: string })[] = [
+  // Ist Festgehaltenes breiter als die Tabelle, lässt AG Grid es los oder sperrt mit `lockPinned` das seitliche Rollen.
+  // Die Obergrenze verhindert beides: Bei 720 px bleibt daneben Platz für den breitesten Kurzlink.
+  {
+    colId: 'name', headerName: 'Name', width: 180, minWidth: 128, maxWidth: 288, pinned: 'left', lockPinned: true, cellRenderer: Name,
+    suppressNavigable: false, ...nach('name'),
+  },
   { colId: 'karte', headerName: 'Karte', width: 76, minWidth: 76, cellRenderer: Karte, suppressNavigable: false },
-  { colId: 'name', headerName: 'Name', width: 208, minWidth: 128, cellRenderer: Name, suppressNavigable: false, ...nach('name') },
-  { colId: 'status', headerName: 'Status', width: 128, minWidth: 120, cellRenderer: Status, ...nach('status') },
+  { colId: 'status', headerName: 'Status', width: 120, minWidth: 120, cellRenderer: Status, ...nach('status') },
+  {
+    colId: 'kurzlink', headerName: 'Kurzlink', width: 264, minWidth: 264, maxWidth: 360, cellRenderer: Kurzlink, cellClass: 'zelle-kurzlink',
+    suppressNavigable: ({ data }) => !data?.link,
+  },
   { colId: 'verschickt', headerName: 'Verschickt', width: 124, minWidth: 104, cellRenderer: Verschickt, cellClass: 'zahl', ...nach('verschickt') },
   { colId: 'geoeffnet', headerName: 'Geöffnet', width: 124, minWidth: 104, cellRenderer: Geoeffnet, cellClass: 'zahl', ...nach('geoeffnet') },
   {
@@ -154,11 +169,6 @@ const SPALTEN: (ColDef<Zeile> & { colId: Spalte; headerName: string })[] = [
   {
     colId: 'antwort', headerName: 'Antwort', flex: 1, minWidth: 240, cellRenderer: AntwortZelle, cellClass: 'zelle-antwort',
     suppressNavigable: ohneKnopf, ...nach('antwort'),
-  },
-  // Die Obergrenze lässt auch bei 720 px neben der Zelle Platz für ihre Meldungen.
-  {
-    colId: 'kurzlink', headerName: 'Kurzlink', width: 288, minWidth: 264, maxWidth: 360, cellRenderer: Kurzlink, cellClass: 'zelle-kurzlink',
-    suppressNavigable: ({ data }) => !data?.link,
   },
   { colId: 'notiz', headerName: 'Notiz', width: 192, minWidth: 96, cellRenderer: Notiz, ...nach('notiz') },
   { colId: 'telefon', headerName: 'Telefon', width: 168, minWidth: 96, cellRenderer: Telefon, cellClass: 'zahl' },
@@ -175,6 +185,13 @@ type Spaltenstand = { versteckt: Spalte[]; breiten: ColumnSizeState[] };
 
 const STANDARD: Spaltenstand = { versteckt: ['notiz', 'telefon'], breiten: [] };
 
+/**
+ * Standardbreiten vor Fassung 2. Gespeichert werden immer alle Breiten, auch wenn man nur eine Spalte ausblendet. Diese
+ * Werte hat also meist niemand gewählt, und mit ihnen ragte der Kurzlink bei 720 px wieder aus der Tabelle.
+ */
+const FASSUNG = 2;
+const FRUEHER: Partial<Record<Spalte, number>> = { name: 208, status: 128, kurzlink: 288 };
+
 /** Name lässt sich nicht ausblenden, sonst wüsste man nicht mehr, wessen Zeile man sieht. */
 const WAEHLBAR = SPALTEN.filter(({ colId }) => colId !== 'name');
 
@@ -185,6 +202,7 @@ function pruefeSpalten(roh: unknown): Spaltenstand {
   if (typeof roh !== 'object' || roh === null) return STANDARD;
   const versteckt = 'versteckt' in roh ? roh.versteckt : null;
   const breiten = 'breiten' in roh ? roh.breiten : null;
+  const alt = !('fassung' in roh) || roh.fassung !== FASSUNG;
   return {
     versteckt: Array.isArray(versteckt) ? WAEHLBAR.map(({ colId }) => colId).filter((id) => versteckt.includes(id)) : STANDARD.versteckt,
     breiten: !Array.isArray(breiten) ? [] : breiten.flatMap((eintrag: unknown): ColumnSizeState[] => {
@@ -192,6 +210,7 @@ function pruefeSpalten(roh: unknown): Spaltenstand {
       const spalte = SPALTEN.find(({ colId }) => colId === eintrag.colId);
       const width = 'width' in eintrag && istZahl(eintrag.width, 40, 2000) ? eintrag.width : undefined;
       const flex = 'flex' in eintrag && istZahl(eintrag.flex, 0.01, 100) ? eintrag.flex : undefined;
+      if (spalte && alt && width === FRUEHER[spalte.colId]) return [];
       return spalte && (width ?? flex) !== undefined ? [{ colId: spalte.colId, width, flex }] : [];
     }),
   };
@@ -209,6 +228,7 @@ function leseSpalten(): Spaltenstand {
 function merkeSpalten({ sources, state }: StateUpdatedEvent<Zeile>) {
   if (!sources.includes('columnSizing') && !sources.includes('columnVisibility')) return;
   const stand = {
+    fassung: FASSUNG,
     // Sind alle Spalten sichtbar, fehlt der Eintrag im Zustand ganz.
     versteckt: state.columnVisibility?.hiddenColIds ?? [],
     breiten: state.columnSizing?.columnSizingModel ?? [],
@@ -232,8 +252,11 @@ const zeilenId = ({ data }: GetRowIdParams<Zeile>) => String(data.e.id);
 const ZEILENKLASSEN = { 'neu-da': ({ data }: { data?: Zeile }) => data?.neu === true };
 const benenne = ({ api }: GridReadyEvent<Zeile>) => api.setGridAriaProperty('label', 'Empfänger');
 
-/** Schmaler als das liest sich eine Meldung neben der Zelle nicht mehr gut, in px. */
-const MELDUNG_BREITE = 290;
+/** Schmaler als das passt der längste eigene Text von KurzLink nicht mehr in die Höhe der Zeile, in px. */
+const MELDUNG_BREITE = 190;
+
+/** So breit liegt die senkrechte Bildlaufleiste von AG Grid am rechten Rand über den Zeilen, in px. */
+const LEISTE = 16;
 
 type Kontext = { onLies: (id: number) => void };
 
@@ -289,7 +312,9 @@ export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz }: P
 
   /**
    * Meldungen von KurzLink erscheinen neben der Zelle, dort ist mehr Platz. Vor dem Klick steht nicht fest, auf
-   * welcher Seite. Außerdem rückt eine angeschnittene Zeile ganz in Sicht, sonst wäre es auch ihre Meldung.
+   * welcher Seite. Links endet er am festgehaltenen Namen, darunter verschwände die Meldung. Nur wenn Name und Kurzlink
+   * breit gezogen sind, reicht er nirgends, dann steht sie über oder unter der Zeile. Außerdem rückt eine
+   * angeschnittene Zeile ganz in Sicht, sonst wäre es auch ihre Meldung.
    */
   const schaffePlatz = useCallback(({ api, column, node, event }: CellClickedEvent<Zeile>) => {
     const flaeche = rahmen.current;
@@ -297,18 +322,21 @@ export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz }: P
     if (!flaeche || !zelle) return;
     api.ensureNodeVisible(node);
     api.ensureColumnVisible(column);
+    const name = api.getColumn('name')?.getActualWidth() ?? 0;
     const miss = () => {
       const [aussen, innen] = [flaeche.getBoundingClientRect(), zelle.getBoundingClientRect()];
-      return { links: innen.left - aussen.left, rechts: aussen.right - innen.right };
+      const [links, rechts] = [innen.left - aussen.left - name, aussen.right - innen.right - LEISTE];
+      return { links, rechts, breite: Math.floor(Math.max(links, rechts)), unten: innen.top + innen.bottom < aussen.top + aussen.bottom };
     };
     let platz = miss();
-    if (Math.max(platz.links, platz.rechts) < MELDUNG_BREITE) {
-      api.ensureColumnVisible(column, 'end');
+    if (platz.breite < MELDUNG_BREITE) {
+      // Gleich hinter den Namen gerollt, liegt aller Platz auf einer Seite.
+      api.ensureColumnVisible(column, 'start');
       platz = miss();
     }
-    const nachRechts = platz.links < MELDUNG_BREITE && platz.rechts > platz.links;
-    flaeche.classList.toggle('meldung-rechts', nachRechts);
-    flaeche.style.setProperty('--platz', `${Math.floor(nachRechts ? platz.rechts : platz.links)}px`);
+    const daneben = platz.rechts > platz.links ? 'rechts' : 'links';
+    flaeche.dataset.meldung = platz.breite >= MELDUNG_BREITE ? daneben : platz.unten ? 'unten' : 'oben';
+    flaeche.style.setProperty('--platz', `${platz.breite}px`);
   }, []);
 
   // AG Grid setzt den Fokus auf die ganze Zelle. Kam er mit Tab, geht er gleich weiter auf ihr Bedienelement.
