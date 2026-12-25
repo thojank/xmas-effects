@@ -210,7 +210,7 @@ function pruefeSpalten(roh: unknown): Spaltenstand {
       const spalte = SPALTEN.find(({ colId }) => colId === eintrag.colId);
       const width = 'width' in eintrag && istZahl(eintrag.width, 40, 2000) ? eintrag.width : undefined;
       const flex = 'flex' in eintrag && istZahl(eintrag.flex, 0.01, 100) ? eintrag.flex : undefined;
-      if (spalte && alt && width === FRUEHER[spalte.colId]) return [];
+      if (spalte && alt && width !== undefined && width === FRUEHER[spalte.colId]) return [];
       return spalte && (width ?? flex) !== undefined ? [{ colId: spalte.colId, width, flex }] : [];
     }),
   };
