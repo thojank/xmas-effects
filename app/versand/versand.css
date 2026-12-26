@@ -1,6 +1,6 @@
 /* Die beiden Wahlfelder stehen auch auf Seiten ohne .gestalten und bringen ihre Werte deshalb selbst mit. */
 .versand, .gestalten, .farbwahl, .schriftwahl { --gold: #d9b45a; }
-.gestalten, .farbwahl, .schriftwahl {
+.gestalten, .farbwahl, .schriftwahl, .bilder {
   --linie: color-mix(in srgb, var(--text) 16%, transparent);
   --rand: color-mix(in srgb, var(--text) 32%, transparent);
   --hauch: color-mix(in srgb, var(--text) 6%, transparent);
@@ -248,6 +248,71 @@ small.lagesuche { display: block; }
   .uebersicht *, .uebersicht *::before, .uebersicht *::after { animation: none !important; transition: none !important; }
   /* Statt des Verblassens steht die Farbe still da, bis die Klasse wieder verschwindet. */
   .eintrag.neu-da { background: color-mix(in srgb, var(--gold) 16%, transparent); }
+}
+
+/* ---------- Bilder ---------- */
+.versand.bilder { max-width: 90rem; padding: 1.25rem 1rem 3rem; }
+.bilder :is(h2, h3, p) { margin: 0; }
+.bilder :is(h2, h3) { line-height: 1.2; border-radius: 0.3rem; }
+.bilder :is(a, h2, h3, ul):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.bilder .meldung { margin-block: 0.75rem; color: var(--text); overflow-wrap: anywhere; }
+/* Graustufen wie auf der Karte: Dort zählt nur die Helligkeit. */
+.bilder img { display: block; filter: grayscale(1); }
+
+/* Auch der Abschnitt „Bild“ in der Gestaltung lädt hoch, deshalb hängt hier nichts an .bilder. */
+.hochladen { display: grid; justify-items: start; gap: 0.6rem; }
+.hochladen > label { font-size: 0.9rem; color: var(--leise); }
+.hochladen .feld { max-width: 34rem; padding-block: 0.6rem; }
+.hochladen p { margin: 0; }
+.hochladen-hinweis { display: grid; gap: 0.25rem; font-size: 0.9rem; }
+.hochladen-hinweis strong { color: var(--text); }
+.hochladen-stand:empty { display: none; }
+.hochladen ul {
+  display: grid; width: 100%; max-width: 45rem; max-height: 22rem; margin: 0; padding: 0; overflow-y: auto; border-block: 1px solid var(--linie); list-style: none;
+}
+.hochladen li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; min-height: 2.75rem; padding: 0.4rem 0; font-size: 0.9rem; }
+.hochladen li + li { border-top: 1px solid var(--linie); }
+.hochladen-name { flex: 1 1 10rem; min-width: 0; overflow-wrap: anywhere; }
+.hochladen-text { flex: 1 1 12rem; color: var(--leise); }
+.hochladen-text[role='alert'] { color: var(--text); padding-left: 0.6rem; border-left: 2px solid var(--akzent); }
+
+.bilder > .hochladen { margin-top: 1.5rem; }
+.vorratskopf { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 0.75rem 1.5rem; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--rand); }
+.vorratskopf h2 { font-size: 1.35rem; }
+.vorratskopf p { margin-top: 0.25rem; font-variant-numeric: tabular-nums; }
+.bilder .rueckmeldung { color: var(--gold); }
+.vorratskopf ~ p.rueckmeldung { margin-top: 0.75rem; }
+
+.vorrat { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(10.25rem, 100%), 1fr)); gap: 1.75rem 1rem; margin: 1.5rem 0 0; padding: 0; list-style: none; }
+.bild { display: flex; flex-direction: column; gap: 0.5rem; min-width: 0; }
+/* Ganz statt beschnitten: Welcher Ausschnitt auf die Karte kommt, entscheidet erst die Gestaltung. */
+.bild > img { width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 0.6rem; background: var(--hauch); }
+.bild h3 { font-size: 1rem; overflow-wrap: anywhere; }
+.bild > p { font-size: 0.85rem; line-height: 1.4; overflow-wrap: anywhere; }
+.bild-angaben { font-variant-numeric: tabular-nums; }
+.bild > .tasten { margin-top: auto; }
+.bild > .tasten .taste, .bild form .taste { flex: 1 1 auto; justify-content: center; padding-inline: 0.75rem; }
+.bild form { display: grid; gap: 0.5rem; }
+.bild .feld { min-width: 0; padding-inline: 0.6rem; }
+
+.aufraeumen { display: grid; gap: 1rem; margin-top: 1rem; padding: 1.1rem 0; border-block: 1px solid var(--rand); animation: herein 0.35s var(--ruhe) both; }
+.aufraeumen > h3 { justify-self: start; font-size: 1.1rem; }
+.aufraeumen ul {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0.6rem 1.5rem; max-height: 22rem; margin: 0; padding: 0;
+  overflow-y: auto; list-style: none;
+}
+.aufraeumen li { display: flex; align-items: center; gap: 0.75rem; min-width: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+.aufraeumen li span { min-width: 0; }
+.aufraeumen img { flex: none; width: 3.5rem; height: 3.5rem; object-fit: cover; border-radius: 0.35rem; background: var(--hauch); }
+.loeschfrage-text { flex: 0 1 auto; min-height: 0; margin: 1rem 0 1.5rem; overflow-y: auto; line-height: 1.5; }
+.loeschfrage-text ul { margin: 0.5rem 0 1rem; padding-left: 1.25rem; overflow-wrap: anywhere; }
+.loeschfrage-text p { color: var(--text); }
+@media (min-width: 720px) {
+  .versand.bilder { padding: 2rem 2rem 3rem; }
+  .vorrat { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 2rem 1.5rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bilder * { animation: none !important; }
 }
 
 /* ---------- Karte gestalten ---------- */
