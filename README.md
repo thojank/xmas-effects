@@ -57,7 +57,7 @@ Jede Karte hat einen Anlass. Er bestimmt Gruß, Sprüche, Standard-Stichworte, S
 - Alles zu einem Anlass steht in einer Datei in `lib/anlaesse/`. `lib/anlass.ts` ist die eine Stelle, die der Code danach fragt.
 - „Probe“ gibt es nur im Musterbogen (`anlass=probe`). Statt Texten stehen dort die Schlüssel, dazu erfundene Vorschläge und Zahlen. So fällt auf, wo noch ein Weihnachtstext fest im Code steht.
 
-Solange nur ein Anlass wählbar ist, zeigt die Übersicht nichts davon. Mit dem zweiten erscheinen:
+Wählbar sind Weihnachten und Urlaub. In der Übersicht gibt es dafür:
 
 - **Anlass** beim Anlegen, vorbelegt mit dem zuletzt gewählten (Browser-Schlüssel `versand-anlass`), dazu eine Spalte und ein Filter. Die sechs Zahlen zählen dann, was der Filter zeigt.
 - **Empfänger übernehmen** legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Mit kommen Name, Ansprache, Telefon, Sprache, Link und Notiz. Alles andere beginnt leer. Vor dem Anlegen steht die Zahl der neuen Zeilen da. Vorhandene Zeilen ändert das nie.
@@ -101,6 +101,8 @@ Mit ausgefülltem `BASEROW_TOKEN` arbeitet auch der lokale Start mit der echten 
 | `NEXT_PUBLIC_ABSENDER` | Namenszeile auf deutschen Karten. Fehlt sie, gilt „Die Jankowskis: Claudia, Thorsten, Arthur, Richard“. |
 | `OPENROUTER_API_KEY` | Schlüssel für die KI, freiwillig. Fehlt er, sind nur die KI-Knöpfe gesperrt. |
 | `MODELL_ID` | Modell bei OpenRouter, freiwillig. Fehlt sie, gilt `openrouter/auto`. |
+| `HEIMATORT` | Breite und Länge von zu Hause, etwa `50.00,10.00`, freiwillig. Nur für die Entfernung auf Urlaubskarten. Fehlt er, entfällt sie. |
+| `ORTSDIENST_URL` | Adresse des Diensts für Ortsnamen, freiwillig. Fehlt sie, gilt `https://photon.komoot.io`. Leer schaltet den Dienst ab. |
 
 Auf Vercel stehen dieselben Variablen. Die beiden mit `NEXT_PUBLIC_` wirken erst nach einem neuen Deployment.
 
@@ -226,6 +228,20 @@ Nichts ist vorab angehakt, und gespeichert wird nur, was angehakt ist. Über Vor
 
 Weihnachten nutzt diese Auswahl nicht.
 
+### Urlaub: der Ort
+
+Eine Urlaubskarte braucht einen Ort. Ohne ihn lässt sie sich nicht speichern, und statt des Kurzlinks steht in der Übersicht ein Hinweis. Groß im Auftakt steht der Ort oder die Region, darunter „Für …“ und eine Zeile mit Region, Land und Datum. Auch Seitentitel und Vorschaubild zeigen den Ort.
+
+- **Tippen** geht immer. Nur der Name muss sein.
+- **Aus einem Foto lesen**: Der Browser liest Koordinaten, Höhe und Tag aus dem Foto (`lib/fotodaten.ts`). Das Foto verlässt ihn nicht. Fehlen die Ortsdaten, sagt das Formular es.
+- **Ortsname**: Mit den genauen Koordinaten fragt der Server einmal je Foto [Photon](https://photon.komoot.io) von komoot (`lib/ortsdienst.ts`). Der Dienst braucht keinen Schlüssel und erlaubt gelegentliche Anfragen. Die Daten stammen von OpenStreetMap (ODbL), das steht im Formular. Antwortet er nicht, wird getippt.
+- **Vorschläge zum Ort holen**: Die KI schlägt Grüße, Stichworte und Sätze vor. Sie erfährt nur Ort, Region und Land.
+- **Zahlen** rechnet der Code: Höhe, Koordinaten, Datum und mit `HEIMATORT` die Entfernung nach Hause.
+
+Gespeichert werden Koordinaten mit zwei Nachkommastellen, das ist etwa ein Kilometer, und vom Datum nur der Tag. Ohne gewählten Gruß steht in den Effekten der Ortsname.
+
+Kennt die Schrift ein Zeichen des Orts nicht, sagt das Formular, welches.
+
 ### Die Effekte
 
 | Effekt | Familie | Was passiert |
@@ -243,7 +259,7 @@ Weihnachten nutzt diese Auswahl nicht.
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`.
 
 `/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist.
 
@@ -262,17 +278,19 @@ Weihnachten nutzt diese Auswahl nicht.
 
 ## KI
 
-Beide Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, wenn du einen davon drückst.
+Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, wenn du einen davon drückst.
 
 | Knopf | Was er ändert | Was hinausgeht |
 |---|---|---|
 | „KI ändern lassen“ | Szenen, Sprüche, Farben, Schrift, Eigenschaften, Stichworte, Anschreiben, Gruß | Name, Sprache, „dir“ oder „euch“, Link als Text, Notizen der Gestaltungsseite, der aktuelle Stand dieser Felder und deine Anweisung |
+| „Vorschläge zum Ort holen“ | nichts, füllt nur die Auswahl | Ort, Region und Land einer Urlaubskarte |
 | „Mit KI verbessern“ | nur das Anschreiben | das Anschreiben, die Sprache und „dir“ oder „euch“ |
 
 - Telefon, Kurzcode und das Baserow-Feld `Notiz` gehen nie hinaus.
 - Den Link ruft die App nicht ab. Was das Modell über die Person wissen soll, gehört in die Notizen.
 - Ohne Anweisung macht die KI einen freien Vorschlag.
 - Das Ergebnis ist erst nach „Speichern“ fest. Unbrauchbare Antworten werden verworfen, dann bleibt alles, wie es war. Ist nur eine einzelne Farbe oder die Schrift ungültig, bleibt dort der bisherige Wert.
+- Bei Anlässen mit Auswahl der Inhalte lässt „KI ändern lassen“ die Stichworte in Ruhe. Dort gilt nur, was angehakt ist.
 - Den Schalter für Schnee ändert die KI nicht.
 - Texte kommen in der Sprache der Karte zurück. Zur Wahl stehen der KI nur Sprüche, die es in dieser Sprache gibt.
 - `npm run ki:check -- --sprache=es` (auch `de`, `en`, `alle`) schickt die echten Aufträge mit erfundenen Namen los und gibt die Antworten zum Lesen aus. `--anlass=<id>` wählt den Anlass.
@@ -283,7 +301,7 @@ Beide Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 BASEROW_TOKEN= VERSAND_CODE= OPENROUTER_API_KEY= npm run dev
 ```
 
-Die leeren Werte schlagen `.env.local`. Die App läuft dann mit sieben Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
+Die leeren Werte schlagen `.env.local`. Die App läuft dann mit zehn Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
 
 - `/k7m3xq`: Mara, Person, Standardkarte. Diese Seite zuerst öffnen. Kommt „Nicht gefunden“, läuft die App mit echten Daten.
 - `/versand`: Übersicht, oben steht „Du siehst Beispieldaten“
@@ -292,6 +310,7 @@ Die leeren Werte schlagen `.env.local`. Die App läuft dann mit sieben Beispiele
 - `/fuer/jonas-p7wd`: Jonas Beispiel, alte Karte mit eigenen Sprüchen
 - `/emc4rt` und `/hrt7fy`: Emily Carter und The Hartley Family, englisch
 - `/ucm8ra` und `/rtg9fa`: Lucía Romero und Familia Ortega, spanisch
+- `/tmk8pr`, `/ab9rsk` und `/nr7ksn`: Urlaubskarten aus Nerja, Clausthal-Zellerfeld und dem Harz
 
 Ist `NEXT_PUBLIC_BASIS_URL` gesetzt, beginnen die Kurzlinks in der Übersicht damit. Für die Beispiele nur den Code übernehmen und an `http://localhost:3000/` hängen.
 
