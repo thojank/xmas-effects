@@ -199,7 +199,8 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
       if (anzeige?.current) anzeige.current.textContent = text;
     };
     if (!szene) {
-      schreibe(!aktiv ? 'pausiert' : ausfall?.weg === weg && weg !== 'webgl' ? 'nicht verfügbar' : '…');
+      // Der Fehler selbst steht über dem Bild. Wo dafür kein Platz ist (Standbilder der Prüfseite), sagt es die Anzeige.
+      schreibe(!aktiv ? 'pausiert' : panne ? 'Fehler beim Zeichnen' : ausfall?.weg === weg && weg !== 'webgl' ? 'nicht verfügbar' : '…');
       return;
     }
     const s = szene;
@@ -261,7 +262,7 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
       seit = jetzt;
     });
     return melde;
-  }, [szene, aktiv, anzeige, ausfall, weg, t, ruhig, BREITE, HOEHE]);
+  }, [szene, aktiv, anzeige, ausfall, panne, weg, t, ruhig, BREITE, HOEHE]);
 
   return (
     <span

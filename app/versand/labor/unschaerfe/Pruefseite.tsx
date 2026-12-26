@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { STANDARD_SPRACHE } from '@/components/labor/texte';
+import type { Sprache } from '@/components/labor/texte';
 import { PRUEFSZENEN } from '@/components/labor/unschaerfe/pruefszenen';
 import type { Weg } from '@/components/labor/unschaerfe/vertrag';
 import { WEGE } from '@/components/labor/unschaerfe/wege';
@@ -11,7 +11,6 @@ import { LABORPFAD, bogenlink, type Laborstand } from '../stand';
 import { useLaborstand } from '../useLaborstand';
 import Wegwahl from './Wegwahl';
 
-const sprache = STANDARD_SPRACHE;
 const ALLE_WEGE: readonly Weg[] = WEGE.map(({ weg }) => weg);
 /** Welche Wege eine Szene zeigt. Schmelzen können nur zwei, die anderen liehen sich ohnehin den Weg „Stufen“. */
 const WEGE_JE_SZENE: Readonly<Record<string, readonly Weg[]>> = { schmelze: ['stufen', 'webgl'] };
@@ -21,7 +20,7 @@ const WEGE_JE_SZENE: Readonly<Record<string, readonly Weg[]>> = { schmelze: ['st
  * Sekunde, ohne Flackern und ohne Rand. Es läuft immer nur dieser eine Weg. Liefen mehrere nebeneinander, bremsten
  * sie sich gegenseitig, und keine Messung gälte für ihren Weg. Die anderen Wege stehen als Standbild daneben.
  */
-export default function Pruefseite({ anfang }: { anfang: Laborstand }) {
+export default function Pruefseite({ anfang, sprache }: { anfang: Laborstand; sprache: Sprache }) {
   const { stand, vorlage, ruhig, laedt, aendereBogen, aendereWerte, waehleWeg, waehleSzene } = useLaborstand(anfang, PRUEFSZENEN, sprache);
   const { bogen } = stand;
   const szene = PRUEFSZENEN.find(({ id }) => id === stand.szene) ?? PRUEFSZENEN[0];
