@@ -1,5 +1,6 @@
 import 'server-only';
 import { BEISPIELE } from '@/daten/beispiel';
+import { STANDARD_SPRACHE, leseSprache } from './sprache';
 import { planeUmzug } from './text';
 import { CODE_MUSTER, KUERZEL_MUSTER, type Empfaenger, type Typ } from './typen';
 
@@ -21,6 +22,7 @@ const umzugErlaubt = !baserowAktiv || process.env.VERCEL_ENV === 'production';
 const FELD = {
   name: 'Name',
   typ: 'Typ',
+  sprache: 'Sprache',
   telefon: 'Telefon',
   link: 'Link',
   kuerzel: 'Kuerzel',
@@ -42,6 +44,15 @@ const LANGE_FELDER: string[] = [FELD.anschreiben, FELD.gruss, FELD.antwort, FELD
 /** Feldtyp, wie er in Baserow heißt, für Hinweise auf fehlende Felder. */
 export function feldTyp(feld: string): string {
   return LANGE_FELDER.includes(feld) ? 'Langer Text' : 'Einzeiliger Text';
+}
+
+/** Was außer dem Typ noch zu einem Feld zu sagen ist, wenn es fehlt. */
+const FELDHINWEISE: Record<string, string> = {
+  [FELD.sprache]: 'Werte: de, en oder es, leer heißt Deutsch. Solange das Feld fehlt, bleiben alle Karten deutsch.',
+};
+
+export function feldHinweis(feld: string): string {
+  return FELDHINWEISE[feld] ?? '';
 }
 
 type Zeile = Record<string, unknown> & { id: number };
@@ -67,6 +78,8 @@ function ausZeile(z: Zeile): Empfaenger {
     id: z.id,
     name: text(z[FELD.name]),
     typ: leseTyp(text(z[FELD.typ])),
+    // Fehlt der Schlüssel, gibt es das Feld nicht, siehe `antwort`. Leer und Unbekanntes heißen Deutsch.
+    sprache: FELD.sprache in z ? leseSprache(text(z[FELD.sprache])) : null,
     telefon: text(z[FELD.telefon]),
     link: text(z[FELD.link]),
     kuerzel: text(z[FELD.kuerzel]),
@@ -148,6 +161,11 @@ export async function ladeTabelle(): Promise<Tabelle> {
     fehlendeFelder,
     vergeben: new Set(alle.flatMap((e) => [e.kuerzel, e.kuerzelAlt]).filter(Boolean)),
   };
+}
+
+/** Ob sich die Sprache einer Karte wählen lässt. Ohne das Feld `Sprache` ließe Baserow die Angabe wortlos fallen. */
+export function sprachfeldDa(tabelle: Tabelle): boolean {
+  return !tabelle.fehlendeFelder.includes(FELD.sprache);
 }
 
 /**
@@ -249,7 +267,7 @@ export async function legeEmpfaengerAn(neu: Aenderung): Promise<void> {
   if (!baserowAktiv) {
     BEISPIELE.push({
       id: Math.max(0, ...BEISPIELE.map((b) => b.id)) + 1,
-      name: '', typ: '', telefon: '', link: '', kuerzel: '', kuerzelAlt: '', anschreiben: '', gruss: '', status: '',
+      name: '', typ: '', sprache: STANDARD_SPRACHE, telefon: '', link: '', kuerzel: '', kuerzelAlt: '', anschreiben: '', gruss: '', status: '',
       angeschrieben: '', geoeffnet: '', aufrufe: 0, danke: '', antwort: '', notiz: '', karte: '',
       ...neu,
     });

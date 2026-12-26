@@ -3,14 +3,16 @@
 
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { SCHRIFTEN, STANDARD_SCHRIFT, schriftZu } from './schriften';
-import { SPRUECHE } from './sprueche';
-import { absenderTeile, rueckfrage, standardAnschreiben, type Absender } from './text';
+import { SPRACHEN, STANDARD_SPRACHE, anspracheVon, type Ansprache, type Sprache } from './sprache';
+import { SPRUECHE, kenntSpruch, spruchText, spruecheIn } from './sprueche';
+import { absenderIn, absenderTeile, rueckfrage, standardAnschreiben, type Absender } from './text';
 import type { Empfaenger, Typ } from './typen';
+import { WOERTERBUCH, type Woerterbuch } from './woerterbuch';
 
 /** Höchstlängen der freien Texte. Formulare und Prüfung nutzen dieselben Werte. */
 export const LAENGEN = { name: 80, anschreiben: 400, gruss: 400, notiz: 800, link: 300, telefon: 40, spruch: 90 } as const;
 
-/** Der Spruch einer Szene: einer aus SPRUECHE, ein eigener Text oder ausdrücklich keiner. */
+/** Der Spruch einer Szene: eine ID aus `SPRUCH_IDS`, ein eigener Text oder ausdrücklich keiner. */
 export type Spruchwahl = { id: string } | { text: string } | { kein: true };
 
 export type Einstellung = {
@@ -38,6 +40,8 @@ export type Einstellung = {
 export type Kartenstand = {
   name: string;
   typ: Typ;
+  /** Sprache aller Texte der Karte. Ohne das Feld `Sprache` in der Tabelle immer Deutsch. */
+  sprache: Sprache;
   /** Leer bedeutet Standardtext. */
   anschreiben: string;
   /** Leer bedeutet keine Zeile am Schluss. */
@@ -53,6 +57,9 @@ export type KartenSzene = { effekt: string; spruch: string; hinweis: string };
  */
 export type KartenDaten = {
   name: string;
+  /** Mit Sprache und Ansprache holt die Karte Knöpfe, Meldungen und Gruß aus dem Wörterbuch. */
+  sprache: Sprache;
+  ansprache: Ansprache;
   anschreiben: string;
   absender: Absender;
   gruss: string;
@@ -115,11 +122,10 @@ export const STANDARD: Einstellung = {
   notiz: '',
 };
 
-const HINWEISE: Record<string, string> = {
-  kugel: 'Schütteln oder mit dem Finger rühren',
+/** Welcher Baustein welchen Hinweis aus dem Wörterbuch trägt. */
+const HINWEISE: Record<string, keyof Woerterbuch['hinweis']> = {
+  kugel: 'schuetteln',
 };
-
-export const STANDARD_WORTE = ['Ruhe', 'Plätzchen', 'Lametta', 'Kerzen', 'Zeit', 'Schnee', 'Punsch', 'Freunde', 'Lichter', 'Pause'];
 
 /** Aus „https://www.instagram.com/name/“, „@name“ oder „name“ wird „name“. */
 function instaName(eingabe: string): string {
@@ -201,7 +207,7 @@ export function ordneSpruch(effekt: string, wahl: unknown): Spruchwahl | null {
   if (wahl.kein === true) return { kein: true };
   if (typeof wahl.text === 'string') return einzeilig(wahl.text) ? { text: einzeilig(wahl.text) } : null;
   const { id } = wahl;
-  return typeof id === 'string' && id !== standardSpruch(effekt) && SPRUECHE.some((s) => s.id === id) ? { id } : null;
+  return id !== standardSpruch(effekt) && kenntSpruch(id) ? { id } : null;
 }
 
 function leseSprueche(roh: Record<string, unknown>): Record<string, Spruchwahl> {
@@ -281,40 +287,55 @@ function ableiten(e: Einstellung): Look {
 
 export type SzeneMitSpruch = { effekt: string; spruch: string; art: 'standard' | 'liste' | 'eigen' | 'kein' };
 
-/** Die Szenen der Karte mit dem Text ihres Spruchs. Ohne Spruch ist der Text leer. */
-export function szenenMitSpruch(e: Einstellung): SzeneMitSpruch[] {
-  const textZu = (id: string) => SPRUECHE.find((s) => s.id === id)?.text ?? '';
+/**
+ * Die Szenen der Karte mit dem Text ihres Spruchs in der Sprache der Karte. Ohne Spruch ist der Text leer.
+ * Fehlt der gewählte Spruch in dieser Sprache, gilt der Standardspruch des Bausteins. Fehlt auch der, bleibt die
+ * Szene ohne Spruch. Eigene Texte bleiben, wie sie getippt sind.
+ */
+export function szenenMitSpruch(e: Einstellung, sprache: Sprache): SzeneMitSpruch[] {
   return e.szenen.map((effekt): SzeneMitSpruch => {
     const wahl = e.spruch[effekt];
-    if (!wahl) return { effekt, spruch: textZu(standardSpruch(effekt)), art: 'standard' };
+    const standard: SzeneMitSpruch = { effekt, spruch: spruchText(standardSpruch(effekt), sprache), art: 'standard' };
+    if (!wahl) return standard;
     if ('kein' in wahl) return { effekt, spruch: '', art: 'kein' };
-    return 'text' in wahl ? { effekt, spruch: wahl.text, art: 'eigen' } : { effekt, spruch: textZu(wahl.id), art: 'liste' };
+    if ('text' in wahl) return { effekt, spruch: wahl.text, art: 'eigen' };
+    const spruch = spruchText(wahl.id, sprache);
+    return spruch ? { effekt, spruch, art: 'liste' } : standard;
   });
 }
 
 /**
  * Die Einstellung als JSON für das Feld „Karte“. `sprueche` wiederholt die Sprüche als Text in der Form von vor
- * Runde 3: Solange noch eine ältere Fassung der Karte läuft, zeigt sie damit dieselben Sprüche. Gelesen wird
- * dieses Feld nur noch bei Karten ohne `spruch`.
+ * Runde 3, in der Sprache der Karte: Solange noch eine ältere Fassung der Karte läuft, zeigt sie damit dieselben
+ * Sprüche. Gelesen wird dieses Feld nur noch bei Karten ohne `spruch`.
  */
-export function alsKartenJson(e: Einstellung): string {
-  const sprueche = Object.fromEntries(szenenMitSpruch(e).filter(({ spruch }) => spruch).map(({ effekt, spruch }) => [effekt, spruch]));
+export function alsKartenJson(e: Einstellung, sprache: Sprache): string {
+  const sprueche = Object.fromEntries(szenenMitSpruch(e, sprache).filter(({ spruch }) => spruch).map(({ effekt, spruch }) => [effekt, spruch]));
   return JSON.stringify({ ...e, sprueche });
 }
 
 export function standVon(e: Empfaenger): Kartenstand {
-  return { name: e.name, typ: e.typ, anschreiben: e.anschreiben, gruss: e.gruss, einstellung: leseEinstellung(e.karte) };
+  return {
+    name: e.name, typ: e.typ, sprache: e.sprache ?? STANDARD_SPRACHE, anschreiben: e.anschreiben, gruss: e.gruss,
+    einstellung: leseEinstellung(e.karte),
+  };
 }
 
 /** Baut das Objekt für die öffentliche Karte, Feld für Feld, damit nichts Privates mitrutscht. */
 export function fuerKarte(stand: Kartenstand): KartenDaten {
+  const { sprache, typ } = stand;
+  const { hinweis } = WOERTERBUCH[sprache];
   return {
     name: stand.name,
-    anschreiben: stand.anschreiben.trim() || standardAnschreiben(stand.typ),
-    absender: absenderTeile(),
+    sprache,
+    ansprache: anspracheVon(typ),
+    anschreiben: stand.anschreiben.trim() || standardAnschreiben(typ, sprache),
+    absender: absenderTeile(absenderIn(sprache)),
     gruss: stand.gruss.trim(),
-    rueckfrage: rueckfrage(stand.typ),
-    szenen: szenenMitSpruch(stand.einstellung).map(({ effekt, spruch }) => ({ effekt, spruch, hinweis: HINWEISE[effekt] ?? '' })),
+    rueckfrage: rueckfrage(typ, sprache),
+    szenen: szenenMitSpruch(stand.einstellung, sprache).map(({ effekt, spruch }) => ({
+      effekt, spruch, hinweis: Object.hasOwn(HINWEISE, effekt) ? hinweis[HINWEISE[effekt]] : '',
+    })),
     worte: stand.einstellung.worte,
     look: ableiten(stand.einstellung),
   };
@@ -328,6 +349,7 @@ export function pruefeStand(roh: unknown, bisher: Kartenstand): Kartenstand {
   return {
     name: text(roh.name, bisher.name, LAENGEN.name).replace(/\s+/g, ' '),
     typ: roh.typ === 'person' || roh.typ === 'familie' || roh.typ === '' ? roh.typ : bisher.typ,
+    sprache: SPRACHEN.find(({ id }) => id === roh.sprache)?.id ?? bisher.sprache,
     anschreiben: text(roh.anschreiben, bisher.anschreiben, LAENGEN.anschreiben),
     gruss: text(roh.gruss, bisher.gruss, LAENGEN.gruss),
     einstellung: istObjekt(roh.einstellung) ? leseEinstellung(roh.einstellung) : bisher.einstellung,
@@ -336,8 +358,8 @@ export function pruefeStand(roh: unknown, bisher: Kartenstand): Kartenstand {
 
 /** JSON für `?entwurf=`. Adressen landen in Serverprotokollen, deshalb ohne Notizen und Instagram-Namen. */
 export function alsEntwurf(stand: Kartenstand): string {
-  const { name, typ, anschreiben, gruss, einstellung } = stand;
-  return JSON.stringify({ e: { ...einstellung, notiz: '', insta: '' }, gruss, anschreiben, name, typ });
+  const { name, typ, sprache, anschreiben, gruss, einstellung } = stand;
+  return JSON.stringify({ e: { ...einstellung, notiz: '', insta: '' }, gruss, anschreiben, name, typ, sprache });
 }
 
 export function leseEntwurf(roh: unknown, gespeichert: Kartenstand): Kartenstand {
@@ -347,7 +369,7 @@ export function leseEntwurf(roh: unknown, gespeichert: Kartenstand): Kartenstand
 
 /** Karte allein aus einem Entwurf, für die Vorschau im Browser. `null` heißt: nicht lesbar, bisheriges Bild behalten. */
 export function kartenDatenAus(entwurf: string): KartenDaten | null {
-  const stand = entpackeEntwurf(entwurf, { name: '', typ: '', anschreiben: '', gruss: '', einstellung: STANDARD });
+  const stand = entpackeEntwurf(entwurf, { name: '', typ: '', sprache: STANDARD_SPRACHE, anschreiben: '', gruss: '', einstellung: STANDARD });
   return stand && fuerKarte(stand);
 }
 
@@ -364,16 +386,17 @@ function entpackeEntwurf(roh: unknown, bisher: Kartenstand): Kartenstand | null 
 
 /**
  * Zufallsvorschlag: Stichworte, Notizen, Instagram-Name, Schneeschalter und die Auswahl der Stile bleiben.
- * Neu gewürfelt werden Stimmung, Farben, Schrift, die Reihenfolge der Szenen und ihre Sprüche.
+ * Neu gewürfelt werden Stimmung, Farben, Schrift, die Reihenfolge der Szenen und ihre Sprüche. Zur Wahl stehen nur
+ * Sprüche, die es in der Sprache der Karte gibt.
  */
-export function zufallsVorschlag(bisher: Einstellung): Einstellung {
+export function zufallsVorschlag(bisher: Einstellung, sprache: Sprache): Einstellung {
   const w = () => Math.random();
   const mische = <T,>(liste: readonly T[]) => [...liste].sort(() => w() - 0.5);
   // Paare, die sich widersprechen, kommen nicht zusammen vor.
   const stimmungen = [['ruhig'], ['gediegen'], ['festlich'], ['verspielt'], ['progressiv'], ['minimalistisch'], ['ruhig', 'gediegen'], ['verspielt', 'festlich'], ['ruhig', 'minimalistisch'], []];
   const { grund, schrift } = mische(FARBVORLAGEN)[0];
   const szenen = mische(bisher.szenen);
-  const sprueche = mische(SPRUECHE);
+  const sprueche = mische(spruecheIn(sprache));
   return {
     ...bisher,
     eigenschaften: [...stimmungen[Math.floor(w() * stimmungen.length)], ...(bisher.eigenschaften.includes('reizarm') ? ['reizarm'] : [])],
@@ -381,6 +404,9 @@ export function zufallsVorschlag(bisher: Einstellung): Einstellung {
     schrift: mische(SCHRIFTEN)[0].id,
     szenen,
     // Je Szene ein anderer Spruch aus der Liste. Sprüche abgewählter Stile bleiben stehen.
-    spruch: { ...bisher.spruch, ...Object.fromEntries(szenen.map((effekt, i) => [effekt, { id: sprueche[i % sprueche.length].id }])) },
+    spruch: {
+      ...bisher.spruch,
+      ...(sprueche.length > 0 && Object.fromEntries(szenen.map((effekt, i) => [effekt, { id: sprueche[i % sprueche.length].id }]))),
+    },
   };
 }
