@@ -1,4 +1,4 @@
-// Die vier Wege zur Auswahl. `webgl` wird erst geladen, wenn eine Kachel ihn wählt: Nur dann kommt three.js
+// Die vier Wege zur Auswahl. `webgl` wird erst geladen, wenn ein Bild ihn wählt: Nur dann kommt three.js
 // zum Browser. Diese Datei selbst bindet three.js nicht ein.
 
 import { css } from './css';

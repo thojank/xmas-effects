@@ -70,7 +70,7 @@ export function useLaborstand(anfang: Laborstand, experimente: readonly Experime
   const waehleWeg = useCallback((experiment: Experiment, weg: Weg) => {
     setStand((bisher) => ({ ...bisher, wege: { ...bisher.wege, [experiment.id]: weg } }));
   }, []);
-  const zeigeGross = useCallback((gross: string | null) => setStand((bisher) => ({ ...bisher, gross })), []);
+  const waehleSzene = useCallback((szene: string | null) => setStand((bisher) => ({ ...bisher, szene })), []);
 
-  return { stand, name, vorlage, ruhig, laedt: vorlage?.name !== name || vorlage.schrift !== schrift, aendereBogen, aendereWerte, waehleWeg, zeigeGross };
+  return { stand, name, vorlage, ruhig, laedt: vorlage?.name !== name || vorlage.schrift !== schrift, aendereBogen, aendereWerte, waehleWeg, waehleSzene };
 }

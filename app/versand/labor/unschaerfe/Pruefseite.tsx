@@ -5,89 +5,70 @@ import { STANDARD_SPRACHE } from '@/components/labor/texte';
 import { PRUEFSZENEN } from '@/components/labor/unschaerfe/pruefszenen';
 import type { Weg } from '@/components/labor/unschaerfe/vertrag';
 import { WEGE } from '@/components/labor/unschaerfe/wege';
-import Laborgross from '../Laborgross';
-import Laborkachel, { kachelId } from '../Laborkachel';
+import Laborplatz from '../Laborplatz';
 import Pult from '../Pult';
-import Reglerpult from '../Reglerpult';
-import type { Laborstand } from '../stand';
+import { LABORPFAD, bogenlink, type Laborstand } from '../stand';
 import { useLaborstand } from '../useLaborstand';
-import Zeitleiste from '../Zeitleiste';
+import Wegwahl from './Wegwahl';
 
 const sprache = STANDARD_SPRACHE;
+const ALLE_WEGE: readonly Weg[] = WEGE.map(({ weg }) => weg);
 /** Welche Wege eine Szene zeigt. Schmelzen können nur zwei, die anderen liehen sich ohnehin den Weg „Stufen“. */
 const WEGE_JE_SZENE: Readonly<Record<string, readonly Weg[]>> = { schmelze: ['stufen', 'webgl'] };
 
 /**
- * Dieselbe Szene auf allen Wegen nebeneinander, jede Kachel mit ihrer Bildrate. Ein Tipp zeigt einen Weg in voller
- * Kartengröße: Dort zählt die Bildrate, am iPhone mindestens 50 Bilder je Sekunde, ohne Flackern und ohne Rand.
+ * Eine Szene auf einem Weg, in voller Kartengröße und mit ihrer Bildrate: Am iPhone zählen mindestens 50 Bilder je
+ * Sekunde, ohne Flackern und ohne Rand. Es läuft immer nur dieser eine Weg. Liefen mehrere nebeneinander, bremsten
+ * sie sich gegenseitig, und keine Messung gälte für ihren Weg. Die anderen Wege stehen als Standbild daneben.
  */
 export default function Pruefseite({ anfang }: { anfang: Laborstand }) {
-  const { stand, vorlage, ruhig, laedt, aendereBogen, aendereWerte, waehleWeg, zeigeGross } = useLaborstand(anfang, PRUEFSZENEN, sprache);
-  const { bogen, gross } = stand;
-  const offen = PRUEFSZENEN.find(({ id }) => id === gross);
-  const bild = { vorlage, farben: bogen.farben, sprache, t: bogen.t, ruhig, format: bogen.format };
-  const titel = (weg: Weg) => WEGE.find((eintrag) => eintrag.weg === weg)?.name ?? weg;
+  const { stand, vorlage, ruhig, laedt, aendereBogen, aendereWerte, waehleWeg, waehleSzene } = useLaborstand(anfang, PRUEFSZENEN, sprache);
+  const { bogen } = stand;
+  const szene = PRUEFSZENEN.find(({ id }) => id === stand.szene) ?? PRUEFSZENEN[0];
+  const wege = WEGE_JE_SZENE[szene.id] ?? ALLE_WEGE;
+  // Ein Weg, den die Szene nicht zeigt, kann aus einer Adresse kommen (`weg=css` für alle).
+  const weg = wege.includes(stand.wege[szene.id]) ? stand.wege[szene.id] : wege[0];
+  const werte = stand.werte[szene.id];
 
   return (
     <div className="versand muster labor">
-      <header>
-        <Link href="/versand/labor" prefetch={false}>← Typo-Labor</Link>
-        <h1>Unschärfe prüfen</h1>
-        <p>
-          Dieselbe Szene auf vier Wegen. Jede Kachel zeigt ihre Bildrate und die Rechenzeit je Bild. Ein Tipp öffnet
-          einen Weg in voller Kartengröße, dort zählt die Messung. three.js lädt erst, wenn die Kachel „WebGL“ zu sehen ist.
-        </p>
+      <header className="labor-kopfzeile">
+        <Link href={bogenlink(LABORPFAD, bogen)} prefetch={false}>← Typo-Labor</Link>
+        <h1 className="labor-titel">Unschärfe prüfen <small>{szene.punkt}</small></h1>
+        <div className="chips" role="group" aria-label="Szene">
+          {PRUEFSZENEN.map((eintrag) => (
+            <button key={eintrag.id} type="button" className="chip" aria-pressed={eintrag.id === szene.id} onClick={() => waehleSzene(eintrag.id)}>{eintrag.name}</button>
+          ))}
+        </div>
       </header>
 
       <Pult bogen={bogen} aendere={aendereBogen} />
 
-      <main aria-busy={laedt}>
-        <Zeitleiste bogen={bogen} ruhig={ruhig} aendere={aendereBogen} />
-        {PRUEFSZENEN.map((szene) => (
-          <section className="labor-szene" key={szene.id}>
-            <h2>{szene.name}</h2>
-            <p className="labor-satz">{szene.satz}</p>
-            <Reglerpult experiment={szene} werte={stand.werte[szene.id]} aendere={(werte) => aendereWerte(szene, werte)} weg={stand.wege[szene.id]} />
-            <ul className="labor-bogen">
-              {WEGE.filter(({ weg }) => (WEGE_JE_SZENE[szene.id] ?? WEGE.map((eintrag) => eintrag.weg)).includes(weg)).map(({ weg, text }) => (
-                <Laborkachel
-                  key={weg}
-                  {...bild}
-                  experiment={szene}
-                  werte={stand.werte[szene.id]}
-                  aendere={(werte) => aendereWerte(szene, werte)}
-                  weg={weg}
-                  titel={titel(weg)}
-                  text={text}
-                  ohneRegler
-                  verdeckt={gross !== null}
-                  oeffne={() => {
-                    waehleWeg(szene, weg);
-                    zeigeGross(szene.id);
-                  }}
-                />
-              ))}
-            </ul>
-          </section>
-        ))}
-      </main>
-
-      {offen && (
-        <Laborgross
-          key={`${offen.id}-${stand.wege[offen.id]}`}
-          {...bild}
-          experiment={offen}
-          titel={`${offen.name}: ${titel(stand.wege[offen.id])}`}
-          werte={stand.werte[offen.id]}
-          aendere={(werte) => aendereWerte(offen, werte)}
-          weg={stand.wege[offen.id]}
-          waehleWeg={(weg) => waehleWeg(offen, weg)}
-          geschlossen={() => {
-            zeigeGross(null);
-            document.getElementById(kachelId(offen.id, stand.wege[offen.id]))?.focus();
-          }}
+      <Laborplatz
+        experiment={szene}
+        werte={werte}
+        aendereWerte={(neu) => aendereWerte(szene, neu)}
+        weg={weg}
+        bogen={bogen}
+        aendereBogen={aendereBogen}
+        vorlage={vorlage}
+        sprache={sprache}
+        ruhig={ruhig}
+        laedt={laedt}
+      >
+        <Wegwahl
+          szene={szene}
+          werte={werte}
+          wege={wege}
+          weg={weg}
+          waehle={(neu) => waehleWeg(szene, neu)}
+          vorlage={vorlage}
+          farben={bogen.farben}
+          sprache={sprache}
+          format={bogen.format}
+          t={bogen.t}
         />
-      )}
+      </Laborplatz>
     </div>
   );
 }

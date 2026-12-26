@@ -5,7 +5,7 @@ import { EXPERIMENTE } from '@/components/labor/experimente';
 import type { Sprache } from '@/components/labor/texte';
 import { schriftZu } from '@/lib/schriften';
 import Pult from './Pult';
-import { laborlink, leseUebersicht, type Laborstand } from './stand';
+import { LABORPFAD, bogenlink, laborlink, leseUebersicht, type Laborstand } from './stand';
 import Standkachel from './Standkachel';
 import { useLaborstand } from './useLaborstand';
 import Zeitleiste from './Zeitleiste';
@@ -36,7 +36,7 @@ export default function Labor({ anfang, sprache }: { anfang: Laborstand; sprache
 
       <main>
         <Zeitleiste bogen={bogen} aendere={aendereBogen} nurFormat>
-          <Link href="/versand/labor/unschaerfe" prefetch={false}>Unschärfe prüfen: vier Wege im Vergleich</Link>
+          <Link href={bogenlink(`${LABORPFAD}/unschaerfe`, bogen)} prefetch={false}>Unschärfe prüfen: vier Wege im Vergleich</Link>
         </Zeitleiste>
         <div role="status">
           {vorlage && !vorlage.umriss && (

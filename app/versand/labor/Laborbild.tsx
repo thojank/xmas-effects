@@ -227,7 +227,8 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
       }
       maleFest.current = () => {
         try {
-          schreibe(`Standbild · ${alsZahl(male(zeitpunkt, 0), 1)} ms`);
+          // Fiel der Weg aus, steht ein Bild auf einem anderen Weg da. Das sagt die Anzeige, damit es niemand für den Weg hält.
+          schreibe(`${s.ersatz ? 'Ersatz in 2D' : 'Standbild'} · ${alsZahl(male(zeitpunkt, 0), 1)} ms`);
         } catch (fehler) {
           fange(fehler);
         }
