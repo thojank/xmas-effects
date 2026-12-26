@@ -144,9 +144,9 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
     setArbeitet('verbessern');
     setFehler('');
     setMeldung('Das Modell denkt nach …');
-    const text = form.anschreiben.trim() || standardAnschreiben(form.typ, form.sprache);
+    const text = form.anschreiben.trim() || standardAnschreiben(form.einstellung.anlass, form.typ, form.sprache);
     const antwort: Awaited<ReturnType<typeof verbessereAnschreiben>> =
-      await verbessereAnschreiben(text, form.typ, form.sprache).catch(() => ({ fehler: nichtErreichbar }));
+      await verbessereAnschreiben({ ...eingaben, anschreiben: text }).catch(() => ({ fehler: nichtErreichbar }));
     setArbeitet('');
     setMeldung('');
     const { anschreiben } = antwort;

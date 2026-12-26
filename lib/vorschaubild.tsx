@@ -6,18 +6,18 @@ import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { ImageResponse } from 'next/og';
 import type { Feld } from '@/components/umriss';
-import type { Look } from './karte';
+import { STANDARD_ANLASS, texteZu } from './anlass';
+import { fuerKarte, linktexte, type Kartenstand } from './karte';
 import { namensplakat } from './namensplakat';
-import { STANDARD_SPRACHE, type Sprache } from './sprache';
-import { absenderIn, absenderTeile } from './text';
-import { WOERTERBUCH } from './woerterbuch';
+import { STANDARD_SPRACHE } from './sprache';
 
 export const BILDGROESSE = { width: 1200, height: 630 };
 /**
- * Alt-Text des Bildes, für jede Karte der deutsche Gruß. Einen Alt-Text je Sprache gäbe es in Next nur über
- * `generateImageMetadata`, und das änderte die Bildadresse schon verschickter Karten.
+ * Alt-Text des Bildes, für jede Weihnachtskarte der deutsche Gruß. Einen Alt-Text je Sprache gäbe es in Next nur über
+ * `generateImageMetadata`, und das änderte die Bildadresse schon verschickter Karten. Karten zu anderen Anlässen
+ * nennen Bild und Alt-Text selbst, siehe `app/[code]/page.tsx`.
  */
-export const BILDTEXT = WOERTERBUCH[STANDARD_SPRACHE].gruss.ganz;
+export const BILDTEXT = texteZu(STANDARD_ANLASS, STANDARD_SPRACHE).gruss.ganz;
 
 const RAND = 48;
 /** Größe der kleinen Zeile in px. WhatsApp zeigt das Bild etwa 300 bis 500 px breit, dann bleiben 10 bis 17 px. */
@@ -36,7 +36,8 @@ const kleinschrift = Promise.all(
  * Das Bild für eine Karte, die kleine Zeile in ihrer Sprache. Ohne Umrisse steht der Name in der Kleinschrift,
  * damit nie ein leeres Bild entsteht.
  */
-export async function vorschaubild(name: string, look: Look, sprache: Sprache): Promise<ImageResponse> {
+export async function vorschaubild(stand: Kartenstand): Promise<ImageResponse> {
+  const { name, look, sprache } = fuerKarte(stand);
   const { grund, schrift } = look.farben;
   const [pfade, [latin, erweitert]] = await Promise.all([namensplakat(name, look, { feld: PLAKAT, stellen: 1, sprache }).catch(() => null), kleinschrift]);
   const { width, height } = BILDGROESSE;
@@ -53,7 +54,7 @@ export async function vorschaubild(name: string, look: Look, sprache: Sprache): 
           <div style={{ position: 'absolute', left: RAND, top: RAND, width: PLAKAT.w, fontSize: 200, lineHeight: 1 }}>{name}</div>
         )}
         <div style={{ position: 'absolute', left: RAND, bottom: RAND - 8, fontSize: KLEIN, lineHeight: 1.2 }}>
-          {`${WOERTERBUCH[sprache].gruss.ganz} · ${absenderTeile(absenderIn(sprache)).gross}`}
+          {linktexte(stand).bildzeile}
         </div>
       </div>
     ),

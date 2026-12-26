@@ -3,9 +3,11 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import Karte from '@/components/Karte';
 import { empfaengerPerKuerzel } from '@/lib/baserow';
-import { fuerKarte, leseEntwurf, standVon } from '@/lib/karte';
-import { STANDARD_SPRACHE, spracheDesBrowsers } from '@/lib/sprache';
-import { WOERTERBUCH, fuelle } from '@/lib/woerterbuch';
+import { STANDARD_ANLASS } from '@/lib/anlass';
+import { fuerKarte, leseEntwurf, linktexte, standVon } from '@/lib/karte';
+import { spracheDesBrowsers } from '@/lib/sprache';
+import { BILDGROESSE } from '@/lib/vorschaubild';
+import { WOERTERBUCH } from '@/lib/woerterbuch';
 import { istAngemeldet } from '@/lib/zugang';
 
 export const dynamic = 'force-dynamic';
@@ -28,9 +30,19 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     return { title: fehlt.titel, description: fehlt.text };
   }
   // Titel und Beschreibung des Links in der Sprache des Empfängers.
-  const w = WOERTERBUCH[e.sprache ?? STANDARD_SPRACHE];
-  const titel = fuelle(w.titel.fuer, { name: e.name });
-  return { title: titel, description: w.linkBeschreibung, openGraph: { title: titel, description: w.linkBeschreibung, type: 'website' } };
+  const stand = standVon(e);
+  const { titel, beschreibung, bildzeile } = linktexte(stand);
+  return {
+    title: titel,
+    description: beschreibung,
+    openGraph: {
+      title: titel,
+      description: beschreibung,
+      type: 'website',
+      // Der feste Alt-Text aus `opengraph-image.tsx` ist der Weihnachtsgruß. Andere Anlässe nennen dasselbe Bild selbst.
+      ...(stand.einstellung.anlass !== STANDARD_ANLASS && { images: [{ url: `/${code}/opengraph-image`, ...BILDGROESSE, alt: bildzeile }] }),
+    },
+  };
 }
 
 export default async function Seite({ params, searchParams }: Props) {

@@ -3,6 +3,7 @@
 //
 // Mit einer Sprache prüft es stattdessen die echten Aufträge aus lib/ki.ts an einer erfundenen Karte:
 //   npm run ki:check -- --sprache=es      (de, en, es oder alle)
+//   npm run ki:check -- --sprache=de --anlass=weihnachten
 // Je Sprache laufen „Mit KI verbessern“ und „KI ändern lassen“ für eine Person und für mehrere. Ausgegeben wird,
 // was zurückkommt, zum Lesen: Ob ein Text gut klingt, entscheidet kein Skript.
 import { registerHooks } from 'node:module';
@@ -19,9 +20,10 @@ if (!schluessel) {
 }
 console.log(`Modell: ${modell}`);
 
-const wahl = process.argv.find((angabe) => angabe.startsWith('--sprache='))?.slice('--sprache='.length);
+const angabe = (name) => process.argv.find((teil) => teil.startsWith(`--${name}=`))?.slice(name.length + 3);
+const wahl = angabe('sprache');
 if (wahl !== undefined) {
-  await pruefeSprachen(wahl);
+  await pruefeSprachen(wahl, angabe('anlass') ?? 'weihnachten');
   process.exit(0);
 }
 
@@ -102,7 +104,7 @@ async function ladeKi() {
   });
   try {
     const [ki, karte] = await Promise.all([import(new URL('lib/ki.ts', wurzel)), import(new URL('lib/karte.ts', wurzel))]);
-    return { ...ki, STANDARD: karte.STANDARD, fuerKarte: karte.fuerKarte };
+    return { ...ki, standardFuer: karte.standardFuer, fuerKarte: karte.fuerKarte };
   } catch (fehler) {
     console.error(`lib/ki.ts ließ sich nicht laden (${process.version}). Der Lauf je Sprache braucht Node ab 22.18.`);
     console.error(fehler instanceof Error ? fehler.message : fehler);
@@ -110,14 +112,14 @@ async function ladeKi() {
   }
 }
 
-async function pruefeSprachen(angabe) {
+async function pruefeSprachen(gewaehlt, anlass) {
   const alle = erfunden();
-  const sprachen = angabe === 'alle' ? Object.keys(alle) : [angabe];
+  const sprachen = gewaehlt === 'alle' ? Object.keys(alle) : [gewaehlt];
   if (sprachen.some((sprache) => !Object.hasOwn(alle, sprache))) {
-    console.error(`Unbekannte Sprache „${angabe}“. Erlaubt: ${Object.keys(alle).join(', ')} oder alle.`);
+    console.error(`Unbekannte Sprache „${gewaehlt}“. Erlaubt: ${Object.keys(alle).join(', ')} oder alle.`);
     process.exit(1);
   }
-  const { kiAnschreiben, kiAnweisung, STANDARD, fuerKarte } = await ladeKi();
+  const { kiAnschreiben, kiAnweisung, standardFuer, fuerKarte } = await ladeKi();
   let fehler = 0;
   const versuche = async (titel, lauf) => {
     try {
@@ -128,13 +130,13 @@ async function pruefeSprachen(angabe) {
     }
   };
   for (const sprache of sprachen) {
-    console.log(`\n=== ${sprache} ===`);
+    console.log(`\n=== ${sprache}, ${anlass} ===`);
     for (const typ of ['person', 'familie']) {
-      const stand = { name: alle[sprache][typ], typ, sprache, anschreiben: '', gruss: '', einstellung: { ...STANDARD, worte: alle[sprache].worte } };
+      const stand = { name: alle[sprache][typ], typ, sprache, anschreiben: '', gruss: '', einstellung: { ...standardFuer(anlass), worte: alle[sprache].worte } };
       // Der Standardtext dieser Sprache und Ansprache, wie ihn die Karte zeigt.
       const { anschreiben } = fuerKarte(stand);
       console.log(`${stand.name} (${typ})`);
-      await versuche('verbessern  ', () => kiAnschreiben({ anschreiben, typ, sprache }));
+      await versuche('verbessern  ', () => kiAnschreiben({ ...stand, anschreiben }));
       await versuche('Vorschlag   ', async () => {
         const neu = await kiAnweisung({ stand, link: '', anweisung: '' });
         return `\n    Anschreiben: ${neu.anschreiben}\n    Gruß: ${neu.gruss}\n    Stichworte: ${neu.einstellung.worte.join(', ')}`;

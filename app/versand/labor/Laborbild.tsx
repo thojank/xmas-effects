@@ -154,6 +154,7 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
         fertig.leere();
         return baueLaborplakat(experiment, werte, hilfen, {
           feld, umriss: vorlage.umriss, name: vorlage.name, worte: texte.worte, absender: absenderTeile(absenderIn(sprache)).gross, sprache,
+          grusswort: texte.grusswort, ersatzworte: texte.worte,
         });
       };
       try {
@@ -181,6 +182,7 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
     const werk = baueStufenwerk({ dichte: 1, breite: BREITE, hoehe: feld.y + feld.h, buehne: null });
     const baue = () => baueLaborplakat(experiment, werte, { gruss: texte.gruss, sprache, weich: werk }, {
       feld, umriss: vorlage.umriss, name: vorlage.name, worte: texte.worte, absender: absenderTeile(absenderIn(sprache)).gross, sprache,
+      grusswort: texte.grusswort, ersatzworte: texte.worte,
     });
     return zaehleUnterFuss(baue, BREITE, HOEHE, aktuelleFarben.current, PRUEFBILDER);
   }, [masse, vorlage, experiment, werte, texte, sprache, BREITE, HOEHE]);

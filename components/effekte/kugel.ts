@@ -3,7 +3,6 @@
 // vordere Hälfte. Zeilen und Wörter belegen eigene Flächen der Kugel und können sich dort nicht überlappen.
 
 import type { Sprache } from '@/lib/sprache';
-import { WOERTERBUCH } from '@/lib/woerterbuch';
 import {
   kantenVon, laengeVon, mischeZeichen, pfad, setzeText, versalien,
   type Feld, type Form, type Satz, type Umriss, type Umrisszeichen,
@@ -320,7 +319,7 @@ export const kugel: Effekt = {
   periode: PERIODE,
   standbild: (RUHE.von + RUHE.bis) / 2,
   ruhe: RUHE,
-  baue: ({ feld, umriss, name, worte, sprache }) => {
+  baue: ({ feld, umriss, name, worte, sprache, ersatzworte }) => {
     // Breiter als das Bild, damit sie es füllt. Oben und unten steht sie ganz im Feld.
     const radius = feld.w > feld.h ? feld.w * 0.52 : Math.min(feld.w * 0.85, feld.h / 2);
     const sicht: Sicht = {
@@ -330,7 +329,7 @@ export const kugel: Effekt = {
     };
     const grenze = breiteFuer(feld.h / 2, sicht.brennweite);
     const namen = baueNamen(umriss, name, feld, sicht.brennweite, grenze, sprache);
-    const rest = baueStichworte(umriss, worte.length ? worte : WOERTERBUCH[sprache].worte, namen.hoehe / 2, grenze, sprache);
+    const rest = baueStichworte(umriss, worte.length ? worte : ersatzworte, namen.hoehe / 2, grenze, sprache);
     const zeilen = [...rest, ...namen.zeilen];
     return {
       zeichne: (ctx, a) => {

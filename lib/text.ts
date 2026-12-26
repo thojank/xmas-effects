@@ -1,3 +1,4 @@
+import { texteZu, type Anlass } from './anlass';
 import { STANDARD_SPRACHE, anspracheVon, type Sprache } from './sprache';
 import { CODE_MUSTER, CODE_ZEICHEN, type Empfaenger, type Typ } from './typen';
 import { WOERTERBUCH } from './woerterbuch';
@@ -34,8 +35,8 @@ export function jetztInBerlin(): string {
 }
 
 /** Je Sprache und Ansprache ausgeschrieben, damit niemand „euch“ per Ersetzung in „dir“ verwandelt. */
-export function standardAnschreiben(typ: Typ, sprache: Sprache): string {
-  return WOERTERBUCH[sprache].anschreiben[anspracheVon(typ)];
+export function standardAnschreiben(anlass: Anlass, typ: Typ, sprache: Sprache): string {
+  return texteZu(anlass, sprache).anschreiben[anspracheVon(typ)];
 }
 
 /** Frage nach dem Tipp auf „Danke“. Wie beim Anschreiben sind alle Fassungen ausgeschrieben. */

@@ -1,0 +1,86 @@
+// Der Anlass einer Karte und alles, was an ihm hängt. Hier fragt der ganze Code nach, statt selbst zu unterscheiden.
+//
+// Ein neuer Anlass ist eine Datei in `lib/anlaesse/` mit Texten und Vorgaben und ein Eintrag in `ANLAESSE`.
+// Gespeicherte Karten verweisen auf die IDs der Anlässe und der Sprüche, beide ändern sich nie.
+//
+// Läuft im Browser und auf dem Server, deshalb ohne Pakete.
+
+import { probe } from './anlaesse/probe';
+import { weihnachten } from './anlaesse/weihnachten';
+import type { BausteinId } from './karte';
+import type { Sprache } from './sprache';
+import type { Je } from './woerterbuch';
+
+export type Anlass = 'weihnachten' | 'probe';
+
+/** Alle Texte eines Anlasses in einer Sprache. */
+export type Anlasstexte<SpruchId extends string = string> = {
+  gruss: {
+    /** Im Kreis und im Bild der Linkvorschau. */
+    ganz: string;
+    /** Die beiden Wörter einzeln, für Textbaum und Zusammenfinden. */
+    zeile1: string;
+    zeile2: string;
+    /** Zeile im Kreis, wenn eine Karte keine Stichworte hat. Platzhalter `{jahr}`. */
+    jahr: string;
+  };
+  /** Titel der Seite im Browser und im Messenger. Platzhalter `{name}`. */
+  titel: string;
+  /** Kleine Zeile im Bild der Linkvorschau. Platzhalter `{gruss}` und `{absender}`. */
+  linkBild: string;
+  /** Beschreibung des Links im Messenger. */
+  linkBeschreibung: string;
+  anschreiben: Je;
+  /** Die zehn Stichworte, wenn eine Karte keine eigenen hat, in fester Reihenfolge. */
+  worte: readonly string[];
+  /** `null` heißt: Diesen Spruch gibt es in dieser Sprache nicht. Er wird dann nicht angeboten. */
+  sprueche: Readonly<Record<SpruchId, string | null>>;
+};
+
+export type AnlassEintrag = {
+  id: Anlass;
+  name: string;
+  /** Nur im Musterbogen wählbar, nie für eine Karte. */
+  nurMuster?: true;
+  /** Ob es Schnee gibt. */
+  schnee: boolean;
+  /** Die Szenen neuer Karten, in dieser Reihenfolge. */
+  szenen: readonly BausteinId[];
+  /** Reihenfolge der Sprüche in der Auswahl. */
+  spruchIds: readonly string[];
+  /** Vorgabe je Baustein, eine ID aus `spruchIds`. */
+  standardSpruch: Readonly<Record<BausteinId, string>>;
+  /** Wie die Karte im Auftrag an die KI heißt. */
+  ki: { karte: string };
+  texte: Readonly<Record<Sprache, Anlasstexte>>;
+};
+
+/** Der Gruß, wie ihn die Plakate setzen. `jahr` kann den Platzhalter `{jahr}` tragen. */
+export type Grusswort = { ganz: string; zeilen: readonly string[]; jahr: string };
+
+/** Alle Anlässe in der Reihenfolge der Auswahl. */
+export const ANLAESSE: readonly AnlassEintrag[] = [weihnachten, probe];
+
+/** Die Anlässe, die eine Karte haben kann. */
+export const KARTENANLAESSE: readonly AnlassEintrag[] = ANLAESSE.filter(({ nurMuster }) => !nurMuster);
+
+export const STANDARD_ANLASS: Anlass = 'weihnachten';
+
+/** Liest den Anlass einer gespeicherten Karte. Ohne Angabe ist es eine Weihnachtskarte, wie vor den Anlässen. */
+export function leseAnlass(wert: unknown, liste: readonly AnlassEintrag[] = KARTENANLAESSE): Anlass {
+  return liste.find(({ id }) => id === wert)?.id ?? STANDARD_ANLASS;
+}
+
+export function anlassZu(id: Anlass): AnlassEintrag {
+  return ANLAESSE.find((a) => a.id === id) ?? weihnachten;
+}
+
+/** Die eine Stelle, die je Anlass und Sprache antwortet. */
+export function texteZu(anlass: Anlass, sprache: Sprache): Anlasstexte {
+  return anlassZu(anlass).texte[sprache];
+}
+
+export function grusswort(anlass: Anlass, sprache: Sprache): Grusswort {
+  const { ganz, zeile1, zeile2, jahr } = texteZu(anlass, sprache).gruss;
+  return { ganz, zeilen: [zeile1, zeile2], jahr };
+}

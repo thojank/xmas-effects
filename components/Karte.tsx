@@ -130,7 +130,8 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const formular = useRef<HTMLFormElement>(null);
   /** Immer der neueste Stand, auch zwischen Ereignis und Rendern. */
   const jetzt = useRef({ station, stationen });
-  const bild = useRef({ name, worte: karte.worte, absender: absender.gross, look, sprache });
+  const texte = { name, worte: karte.worte, absender: absender.gross, sprache, grusswort: karte.grusswort, ersatzworte: karte.ersatzworte };
+  const bild = useRef({ ...texte, look });
   const buehne = useRef<Buehne>({
     station, umriss: undefined, breite: 0, hoehe: 0, fuss: 0, rueck: 0, auftritt: true, baue: true, offen: true,
   });
@@ -339,12 +340,12 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   // Farben und Tempo wirken ab dem nächsten Bild, ohne dass ein Plakat neu entsteht.
   useLayoutEffect(() => {
     jetzt.current = { station, stationen };
-    bild.current = { name, worte: karte.worte, absender: absender.gross, look, sprache };
+    bild.current = { ...texte, look };
     buehne.current.offen = true;
   });
 
-  // Mit der Sprache wechseln Gruß und Stichworte der Plakate.
-  const textSchluessel = JSON.stringify([name, karte.worte, absender.gross, sprache]);
+  // Alles, was ein Plakat an Text zeigt. Mit der Sprache wechseln auch Gruß und Ersatz-Stichworte.
+  const textSchluessel = JSON.stringify(texte);
   useLayoutEffect(() => {
     buehne.current.baue = true;
   }, [textSchluessel]);
@@ -369,7 +370,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       // Beim Schriftwechsel in der Vorschau bleibt solange die bisherige Schrift stehen.
       if (buehne.current.umriss === undefined) uebernimm(null);
     }, WARTEZEIT);
-    const [text, worte, gross] = JSON.parse(textSchluessel) as [string, string[], string];
+    const { name: text, worte, absender: gross } = JSON.parse(textSchluessel) as { name: string; worte: string[]; absender: string };
     void ladeUmriss(look.schrift, [text, gross, ...worte]).then((umriss) => {
       clearTimeout(frist);
       uebernimm(umriss);
@@ -416,9 +417,9 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
 
     const baue = (umriss: Umriss | null) => {
       const { breite: W, hoehe: H } = b;
-      const { name: text, worte, absender: gross, sprache: plakatsprache } = bild.current;
+      const { look: _, ...texteJetzt } = bild.current;
       ctx = richteLeinwand(cv, W, H);
-      plakat = bauePlakat(b.station, { feld: plakatFeld(W, H, b.fuss), umriss, name: text, worte, absender: gross, sprache: plakatsprache });
+      plakat = bauePlakat(b.station, { feld: plakatFeld(W, H, b.fuss), umriss, ...texteJetzt });
       if (umriss && [W, H, umriss].some((wert, i) => wert !== schneeZu[i])) {
         schnee = baueSchnee(W, H, umriss);
         schneeZu = [W, H, umriss];
@@ -427,7 +428,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
         schnee = null;
         schneeZu = [];
         // Bei reduzierter Bewegung gibt es sonst kein weiteres Bild, wenn die Textschrift erst jetzt eintrifft.
-        void ladeErsatzschrift(text + gross).then(() => {
+        void ladeErsatzschrift(texteJetzt.name + texteJetzt.absender).then(() => {
           b.offen = true;
         });
       }

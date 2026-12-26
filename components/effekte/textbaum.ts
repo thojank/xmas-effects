@@ -3,7 +3,6 @@
 // auf ihre Breite eingepasst, in den untersten Zeilen der Name.
 
 import { lageAufAchse, schriftZu } from '@/lib/schriften';
-import { WOERTERBUCH } from '@/lib/woerterbuch';
 import {
   kantenVon, laengeVon, mischeZeichen, pfad, setzeText, versalien, type Feld, type Form, type Satz, type Umriss, type Umrisszeichen,
 } from '../umriss';
@@ -176,10 +175,9 @@ export const textbaum: Effekt = {
   periode: PERIODE,
   standbild: 4.5,
   ruhe: RUHE,
-  baue: ({ feld, umriss, name, worte, sprache }) => {
-    const w = WOERTERBUCH[sprache];
+  baue: ({ feld, umriss, name, worte, sprache, grusswort, ersatzworte }) => {
     const namen = teileName(versalien(umriss, name, sprache)).map((text) => ({ text, istName: true }));
-    const gruss = [w.gruss.zeile1, w.gruss.zeile2, ...(worte.length ? worte : w.worte)];
+    const gruss = [...grusswort.zeilen, ...(worte.length ? worte : ersatzworte)];
     const andere = gruss.map((text) => ({ text: versalien(umriss, text, sprache), istName: false }));
     // Gestapelt wird von unten, gelesen von oben: Über dem Namen steht der Gruß in richtiger Folge.
     const [frohe, weihnachten, ...rest] = andere;

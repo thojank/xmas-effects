@@ -5,7 +5,7 @@
 // zeigen nur ihren oberen Bogen und verlassen das Bild an den Seiten.
 
 import type { Sprache } from '@/lib/sprache';
-import { WOERTERBUCH, fuelle } from '@/lib/woerterbuch';
+import { fuelle } from '@/lib/woerterbuch';
 import { kantenVon, laengeVon, setzeText, versalien, zeichneAufBahn, type Feld, type Satz, type Umriss } from '../umriss';
 import { PERIODE, weich, type Ctx, type Effekt } from './vertrag';
 
@@ -288,11 +288,10 @@ export const kreis: Effekt = {
   periode: PERIODE,
   standbild: (RUHE.von + RUHE.bis) / 2,
   ruhe: RUHE,
-  baue: ({ feld, umriss, name, worte, sprache }) => {
+  baue: ({ feld, umriss, name, worte, sprache, grusswort }) => {
     const cx = feld.x + feld.w / 2;
     const quer = feld.w > feld.h;
-    const { gruss } = WOERTERBUCH[sprache];
-    const { cy, ringe } = baueRinge(umriss, name, [gruss.ganz, worte.join(' · ') || jahreszeile(gruss.jahr)], feld, sprache);
+    const { cy, ringe } = baueRinge(umriss, name, [grusswort.ganz, worte.join(' · ') || jahreszeile(grusswort.jahr)], feld, sprache);
     return {
       zeichne: (ctx, a) => {
         // Vom Ende des Ruhepunkts bis zu seinem nächsten Anfang, über die Naht der Schleife hinweg.
