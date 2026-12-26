@@ -93,17 +93,22 @@ async function frage<T>(wie: (dienst: Ortsdienst, adresse: string) => Promise<T 
  */
 export const sucheOrt = (punkt: Punkt, sprache: Sprache): Promise<Fundort | null> => frage((dienst, adresse) => dienst.name(adresse, punkt, sprache));
 
+/** Womit deutsche Straßennamen enden. Nur ein Hinweis: Auch „Neustadt an der Weinstraße“ endet so. */
+const STRASSE = /(?:stra(?:ß|ss)e|str\.?|weg|gasse|allee|platz)$/i;
+
 /**
  * Kürzt eine Eingabe auf den Ort, damit von einer Adresse weder Straße noch Hausnummer hinausgehen: der Teil nach dem
- * letzten Komma ohne Postleitzahl, ohne Komma der Teil nach einer fünfstelligen Zahl, sonst alles. Leer heißt: Es steht
- * noch eine Ziffer da, der Ort lässt sich nicht sicher erkennen. Dann geht nichts hinaus. Das Wort „Straße“ taugt nicht
- * als Zeichen, es gibt auch „Neustadt an der Weinstraße“.
+ * letzten Komma ohne Postleitzahl, ohne Komma der Teil nach einer fünfstelligen Zahl, sonst alles. Klingt der letzte Teil
+ * nach einer Straße und einer davor nicht („Berlin, Musterstraße“), gilt der davor. Leer heißt: Es steht noch eine Ziffer
+ * da, der Ort lässt sich nicht sicher erkennen. Dann geht nichts hinaus.
  */
 export function nurOrt(eingabe: string): string {
-  const text = eingabe.normalize('NFC').replace(/\s+/g, ' ').replace(/[\s,]+$/, '').trim();
-  const teil = text.includes(',')
-    ? text.slice(text.lastIndexOf(',') + 1).trim().replace(/^(?:[A-Z]{1,3}-)?\d{4,5}\s+/, '')
-    : text.replace(/^.*(?<!\d)\d{5}\s+/, '');
+  const text = eingabe.normalize('NFC').replace(/\s+/g, ' ').trim();
+  const teile = text.split(',').map((teil) => teil.trim()).filter(Boolean);
+  const ohnePlz = teile.map((teil) => teil.replace(/^(?:[A-Z]{1,3}-)?\d{4,5}\s+/, ''));
+  const letzter = ohnePlz.at(-1) ?? '';
+  const davor = STRASSE.test(letzter) ? ohnePlz.findLast((teil) => !STRASSE.test(teil) && !/\p{N}/u.test(teil)) : undefined;
+  const teil = teile.length > 1 ? davor ?? letzter : text.replace(/[\s,]+$/, '').replace(/^.*(?<!\d)\d{5}\s+/, '');
   return /\p{N}/u.test(teil) ? '' : teil.slice(0, ORT_LAENGE).trim();
 }
 
