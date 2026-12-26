@@ -1,12 +1,25 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
+import { spracheDesBrowsers, type Sprache } from '@/lib/sprache';
+import { WOERTERBUCH } from '@/lib/woerterbuch';
 
-export const metadata: Metadata = { title: 'Nicht gefunden' };
+/** Diese Seite kennt keinen Empfänger. Sie nimmt die Sprache des Browsers wie die allgemeine Karte. */
+async function sprache(): Promise<Sprache> {
+  return spracheDesBrowsers((await headers()).get('accept-language'));
+}
 
-export default function NichtGefunden() {
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: WOERTERBUCH[await sprache()].fehlt.titel };
+}
+
+export default async function NichtGefunden() {
+  const gewaehlt = await sprache();
+  const { fehlt } = WOERTERBUCH[gewaehlt];
   return (
-    <main className="fehlt">
-      <h1>Nicht gefunden</h1>
-      <p>Unter diesem Link liegt keine Karte. Vielleicht fehlt ein Zeichen, der ganze Link hilft meistens weiter.</p>
+    // Das Layout sagt `lang="de"`, deshalb trägt der Inhalt seine Sprache selbst.
+    <main className="fehlt" lang={gewaehlt}>
+      <h1>{fehlt.titel}</h1>
+      <p>{fehlt.text}</p>
     </main>
   );
 }

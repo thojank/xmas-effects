@@ -4,7 +4,9 @@ import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState } f
 import type { CSSProperties, FormEvent, MouseEvent, PointerEvent as ZeigerEreignis } from 'react';
 import { ANTWORT } from '@/lib/antwort';
 import { kartenDatenAus, type KartenDaten } from '@/lib/karte';
+import { STANDARD_SPRACHE } from '@/lib/sprache';
 import { saetze } from '@/lib/text';
+import { WOERTERBUCH, fuelle } from '@/lib/woerterbuch';
 import Brief, { ladeKartenschrift } from './Brief';
 import {
   KLEINSTES_PLAKAT, bauePlakat, baueSchnee, ladeErsatzschrift, plakatFeld, richteLeinwand, spuleVor, zeichneBild,
@@ -96,8 +98,6 @@ function melde(pfad: '/api/geoeffnet' | '/api/danke', code: string) {
 
 /** Ab so wenigen freien Zeichen nennt das Textfeld den Rest. */
 const REST_ZEIGEN = 40;
-const NICHT_GEKLAPPT = 'Das hat nicht geklappt. Bitte gleich noch einmal senden.';
-const ZU_OFT = 'Das waren viele Nachrichten. In einer Stunde geht es wieder.';
 
 /** Lange Grüße am Schluss und solche mit vielen Absätzen rollen. */
 function istLang(text: string) {
@@ -112,7 +112,9 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   // Ungespeicherter Stand der Versandseite, nur in der Vorschau.
   const [entwurf, setEntwurf] = useState<KartenDaten | null>(null);
   const karte = entwurf ?? geladen;
-  const { anschreiben, absender, gruss, szenen, look } = karte;
+  const { anschreiben, absender, gruss, szenen, look, sprache, ansprache } = karte;
+  // Jeder Text der Karte, der nicht von uns getippt ist, kommt von hier.
+  const w = WOERTERBUCH[sprache];
   // Vom Mac kopierte Namen tragen Akzente oft als eigenes Zeichen.
   const name = karte.name.normalize('NFC');
   const stationen = stationenVon(karte);
@@ -245,13 +247,22 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
         setSendung('angekommen');
         return;
       }
-      setStoerung(antwort.status === 429 ? ZU_OFT : NICHT_GEKLAPPT);
+      setStoerung(antwort.status === 429 ? w.stoerung.zuOft : w.stoerung.fehler[ansprache]);
     } catch {
-      setStoerung(NICHT_GEKLAPPT);
+      setStoerung(w.stoerung.fehler[ansprache]);
     }
     // Der Text bleibt im Feld stehen, damit ihn niemand zweimal tippen muss.
     setSendung('offen');
   };
+
+  // Das Wurzel-Layout kennt den Empfänger nicht und sagt `lang="de"`. Vorleser und Silbentrennung richten sich nach
+  // dem Dokument, deshalb zieht es hier nach. Beim Verlassen gilt wieder die Sprache der übrigen Seiten.
+  useEffect(() => {
+    document.documentElement.lang = sprache;
+    return () => {
+      document.documentElement.lang = STANDARD_SPRACHE;
+    };
+  }, [sprache]);
 
   // Mit dem Formular verschwindet der Knopf, der den Fokus hatte. Er geht an die Bestätigung.
   useEffect(() => {
@@ -570,7 +581,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const imBrief = station === 'anschreiben';
   const mitDanke = amSchluss && (Boolean(code) || vorschau);
   const schreibt = mitDanke && rueckkanal && gedankt && sendung !== 'angekommen';
-  const dankText = !gedankt ? '' : sendung === 'angekommen' ? `Angekommen. Danke, ${name}!` : rueckkanal ? karte.rueckfrage : 'Danke zurück! Wir freuen uns.';
+  const dankText = !gedankt ? '' : sendung === 'angekommen' ? fuelle(w.dank.angekommen, { name }) : rueckkanal ? karte.rueckfrage : w.dank.ohneAntwort[ansprache];
   const rest = ANTWORT.laenge - nachricht.length;
   const szene = szenen.find((s) => s.effekt === station);
   const werte = {
@@ -594,6 +605,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
     <main
       ref={flaeche}
       className="karte"
+      lang={sprache}
       style={werte}
       onPointerDown={gedrueckt}
       onPointerUp={losgelassen}
@@ -616,7 +628,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
                 <div className="rueckkanal-kopf">
                   <label className="klein" htmlFor="rueckkanal-text">{karte.rueckfrage}</label>
                   <button className="knopf" aria-disabled={!nachricht.trim() || sendung === 'sendet'}>
-                    {sendung === 'sendet' ? 'Sendet …' : 'Senden'}
+                    {sendung === 'sendet' ? w.knopf.sendet : w.knopf.senden}
                   </button>
                 </div>
                 {/* Der Platzhalter aus einem Leerzeichen lässt das Stylesheet erkennen, ob etwas im Feld steht. */}
@@ -635,7 +647,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
                 />
                 <p id="rueckkanal-rest" className="klein rueckkanal-rest">
                   <span role="alert">{stoerung}</span>
-                  {!stoerung && rest <= REST_ZEIGEN && <span className="hinweis">Noch {rest} Zeichen</span>}
+                  {!stoerung && rest <= REST_ZEIGEN && <span className="hinweis">{rest === 1 ? w.rest.eins : fuelle(w.rest.viele, { rest })}</span>}
                 </p>
               </form>
             )}
@@ -643,7 +655,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
         )}
         <div className="ansage" role="status">
           <div className="ansage-text" key={station}>
-            <p className="nur-vorleser">Seite {nr + 1} von {stationen.length}</p>
+            <p className="nur-vorleser">{fuelle(w.seite, { n: nr + 1, m: stationen.length })}</p>
             {imBrief && (
               <>
                 <Brief text={anschreiben} schrift={look.schrift} />
@@ -652,7 +664,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
             )}
             {amSchluss && <h1 className="nur-vorleser">{absender.gross}</h1>}
             <div className="kleintext">
-              {station === 'auftakt' && <h1 className="klein">Für {name}</h1>}
+              {station === 'auftakt' && <h1 className="klein">{fuelle(w.titel.fuer, { name })}</h1>}
               {szene?.spruch && (
                 <p className="klein spruch">
                   {saetze(szene.spruch).map((satz, i) => <Fragment key={i}><span>{satz}</span>{' '}</Fragment>)}
@@ -669,10 +681,10 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
             {stationen.map((id) => <i key={id} className={id === station ? 'an' : ''} />)}
           </span>
           <span className="knoepfe">
-            {mitDanke && <button className="knopf" aria-disabled={gedankt} onClick={danke}>Danke</button>}
+            {mitDanke && <button className="knopf" aria-disabled={gedankt} onClick={danke}>{w.knopf.danke}</button>}
             {/* Ein einziger Knopf für alle Stationen, damit er beim Wechsel den Tastaturfokus behält. Rechts
                 außen steht am Schluss „Nochmal“, damit ein doppelter Tipp auf „Weiter“ kein „Danke“ auslöst. */}
-            <button className="knopf" onClick={() => gehe(amSchluss ? -nr : 1)}>{amSchluss ? 'Nochmal' : 'Weiter'}</button>
+            <button className="knopf" onClick={() => gehe(amSchluss ? -nr : 1)}>{amSchluss ? w.knopf.nochmal : w.knopf.weiter}</button>
           </span>
         </div>
       </div>

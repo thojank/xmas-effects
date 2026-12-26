@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation';
 import Karte from '@/components/Karte';
 import { empfaengerPerKuerzel } from '@/lib/baserow';
 import { fuerKarte, leseEntwurf, standVon } from '@/lib/karte';
-import { LINKTEXT } from '@/lib/text';
+import { STANDARD_SPRACHE } from '@/lib/sprache';
+import { WOERTERBUCH, fuelle } from '@/lib/woerterbuch';
 import { istAngemeldet } from '@/lib/zugang';
 
 export const dynamic = 'force-dynamic';
@@ -19,9 +20,11 @@ const einzeln = (wert: string | string[] | undefined) => (typeof wert === 'strin
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
   const e = await empfaengerPerKuerzel(code).catch(() => null);
-  if (!e) return { title: 'Frohe Weihnachten' };
-  const titel = `Für ${e.name}`;
-  return { title: titel, description: LINKTEXT, openGraph: { title: titel, description: LINKTEXT, type: 'website' } };
+  if (!e) return { title: WOERTERBUCH[STANDARD_SPRACHE].titel.seite };
+  // Titel und Beschreibung des Links in der Sprache des Empfängers.
+  const w = WOERTERBUCH[e.sprache ?? STANDARD_SPRACHE];
+  const titel = fuelle(w.titel.fuer, { name: e.name });
+  return { title: titel, description: w.linkBeschreibung, openGraph: { title: titel, description: w.linkBeschreibung, type: 'website' } };
 }
 
 export default async function Seite({ params, searchParams }: Props) {
