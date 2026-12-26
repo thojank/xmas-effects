@@ -9,7 +9,9 @@ async function sprache(): Promise<Sprache> {
 }
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { title: WOERTERBUCH[await sprache()].fehlt.titel };
+  // Auch die Beschreibung: sonst stünde unter einem englischen Titel der deutsche Satz aus dem Layout.
+  const { fehlt } = WOERTERBUCH[await sprache()];
+  return { title: fehlt.titel, description: fehlt.text };
 }
 
 export default async function NichtGefunden() {
