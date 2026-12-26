@@ -45,22 +45,29 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @container (max-width: 16rem) { .namen { white-space: normal; } }
 .dank { position: relative; min-height: calc(1.3 * var(--klein)); margin-bottom: 0.125rem; }
 .dank > .klein:focus { outline: none; }
-/* Rückkanal nach „Danke“: Frage, „Senden“ und Textfeld wachsen aus der Dankzeile nach oben über das Plakat. Der Fuß
-   behält seine Höhe, das Plakat bleibt stehen. Das Textfeld steht zuunterst: Was die Tastatur freilässt, zeigt auch
-   Frage und Knopf. Schrift ab 16 px, sonst vergrößert das iPhone die Seite beim Antippen. */
+/* Rückkanal nach „Danke“: Frage, „Senden“ und Textfeld wachsen aus der Dankzeile nach oben. Der Fuß behält seine
+   Höhe. `Karte.tsx` misst, wie weit das Formular über ihn hinausragt, und das Schlussplakat endet darüber: Es wird
+   kleiner und bleibt ganz sichtbar. Formular und Plakat bewegen sich gleich lang und mit derselben Kurve, das
+   Formular deckt von unten auf wie das Plakat bei seinem Auftritt. Der Grund deckt nur dort, wo das Formular einmal
+   schneller ist als das Plakat, etwa wenn der Hinweis auf die restlichen Zeichen erscheint.
+   Das Textfeld steht zuunterst: Was die Tastatur freilässt, zeigt auch Frage und Knopf. Schrift ab 16 px, sonst
+   vergrößert das iPhone die Seite beim Antippen. */
 .rueckkanal {
-  position: absolute; inset: auto calc(-1 * var(--rand)) 0; padding: 1.75rem var(--rand) 10px;
-  background: linear-gradient(to top, var(--grund) calc(100% - 1.75rem), transparent);
-  user-select: text; -webkit-user-select: text; animation: fuss-erscheint 0.4s var(--ruhe) both;
+  position: absolute; inset: auto calc(-1 * var(--rand)) 0; padding: 0 var(--rand) 10px; background: var(--grund);
+  user-select: text; -webkit-user-select: text; animation: plakat-erscheint 0.4s var(--ruhe) backwards;
 }
 .rueckkanal-kopf { max-width: 30rem; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 22px; }
 .rueckkanal textarea {
   display: block; width: 100%; max-width: 30rem; height: calc(1.3 * var(--klein) + 22px); margin: 0; padding: 10px 12px; resize: none;
   border: 1px solid color-mix(in srgb, currentColor 60%, transparent); border-radius: 0; background: transparent;
   font-size: max(1rem, var(--klein)); line-height: 1.3; caret-color: var(--akzent); touch-action: pan-y;
-  transition: height 0.25s var(--ruhe), border-color 0.2s;
+  transition: height 0.4s var(--ruhe), border-color 0.2s;
 }
-.rueckkanal textarea:focus, .rueckkanal textarea:not(:placeholder-shown) { height: calc(5.2 * var(--klein) + 22px); }
+/* Vier Zeilen, wenn das Plakat dafür nicht unter seine halbe Höhe muss. Sonst so viele, wie `--feldgrenze` aus
+   `Karte.tsx` erlaubt, mindestens eine. Der Rest rollt im Feld. */
+.rueckkanal textarea:focus, .rueckkanal textarea:not(:placeholder-shown) {
+  height: clamp(1.3 * var(--klein) + 22px, var(--feldgrenze, 100vh), 5.2 * var(--klein) + 22px);
+}
 /* Der Fokus verdoppelt die Linie, statt einen zweiten Rahmen um das Feld zu legen. */
 .rueckkanal textarea:focus-visible { outline: 1px solid currentColor; outline-offset: 0; border-color: currentColor; }
 .rueckkanal-rest:not(:has(span:not(:empty))) { display: none; }

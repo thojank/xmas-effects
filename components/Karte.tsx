@@ -7,7 +7,7 @@ import { kartenDatenAus, type KartenDaten } from '@/lib/karte';
 import { saetze } from '@/lib/text';
 import Brief, { ladeKartenschrift } from './Brief';
 import {
-  bauePlakat, baueSchnee, ladeErsatzschrift, plakatFeld, richteLeinwand, spuleVor, zeichneBild,
+  KLEINSTES_PLAKAT, bauePlakat, baueSchnee, ladeErsatzschrift, plakatFeld, richteLeinwand, spuleVor, zeichneBild,
   type Augenblick, type Plakat, type Schnee, type Zeiger,
 } from './szenen';
 import { ladeUmriss, type Umriss } from './umriss';
@@ -34,6 +34,34 @@ const KLICK_NACH_WISCH = 400;
 const WARTEZEIT = 4000;
 /** So lange in Millisekunden bewegen sich die Buchstaben bei reduzierter Bewegung nach dem Rühren weiter. */
 const NACHLAUF = 4000;
+/** In dieser Zeit in Millisekunden macht das Schlussplakat dem Rückkanal Platz. Das Textfeld wächst im Stylesheet genauso lange. */
+const WEICHEN = 400;
+
+/** Dieselbe Kurve wie `--ruhe` im Stylesheet, cubic-bezier(0.2, 0.7, 0.2, 1): Plakat und Textfeld bewegen sich im Gleichschritt. */
+function ruhe(x: number): number {
+  if (!(x > 0)) return 0;
+  if (x >= 1) return 1;
+  const kurve = (s: number, p1: number, p2: number) => 3 * (1 - s) ** 2 * s * p1 + 3 * (1 - s) * s ** 2 * p2 + s ** 3;
+  // Die Kurve nennt Zeit und Weg zu einem Hilfswert. Gesucht ist der Hilfswert zur Zeit, durch Halbieren.
+  let [von, bis] = [0, 1];
+  for (let i = 0; i < 24; i++) {
+    const mitte = (von + bis) / 2;
+    if (kurve(mitte, 0.2, 0.2) < x) von = mitte;
+    else bis = mitte;
+  }
+  return kurve((von + bis) / 2, 0.7, 1);
+}
+
+/** Höhe, auf die das Textfeld zuläuft. Solange es wächst oder schrumpft, nennt sein Übergang das Ziel. */
+function zielhoehe(feld: HTMLTextAreaElement): number {
+  for (const lauf of feld.getAnimations?.() ?? []) {
+    if (!(lauf instanceof CSSTransition) || lauf.transitionProperty !== 'height') continue;
+    const bilder = (lauf.effect as KeyframeEffect | null)?.getKeyframes() ?? [];
+    const ziel = parseFloat(String(bilder[bilder.length - 1]?.height));
+    if (Number.isFinite(ziel)) return ziel;
+  }
+  return feld.getBoundingClientRect().height;
+}
 
 /** Was React der Zeichenschleife mitteilt. Liegt in einem Ref, damit kein Bild ein Rendern auslöst. */
 type Buehne = {
@@ -44,6 +72,8 @@ type Buehne = {
   breite: number;
   hoehe: number;
   fuss: number;
+  /** So weit ragt der Rückkanal über den Fuß hinaus, in px. Um so viel endet das Schlussplakat früher. */
+  rueck: number;
   /** Die Station beginnt neu, mit t = 0 und Einblendung. */
   auftritt: boolean;
   /** Das Plakat passt nicht mehr zu Größe, Text oder Schrift. Die Zeit läuft dabei weiter. */
@@ -95,11 +125,12 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const flaeche = useRef<HTMLElement>(null);
   const leinwand = useRef<HTMLCanvasElement>(null);
   const fuss = useRef<HTMLDivElement>(null);
+  const formular = useRef<HTMLFormElement>(null);
   /** Immer der neueste Stand, auch zwischen Ereignis und Rendern. */
   const jetzt = useRef({ station, stationen });
   const bild = useRef({ name, worte: karte.worte, absender: absender.gross, look });
   const buehne = useRef<Buehne>({
-    station, umriss: undefined, breite: 0, hoehe: 0, fuss: 0, auftritt: true, baue: true, offen: true,
+    station, umriss: undefined, breite: 0, hoehe: 0, fuss: 0, rueck: 0, auftritt: true, baue: true, offen: true,
   });
   const gezaehlt = useRef(false);
   const bereitGemeldet = useRef(false);
@@ -274,8 +305,24 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
     if (!cv || !fuss.current) return;
     // Nicht `innerWidth`: Das schrumpft auf dem iPhone beim Vergrößern mit zwei Fingern.
     const [breite, hoehe, unten] = [cv.clientWidth, cv.clientHeight, fuss.current.offsetHeight];
-    if (breite === b.breite && hoehe === b.hoehe && unten === b.fuss) return;
-    Object.assign(b, { breite, hoehe, fuss: unten, baue: true, offen: true });
+    // Der Rückkanal liegt über dem Fuß und ändert dessen Höhe nicht. Gemessen wird, wo er stehen wird, nicht wo
+    // er mitten im Wachsen gerade ist: Das Plakat braucht das Ziel, um im selben Augenblick loszugehen.
+    let rueck = 0;
+    const form = formular.current;
+    const feld = form?.querySelector('textarea');
+    if (form && feld) {
+      const ueber = fuss.current.getBoundingClientRect().top - form.getBoundingClientRect().top;
+      const ohneFeld = ueber - feld.getBoundingClientRect().height;
+      // Mehr als diesen Teil seiner Höhe gibt das Plakat nicht her. Was dem Textfeld dann fehlt, rollt es innen.
+      const platz = (1 - KLEINSTES_PLAKAT) * plakatFeld(breite, hoehe, unten).h - ohneFeld;
+      form.style.setProperty('--feldgrenze', `${Math.floor(platz)}px`);
+      rueck = Math.max(0, ohneFeld + zielhoehe(feld));
+    }
+    if (breite === b.breite && hoehe === b.hoehe && unten === b.fuss) {
+      if (Math.abs(rueck - b.rueck) > 0.5) Object.assign(b, { rueck, offen: true });
+      return;
+    }
+    Object.assign(b, { breite, hoehe, fuss: unten, rueck, baue: true, offen: true });
   }, []);
 
   // Farben und Tempo wirken ab dem nächsten Bild, ohne dass ein Plakat neu entsteht.
@@ -345,6 +392,8 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
     let t = 0;
     // Läuft über alle Stationen weiter, sonst spränge der Schnee bei jedem Wechsel.
     let schneeZeit = 0;
+    // Höhe, auf die das Schlussplakat zuläuft, und seit wann. Unter 0 heißt: Das Plakat ist neu und steht sofort dort.
+    let platz = { hoehe: -1, seit: -Infinity, steht: false };
 
     const augenblick = (dt: number): Augenblick => {
       const { look: { farben, unruhe } } = bild.current;
@@ -368,6 +417,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
           b.offen = true;
         });
       }
+      platz.hoehe = -1;
       if (!plakat) return;
       // Neu gebaute Physik kennt keine Vorgeschichte und beginnt deshalb von vorn.
       if (plakat.rechne) t = 0;
@@ -407,6 +457,18 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
 
       // Bei reduzierter Bewegung rührt sich nur etwas, wenn jemand rührt, und kommt danach wieder zur Ruhe.
       const ruhig = reduziert.matches;
+      // Das Schlussplakat endet über dem Rückkanal, aber nie unter seiner halben Höhe. Bei reduzierter Bewegung
+      // steht es ohne Übergang dort.
+      if (plakat?.weiche) {
+        const hoehe = Math.max(KLEINSTES_PLAKAT * plakat.feld.h, plakat.feld.h - b.rueck);
+        if (hoehe !== platz.hoehe) platz = { hoehe, seit: platz.hoehe < 0 ? -Infinity : zeit, steht: false };
+        if (!platz.steht) {
+          const anteil = ruhig ? 1 : ruhe((zeit - platz.seit) / WEICHEN);
+          plakat.weiche(hoehe, anteil);
+          platz.steht = anteil >= 1;
+          b.offen = true;
+        }
+      }
       const laeuftBild = ruhig ? Boolean(plakat?.rechne) && zeit - geruehrt < NACHLAUF : plakat !== null;
       if (!laeuftBild && !b.offen) return;
       b.offen = false;
@@ -518,6 +580,16 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const zeichen = (text: string) => ({ '--zeichen': Math.max(1, text.length) }) as CSSProperties;
   const namen = absender.klein && <p className="klein namen" style={zeichen(absender.klein)}>{absender.klein}</p>;
 
+  // Der Rückkanal kommt mit „Danke“ und geht mit dem Senden. Dazwischen wächst er mit dem Textfeld, mit dem Hinweis
+  // auf die restlichen Zeichen und mit einer Fehlermeldung. Jedes Mal braucht das Plakat das neue Maß.
+  useLayoutEffect(() => {
+    messe();
+    if (!formular.current) return;
+    const beobachter = new ResizeObserver(messe);
+    beobachter.observe(formular.current);
+    return () => beobachter.disconnect();
+  }, [schreibt, messe]);
+
   return (
     <main
       ref={flaeche}
@@ -532,13 +604,15 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       <canvas ref={leinwand} className="leinwand" aria-hidden="true" />
 
       <div ref={fuss} className={`fuss${imBrief ? ' fuss-brief' : ''}${mitDanke ? ' fuss-danke' : ''}`}>
-        {/* Die Zeile hält ihren Platz von Anfang an frei, damit sich das Plakat nach „Danke“ nicht verschiebt. */}
+        {/* Die Zeile hält ihren Platz von Anfang an frei: Für den Dank allein verschiebt sich nichts. Der Rückkanal
+            wächst aus ihr nach oben über den Fuß hinaus. `messe` nimmt sein Maß, und das Schlussplakat macht ihm
+            Platz, statt verdeckt zu werden. */}
         {mitDanke && (
           <div className="dank">
             {/* Solange das Formular offen ist, steht die Frage sichtbar an seinem Textfeld. */}
             <p ref={dankzeile} className={`klein${schreibt ? ' nur-vorleser' : ''}`} role="status" tabIndex={-1}>{dankText}</p>
             {schreibt && (
-              <form className="rueckkanal" onSubmit={sende}>
+              <form ref={formular} className="rueckkanal" onSubmit={sende}>
                 <div className="rueckkanal-kopf">
                   <label className="klein" htmlFor="rueckkanal-text">{karte.rueckfrage}</label>
                   <button className="knopf" aria-disabled={!nachricht.trim() || sendung === 'sendet'}>
@@ -554,6 +628,9 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
                   autoComplete="off"
                   value={nachricht}
                   onChange={(ev) => setNachricht(ev.target.value)}
+                  // Mit dem Fokus wächst das Feld. Der Beobachter merkt das erst ein Bild später.
+                  onFocus={messe}
+                  onBlur={messe}
                   aria-describedby="rueckkanal-rest"
                 />
                 <p id="rueckkanal-rest" className="klein rueckkanal-rest">

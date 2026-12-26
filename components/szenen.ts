@@ -43,6 +43,9 @@ const REGISTER: Readonly<Record<'auftakt' | 'schluss' | (typeof BAUSTEINE)[numbe
 /** Alle Stationen mit Plakat. `anschreiben` hat keines. */
 export const EFFEKTE: Readonly<Record<string, Effekt>> = REGISTER;
 
+/** So viel seiner Höhe behält das Schlussplakat mindestens, wenn es dem Rückkanal Platz macht. */
+export const KLEINSTES_PLAKAT = 0.5;
+
 /** Feld des Plakats über einem Fuß der gemessenen Höhe `fuss`. Nie leer, damit kein Effekt durch null teilt. */
 export function plakatFeld(W: number, H: number, fuss: number): Feld {
   return { x: RAND, y: RAND, w: Math.max(1, W - 2 * RAND), h: Math.max(1, H - fuss - RAND - ABSTAND_FUSS) };
@@ -64,6 +67,35 @@ export function richteLeinwand(cv: HTMLCanvasElement, W: number, H: number, mass
 }
 
 export type Plakat = { feld: Feld } & Omit<Effekt, 'baue'> & Zeichner;
+
+/**
+ * Ausweichen für ein Schlussplakat, das es nicht selbst kann, etwa das Ersatzplakat: Es wird als Ganzes kleiner,
+ * von der oberen linken Ecke des Feldes aus.
+ */
+function weicheImGanzen(z: Zeichner, feld: Feld): Zeichner {
+  let [von, nach, anteil] = [feld.h, feld.h, 1];
+  const hoehe = () => von + (nach - von) * anteil;
+  return {
+    ...z,
+    weiche: (ziel, weg) => {
+      if (ziel !== nach) [von, nach] = [hoehe(), ziel];
+      anteil = weg;
+    },
+    zeichne: (ctx, a) => {
+      const k = hoehe() / feld.h;
+      if (k >= 1) {
+        z.zeichne(ctx, a);
+        return;
+      }
+      ctx.save();
+      ctx.translate(feld.x, feld.y);
+      ctx.scale(k, k);
+      ctx.translate(-feld.x, -feld.y);
+      z.zeichne(ctx, a);
+      ctx.restore();
+    },
+  };
+}
 export type PlakatVorgabe = Omit<Vorgabe, 'umriss'> & { umriss: Umriss | null };
 
 /**
@@ -77,10 +109,12 @@ export function bauePlakat(station: string, v: PlakatVorgabe): Plakat | null {
   const name = umriss ? nurZeichenbares(umriss, v.name) : '';
   const absender = umriss ? nurZeichenbares(umriss, v.absender) : '';
   if (!umriss || !(station === 'schluss' ? absender : name)) {
-    return { feld, ...zeiten, ...baueErsatz(station === 'schluss' ? v.absender : v.name, feld) };
+    const ersatz = baueErsatz(station === 'schluss' ? v.absender : v.name, feld);
+    return { feld, ...zeiten, ...(station === 'schluss' ? weicheImGanzen(ersatz, feld) : ersatz) };
   }
   const worte = v.worte.map((wort) => nurZeichenbares(umriss, wort)).filter(Boolean);
-  return { feld, ...zeiten, ...baue({ feld, umriss, name, worte, absender }) };
+  const zeichner = baue({ feld, umriss, name, worte, absender });
+  return { feld, ...zeiten, ...(station === 'schluss' && !zeichner.weiche ? weicheImGanzen(zeichner, feld) : zeichner) };
 }
 
 /** Ein Schritt Physik. Ein Stoß wirkt genau einmal, auch wenn der Effekt keine Physik hat. */
