@@ -9,6 +9,9 @@ import type { Sprache } from './sprache';
 // aus eigenen Projekten sind erlaubt, viele werden gebremst. Deshalb fragt die App nur in zwei Fällen: wenn jemand ein
 // Foto auswählt, je Foto genau einmal, und wenn jemand beim Wohnort auf „Suchen“ drückt, je Klick genau einmal. Beim
 // Tippen geht nichts hinaus. Die Quelle steht im Formular.
+//
+// Der Name zu einem Foto kommt in der Sprache der Karte, denn er steht danach auf ihr. Gesucht wird immer auf Deutsch,
+// weil Thorsten deutsch tippt und die Treffer nur er sieht.
 
 /** Vorschlag für die drei Felder. Leer ist, was der Dienst nicht weiß. */
 export type Fundort = { name: string; region: string; land: string };
@@ -16,7 +19,7 @@ export type Fundort = { name: string; region: string; land: string };
 type Ortsdienst = {
   name: (adresse: string, punkt: Punkt, sprache: Sprache) => Promise<Fundort | null>;
   /** Der passendste zuerst, ungeprüft und mit Doppelten. `null` heißt: keine brauchbare Antwort. */
-  orte: (adresse: string, name: string, sprache: Sprache) => Promise<unknown[] | null>;
+  orte: (adresse: string, name: string) => Promise<unknown[] | null>;
 };
 
 /** So viele Treffer stehen höchstens zur Wahl. Gefragt wird nach mehr, weil Doppelte zusammenfallen. */
@@ -56,8 +59,8 @@ const photon: Ortsdienst = {
     const name = feld('city') || (EBENEN.includes(feld('type')) && feld('name')) || feld('district', 'locality', 'county');
     return name ? { name, region: feld('state', 'county'), land: landIn(feld('countrycode'), sprache) || feld('country') } : null;
   },
-  async orte(adresse, name, sprache) {
-    const angaben = new URLSearchParams({ q: name, limit: String(TREFFER.gefragt), lang: PHOTON_SPRACHE[sprache] });
+  async orte(adresse, name) {
+    const angaben = new URLSearchParams({ q: name, limit: String(TREFFER.gefragt), lang: PHOTON_SPRACHE.de });
     for (const ebene of EBENEN) angaben.append('layer', ebene);
     const stellen = await fragePhoton(adresse, 'api', angaben);
     return stellen && stellen.map((stelle) => {
@@ -66,7 +69,7 @@ const photon: Ortsdienst = {
       // GeoJSON nennt die Länge zuerst.
       const [laenge, breite]: unknown[] = Array.isArray(lage) ? lage : [];
       const region = [...new Set([feld('city'), feld('county'), feld('state')])].filter((teil) => teil && teil !== feld('name')).join(', ');
-      return { name: feld('name'), breite, laenge, region, land: landIn(feld('countrycode'), sprache) || feld('country') };
+      return { name: feld('name'), breite, laenge, region, land: landIn(feld('countrycode'), 'de') || feld('country') };
     });
   },
 };
@@ -93,33 +96,28 @@ async function frage<T>(wie: (dienst: Ortsdienst, adresse: string) => Promise<T 
  */
 export const sucheOrt = (punkt: Punkt, sprache: Sprache): Promise<Fundort | null> => frage((dienst, adresse) => dienst.name(adresse, punkt, sprache));
 
-/** Womit deutsche Straßennamen enden. Nur ein Hinweis: Auch „Neustadt an der Weinstraße“ endet so. */
-const STRASSE = /(?:stra(?:ß|ss)e|str\.?|weg|gasse|allee|platz)$/i;
-
 /**
- * Kürzt eine Eingabe auf den Ort, damit von einer Adresse weder Straße noch Hausnummer hinausgehen: der Teil nach dem
- * letzten Komma ohne Postleitzahl, ohne Komma der Teil nach einer fünfstelligen Zahl, sonst alles. Klingt der letzte Teil
- * nach einer Straße und einer davor nicht („Berlin, Musterstraße“), gilt der davor. Leer heißt: Es steht noch eine Ziffer
- * da, der Ort lässt sich nicht sicher erkennen. Dann geht nichts hinaus.
+ * Kürzt eine Eingabe, damit von einer Adresse keine Hausnummer und keine Postleitzahl hinausgeht. Mit Komma bleiben alle
+ * Teile ohne Ziffer in ihrer Reihenfolge, eine Postleitzahl am Anfang eines Teils zählt dabei nicht: Aus „Calle Mayor 12,
+ * 29780 Nerja, España“ wird „Nerja, España“. Ohne Komma gilt der Teil nach einer fünfstelligen Zahl, sonst alles, und eine
+ * Ziffer darin macht den Ort unsicher. Leer heißt: Es bleibt nichts übrig. Dann geht nichts hinaus. Eine Straße ohne
+ * Hausnummer erkennt die Funktion nicht, sie bleibt stehen.
  */
 export function nurOrt(eingabe: string): string {
-  const text = eingabe.normalize('NFC').replace(/\s+/g, ' ').trim();
-  const teile = text.split(',').map((teil) => teil.trim()).filter(Boolean);
-  const ohnePlz = teile.map((teil) => teil.replace(/^(?:[A-Z]{1,3}-)?\d{4,5}\s+/, ''));
-  const letzter = ohnePlz.at(-1) ?? '';
-  const davor = STRASSE.test(letzter) ? ohnePlz.findLast((teil) => !STRASSE.test(teil) && !/\p{N}/u.test(teil)) : undefined;
-  const teil = teile.length > 1 ? davor ?? letzter : text.replace(/[\s,]+$/, '').replace(/^.*(?<!\d)\d{5}\s+/, '');
-  return /\p{N}/u.test(teil) ? '' : teil.slice(0, ORT_LAENGE).trim();
+  const teile = eingabe.normalize('NFC').replace(/\s+/g, ' ').split(',').map((teil) => teil.trim()).filter(Boolean);
+  const ohnePlz = teile.length > 1 ? /^(?:[A-Z]{1,3}-)?\d{4,5}\s+/ : /^.*(?<!\d)\d{5}\s+/;
+  // Jeder Teil für sich begrenzt: Ein langer verdrängt so weder Region noch Land.
+  return teile.map((teil) => teil.replace(ohnePlz, '')).filter((teil) => !/\p{N}/u.test(teil)).map((teil) => teil.slice(0, ORT_LAENGE).trim()).join(', ');
 }
 
 /** `gesucht` ist, was an den Dienst ging. Leer heißt: nichts, siehe `nurOrt`. `treffer` ist `null`, wenn der Dienst abgeschaltet oder gestört ist. */
 export type Ortssuche = { gesucht: string; treffer: Ortstreffer[] | null };
 
-/** Sucht Orte zu einem getippten Namen. Fragt den Dienst höchstens einmal. */
-export async function sucheOrte(eingabe: string, sprache: Sprache): Promise<Ortssuche> {
+/** Sucht Orte zu einem getippten Namen, auf Deutsch. Fragt den Dienst höchstens einmal. */
+export async function sucheOrte(eingabe: string): Promise<Ortssuche> {
   const gesucht = nurOrt(eingabe);
   if (!gesucht) return { gesucht, treffer: [] };
-  const stellen = await frage((dienst, adresse) => dienst.orte(adresse, gesucht, sprache));
+  const stellen = await frage((dienst, adresse) => dienst.orte(adresse, gesucht));
   if (!stellen) return { gesucht, treffer: null };
   const treffer = new Map<string, Ortstreffer>();
   for (const stelle of stellen) {

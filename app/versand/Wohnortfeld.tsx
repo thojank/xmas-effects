@@ -4,9 +4,8 @@ import { useEffect, useId, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import type { Kartenstand } from '@/lib/karte';
 import { koordinaten, leseTreffer, lesePunkt, ortszahlen, type Ortstreffer, type Wohnort } from '@/lib/ort';
-import type { Sprache } from '@/lib/sprache';
 
-/** Reicht für eine ganze Adresse. Was davon hinausgeht, kürzt der Server auf den Ort. */
+/** Reicht für eine ganze Adresse. Was davon hinausgeht, kürzt der Server. */
 const EINGABE_LAENGE = 200;
 
 const GESTOERT = 'Die Ortssuche ist abgeschaltet oder antwortet nicht. Die Karte läuft auch ohne Wohnort.';
@@ -14,10 +13,10 @@ const GESTOERT = 'Die Ortssuche ist abgeschaltet oder antwortet nicht. Die Karte
 type Fund = { gesucht: string; treffer: readonly Ortstreffer[] };
 
 /** Fragt die eigene Route, als POST, damit der Ort in keiner Adresse steht. `null` heißt: abgeschaltet oder gestört. */
-async function frageOrte(eingabe: string, sprache: Sprache): Promise<Fund | null> {
+async function frageOrte(eingabe: string): Promise<Fund | null> {
   try {
     const antwort = await fetch('/versand/ort/suche', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eingabe, sprache }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ eingabe }),
     });
     const d = antwort.ok ? (await antwort.json()) as Record<string, unknown> | null : null;
     return d && typeof d.gesucht === 'string' && Array.isArray(d.treffer)
@@ -51,7 +50,7 @@ export default function Wohnortfeld({ stand, aendere }: {
   stand: Pick<Kartenstand, 'typ' | 'sprache' | 'einstellung'>;
   aendere: (wohnort: Wohnort | null) => void;
 }) {
-  const { sprache, einstellung: { wohnort } } = stand;
+  const { wohnort } = stand.einstellung;
   const [eingabe, setEingabe] = useState('');
   const [treffer, setTreffer] = useState<readonly Ortstreffer[]>([]);
   const [meldung, setMeldung] = useState('');
@@ -87,7 +86,7 @@ export default function Wohnortfeld({ stand, aendere }: {
     setSucht(text);
     setTreffer([]);
     setMeldung('Der Ort wird gesucht …');
-    const fund = await frageOrte(text, sprache);
+    const fund = await frageOrte(text);
     if (dieser !== lauf.current) return;
     beende();
     setTreffer(fund?.treffer ?? []);
@@ -150,7 +149,8 @@ export default function Wohnortfeld({ stand, aendere }: {
       )}
       <small id={`${id}-hinweis`}>
         {text && !sucht && <b>„{text}“ ist getippt, aber nicht gewählt, und wird nicht gespeichert. </b>}
-        Auf der Karte steht nur die Entfernung, nie der Wohnort. Beim Suchen geht einmal der Ortsname an{' '}
+        Auf der Karte steht nur die Entfernung, nie der Wohnort. Beim Suchen fallen Postleitzahl und Teile mit Hausnummer weg, der Rest
+        geht einmal an{' '}
         <a href="https://photon.komoot.io" target="_blank" rel="noreferrer">Photon von komoot</a>. Daten:{' '}
         <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap-Mitwirkende</a>.
       </small>
