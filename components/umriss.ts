@@ -222,7 +222,7 @@ export function versalien(u: Umriss, text: string, sprache: Sprache): string {
 }
 
 /** Das Zeichen selbst oder sein Ersatz. Leer, wenn nichts Lesbares übrig bleibt. */
-function findeZeichen(u: Umriss, zeichen: string): string[] {
+export function findeZeichen(u: Umriss, zeichen: string): string[] {
   if (u.zeichen.has(zeichen)) return [zeichen];
   const grundbuchstabe = Array.from(zeichen.normalize('NFD'))[0];
   if (u.zeichen.has(grundbuchstabe)) return [grundbuchstabe];

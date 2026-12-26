@@ -1,5 +1,6 @@
 'use client';
 
+import type { ReactNode } from 'react';
 import { schreiberVon, type AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
 import { istFreitext, leseZeilen } from '@/lib/freitext';
@@ -9,13 +10,16 @@ import {
 import { hatKursive } from '@/lib/schriften';
 import { ANREDEN, SPRACHEN, leseSprache, type Sprache } from '@/lib/sprache';
 import { spruecheIn } from '@/lib/sprueche';
-import type { Zahl } from '@/lib/stoff';
+import type { Vorschlaege, Zahl } from '@/lib/stoff';
 import type { Typ } from '@/lib/typen';
 import Absenderwahl from '../Absenderwahl';
 import Farbwahl from '../Farbwahl';
 import Freitextfelder from '../Freitextfelder';
+import Fotoleser from '../Fotoleser';
+import Ortsfelder, { type Ortsformular } from '../Ortsfelder';
 import Schriftwahl from '../Schriftwahl';
 import Stoffwahl from '../Stoffwahl';
+import Zeichenpruefung from '../Zeichenpruefung';
 import { mitStoff, type Formular } from './formular';
 
 /** Ändert die Einstellung und zeigt sie an der Station `ort`, ohne Angabe an der aktuellen. */
@@ -26,7 +30,7 @@ const GRUSS_LAENGE = 120;
 
 const schalte = (liste: string[], id: string) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id]);
 
-export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, aendere, stelleEin, waehleTyp, waehleSprache, waehleAbsender }: {
+export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, aendere, stelleEin, waehleTyp, waehleSprache, waehleAbsender, vorschlaege, pruefe, children }: {
   form: Formular;
   /** Der Name, den die Vorschau zeigt. Nie leer, auch wenn das Feld es gerade ist. */
   kartenname: string;
@@ -41,17 +45,27 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, a
   waehleTyp: (typ: Typ) => void;
   waehleSprache: (sprache: Sprache) => void;
   waehleAbsender: (absender: AbsenderId) => void;
+  /** Ungeprüfte Vorschläge für die Auswahlliste. */
+  vorschlaege?: Vorschlaege;
+  /** Texte der Plakate, deren Zeichen die Schrift kennen muss. Weihnachten kommt ohne diese Prüfung aus. */
+  pruefe?: readonly string[];
+  /** Die Angaben, aus denen der Stoff dieses Anlasses entsteht. */
+  children?: ReactNode;
 }) {
   const { einstellung } = form;
   const anrede = ANREDEN[form.sprache];
+  const ohneWahl = form.ort.ebene === 'region' && form.ort.region.trim() ? form.ort.region.trim() : form.ort.name.trim();
   const aktiv = EIGENSCHAFTEN.filter((x) => einstellung.eigenschaften.includes(x.id));
   return (
     <div className="blatt">
       <h2>Für wen und in welcher Stimmung?</h2>
+      {children}
+      {pruefe && <Zeichenpruefung schrift={einstellung.schrift} texte={pruefe} />}
       {anlassZu(einstellung.anlass).stoff && (
         <Stoffwahl
           stand={{ ...einstellung, worte: leseWorte(form.worte) }}
-          ohneWahl=""
+          ohneWahl={ohneWahl}
+          vorschlaege={vorschlaege}
           zahlen={zahlen}
           aendere={(teil) => aendere(mitStoff(form, teil))}
         />
@@ -166,6 +180,33 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, a
         </div>
       </fieldset>
     </div>
+  );
+}
+
+/** Alles zum Ort einer Karte: tippen, aus einem Foto lesen, Vorschläge holen. */
+export function Ortsblatt({ ort, sprache, aendere, hole, gesperrt, kiAktiv }: {
+  ort: Ortsformular;
+  sprache: Sprache;
+  aendere: (teil: Partial<Ortsformular>) => void;
+  /** Fragt die KI nach Vorschlägen zum Ort. */
+  hole: () => void;
+  gesperrt: boolean;
+  kiAktiv: boolean;
+}) {
+  const suche = [ort.name, ort.region, ort.land].map((teil) => teil.trim()).filter(Boolean).join(' ');
+  return (
+    <fieldset>
+      <legend>Ort</legend>
+      <Fotoleser sprache={sprache} aendere={aendere} />
+      <Ortsfelder ort={ort} aendere={aendere} />
+      <div className="unter-feld">
+        <button type="button" className="taste" aria-disabled={gesperrt} aria-describedby="ort-ki" onClick={hole}>Vorschläge zum Ort holen</button>
+        {ort.name.trim() && <a href={`https://duckduckgo.com/?q=${encodeURIComponent(suche)}`} target="_blank" rel="noreferrer">Nach „{ort.name.trim()}“ suchen</a>}
+        <small id="ort-ki">
+          {kiAktiv ? 'Die KI erfährt nur Ort, Region und Land. Was sie vorschlägt, ist nicht geprüft.' : 'Gesperrt, OPENROUTER_API_KEY fehlt.'}
+        </small>
+      </div>
+    </fieldset>
   );
 }
 

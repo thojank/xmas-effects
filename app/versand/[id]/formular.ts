@@ -1,9 +1,11 @@
 import type { AbsenderId } from '@/lib/absender';
+import { anlassZu } from '@/lib/anlass';
 import { leseFreitext } from '@/lib/freitext';
 import { leseWorte, ordneSpruch, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
 import type { Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
 import type { Typ } from '@/lib/typen';
+import { alsOrtsformular, ortAus, type Ortsformular } from '../Ortsfelder';
 import type { Eingaben } from './aktionen';
 
 export const ANWEISUNG_LAENGE = 500;
@@ -19,6 +21,8 @@ export type Formular = {
   link: string;
   telefon: string;
   worte: string;
+  /** Nur bei Anlässen mit Ort von Bedeutung. */
+  ort: Ortsformular;
   einstellung: Einstellung;
 };
 
@@ -28,6 +32,7 @@ export function alsFormular({ name, typ, sprache, anschreiben, gruss, einstellun
     anschreiben: anschreiben || standardAnschreiben(einstellung, typ, sprache),
     link: link || (einstellung.insta && `https://www.instagram.com/${einstellung.insta}`),
     worte: einstellung.worte.join(', '),
+    ort: alsOrtsformular(einstellung.ort),
   };
 }
 
@@ -49,7 +54,9 @@ export function alsEingaben(f: Formular): Eingaben {
     sprache: f.sprache,
     anschreiben: anschreiben === standardAnschreiben(f.einstellung, f.typ, f.sprache) ? '' : anschreiben,
     gruss: f.gruss.trim(),
-    einstellung: { ...f.einstellung, worte: leseWorte(f.worte), freitext: leseFreitext(f.einstellung.freitext), spruch: geordneteSprueche(f.einstellung) },
+    einstellung: {
+      ...f.einstellung, worte: leseWorte(f.worte), ort: anlassZu(f.einstellung.anlass).braucht === 'ort' ? ortAus(f.ort) : null, freitext: leseFreitext(f.einstellung.freitext), spruch: geordneteSprueche(f.einstellung),
+    },
     link: f.link.trim(),
     telefon: f.telefon.trim(),
   };

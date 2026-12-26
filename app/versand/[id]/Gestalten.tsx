@@ -1,16 +1,20 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import Link from 'next/link';
+import { plakattexte, texteZumLaden } from '@/components/szenen';
 import type { AbsenderId } from '@/lib/absender';
-import { BAUSTEINE, alsEntwurf, bausteineFuer, gerechneteZahlen, zufallsVorschlag, type Einstellung, type Kartenstand } from '@/lib/karte';
+import { anlassZu } from '@/lib/anlass';
+import { BAUSTEINE, alsEntwurf, bausteineFuer, fehltNoch, fuerKarte, gerechneteZahlen, zufallsVorschlag, type Einstellung, type Kartenstand } from '@/lib/karte';
 import type { Sprache } from '@/lib/sprache';
+import type { Vorschlaege } from '@/lib/stoff';
 import { standardAnschreiben } from '@/lib/text';
 import { ZUSTAENDE, type Typ, type Zustand } from '@/lib/typen';
 import KurzLink from '../KurzLink';
-import { frageKi, speichereKarte, verbessereAnschreiben, type Eingaben } from './aktionen';
-import { BlattAnschreiben, BlattAuftakt, BlattSchluss, BlattSzenen } from './Blaetter';
+import type { Ortsformular } from '../Ortsfelder';
+import { frageKi, rechneEntfernung, schlageOrtVor, speichereKarte, verbessereAnschreiben, type Eingaben } from './aktionen';
+import { BlattAnschreiben, BlattAuftakt, BlattSchluss, BlattSzenen, Ortsblatt } from './Blaetter';
 import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitAnsprache, mitVorschlag, type Formular } from './formular';
 import Vorschau from './Vorschau';
 
@@ -51,7 +55,9 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   const [gespeichert, setGespeichert] = useState<Eingaben>(() => alsEingaben(form));
   const [gewaehlt, setGewaehlt] = useState('auftakt');
   const [anweisung, setAnweisung] = useState('');
-  const [arbeitet, setArbeitet] = useState<'' | 'ki' | 'verbessern' | 'speichern'>('');
+  const [arbeitet, setArbeitet] = useState<'' | 'ki' | 'verbessern' | 'ort' | 'speichern'>('');
+  /** Aus der KI, nur für dieses Blatt. Gespeichert wird allein, was angehakt ist. */
+  const [vorschlaege, setVorschlaege] = useState<Vorschlaege>();
   const [meldung, setMeldung] = useState('');
   const [fehler, setFehler] = useState('');
   const reiter = useRef<HTMLDivElement>(null);
@@ -77,6 +83,27 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
     if (fokusFolgt.current) knopf.focus({ preventScroll: true });
     fokusFolgt.current = false;
   }, [station.id]);
+
+  const aendereOrt = useCallback((teil: Partial<Ortsformular>) => {
+    setBlatt((b) => ({ ...b, form: { ...b.form, ort: { ...b.form.ort, ...teil } } }));
+    setMeldung('');
+    setFehler('');
+  }, []);
+
+  // Die Entfernung nach Hause rechnet der Server, nur er kennt den Heimatort. Gefragt wird je Koordinaten einmal.
+  const { breite, laenge, entfernung } = eingaben.einstellung.ort ?? {};
+  useEffect(() => {
+    if (breite === undefined || laenge === undefined || entfernung !== undefined) return;
+    let gilt = true;
+    const warte = setTimeout(async () => {
+      const km = await rechneEntfernung(breite, laenge).catch(() => null);
+      if (gilt && km !== null) setBlatt((b) => ({ ...b, form: { ...b.form, ort: { ...b.form.ort, entfernung: km } } }));
+    }, 400);
+    return () => {
+      gilt = false;
+      clearTimeout(warte);
+    };
+  }, [breite, laenge, entfernung]);
 
   /** Jede Änderung von Hand. `ort` ist die Station, an der sie zu sehen ist, ohne Angabe bleibt die aktuelle. */
   const aendere = (wie: (f: Formular) => Formular, ort?: string) => {
@@ -117,6 +144,11 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
       setFehler('Bitte einen Namen eintragen.');
       return;
     }
+    if (fehltNoch(eingaben.einstellung)) {
+      setGewaehlt('auftakt');
+      setFehler('Bitte einen Ort eintragen. Ohne ihn lässt sich diese Karte nicht speichern.');
+      return;
+    }
     setArbeitet('speichern');
     setMeldung('Wird gespeichert …');
     const antwort = await speichereKarte(id, eingaben).catch(() => `${nichtErreichbar} Die Karte ist nicht gespeichert.`);
@@ -140,6 +172,18 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
       return;
     }
     uebernimm((f) => mitVorschlag(f, eingaben, vorschlag), vorschlag.einstellung.szenen[0], 'Vorschlag übernommen. Erst „Speichern“ macht ihn fest.');
+  };
+
+  const holeOrtsvorschlaege = async () => {
+    if (kiGesperrt || !eingaben.einstellung.ort) return;
+    setArbeitet('ort');
+    setFehler('');
+    setMeldung('Das Modell denkt nach …');
+    const antwort: Awaited<ReturnType<typeof schlageOrtVor>> = await schlageOrtVor(eingaben).catch(() => ({ fehler: nichtErreichbar }));
+    setArbeitet('');
+    setMeldung(antwort.vorschlaege ? 'Vorschläge stehen unter „Inhalte“. Auf die Karte kommt nur, was du anhakst.' : '');
+    setFehler(antwort.fehler);
+    if (antwort.vorschlaege) setVorschlaege(antwort.vorschlaege);
   };
 
   const verbessere = async () => {
@@ -199,7 +243,9 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         <Link href="/versand">← Übersicht</Link>
         <h1>{eingaben.name || 'Ohne Namen'}</h1>
         <span className={`marke ${zustand}`}>{ZUSTAENDE[zustand]}</span>
-        <KurzLink id={id} link={kurzlink} verschickt={verschickt} />
+        {fehltNoch(gespeichert.einstellung)
+          ? <small>Zum Verschicken fehlt noch {fehltNoch(gespeichert.einstellung)}. Er steht im Reiter „Auftakt“.</small>
+          : <KurzLink id={id} link={kurzlink} verschickt={verschickt} />}
         <button type="button" className="taste haupt" aria-disabled={!offen || arbeitet !== ''} onClick={speichere}>Speichern</button>
       </header>
 
@@ -234,7 +280,31 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         </div>
         <div className="pult" id="blatt" role="tabpanel" aria-labelledby={`reiter-${station.id}`}>
           {station.id === 'auftakt' && (
-            <BlattAuftakt form={form} kartenname={kartenname} typOffen={gespeichert.typ === ''} zahlen={gerechneteZahlen(eingaben)} aendere={(teil) => aendere((f) => ({ ...f, ...teil }))} stelleEin={stelleEin} waehleTyp={waehleTyp} sprachfeld={sprachfeld} waehleSprache={waehleSprache} waehleAbsender={waehleAbsender} />
+            <BlattAuftakt
+              form={form}
+              kartenname={kartenname}
+              typOffen={gespeichert.typ === ''}
+              zahlen={gerechneteZahlen(eingaben)}
+              aendere={(teil) => aendere((f) => ({ ...f, ...teil }))}
+              stelleEin={stelleEin}
+              waehleTyp={waehleTyp}
+              sprachfeld={sprachfeld}
+              waehleSprache={waehleSprache}
+              waehleAbsender={waehleAbsender}
+              vorschlaege={vorschlaege}
+              pruefe={anlassZu(form.einstellung.anlass).stoff && texteZumLaden(plakattexte(fuerKarte({ ...eingaben, name: kartenname })))}
+            >
+              {anlassZu(form.einstellung.anlass).braucht === 'ort' && (
+                <Ortsblatt
+                  ort={form.ort}
+                  sprache={form.sprache}
+                  aendere={aendereOrt}
+                  hole={holeOrtsvorschlaege}
+                  gesperrt={kiGesperrt || !eingaben.einstellung.ort}
+                  kiAktiv={kiAktiv}
+                />
+              )}
+            </BlattAuftakt>
           )}
           {station.id === 'anschreiben' && (
             <BlattAnschreiben

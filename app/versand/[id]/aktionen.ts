@@ -2,9 +2,12 @@
 
 import { revalidatePath } from 'next/cache';
 import { aendereEmpfaenger, empfaengerPerId } from '@/lib/baserow';
-import { LAENGEN, STANDARD, alsKartenJson, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
-import { kiAnschreiben, kiAnweisung } from '@/lib/ki';
+import { LAENGEN, STANDARD, alsKartenJson, fehltNoch, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
+import { mitEntfernung } from '@/lib/heimat';
+import { kiAnschreiben, kiAnweisung, kiOrt } from '@/lib/ki';
+import { leseOrt } from '@/lib/ort';
 import { STANDARD_SPRACHE } from '@/lib/sprache';
+import type { Vorschlaege } from '@/lib/stoff';
 import { istAngemeldet } from '@/lib/zugang';
 import { ANWEISUNG_LAENGE } from './formular';
 
@@ -25,6 +28,9 @@ export async function speichereKarte(id: number, roh: Eingaben): Promise<string>
     if (!e) return 'Diese Person gibt es in der Tabelle nicht mehr. Bitte zurück zur Übersicht.';
     const { einstellung, sprache: gewaehlt, ...texte } = pruefeStand(roh, standVon(e));
     if (!texte.name) return 'Bitte einen Namen eintragen.';
+    if (fehltNoch(einstellung)) return 'Bitte einen Ort eintragen.';
+    // Der Browser kennt den Heimatort nicht. Was er als Entfernung schickt, zählt deshalb nie.
+    if (einstellung.ort) einstellung.ort = mitEntfernung(einstellung.ort);
     // Ohne das Feld `Sprache` bleibt die Karte deutsch, und das Feld wird nie geschrieben: Baserow ließe es
     // wortlos fallen, und jedes Speichern endete mit der Meldung über ein fehlendes Feld.
     const feldDa = e.sprache !== null;
@@ -70,5 +76,22 @@ export async function verbessereAnschreiben(roh: Eingaben): Promise<{ fehler: st
     return { fehler: '', anschreiben: await kiAnschreiben(stand) };
   } catch (fehler) {
     return { fehler: `Das Anschreiben bleibt, wie es war: ${grund(fehler)}` };
+  }
+}
+
+/** Kilometer nach Hause zu gerundeten Koordinaten. `null` ohne `HEIMATORT`, dann entfällt die Angabe. */
+export async function rechneEntfernung(breite: number, laenge: number): Promise<number | null> {
+  if (!(await istAngemeldet())) return null;
+  const ort = leseOrt({ name: 'Ort', breite, laenge });
+  return (ort && mitEntfernung(ort).entfernung) ?? null;
+}
+
+/** Vorschläge zum Ort für die Auswahlliste. Auf die Karte kommt davon nur, was jemand anhakt. */
+export async function schlageOrtVor(roh: Eingaben): Promise<{ fehler: string; vorschlaege?: Vorschlaege }> {
+  if (!(await istAngemeldet())) return { fehler: NICHT_ANGEMELDET };
+  try {
+    return { fehler: '', vorschlaege: await kiOrt(pruefeStand(roh, LEERER_STAND)) };
+  } catch (fehler) {
+    return { fehler: `Keine Vorschläge: ${grund(fehler)}` };
   }
 }

@@ -124,6 +124,12 @@ button.antwort:active { color: var(--gold); }
 .stoffwahl li > a { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.85rem; }
 .stoffwahl li > .chip { flex: none; }
 .stoffwahl :is(.wahl input, .chip, a):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.fotoleser { display: grid; gap: 0.4rem; margin-bottom: 1rem; }
+.fotoleser .feld { width: 100%; padding-block: 0.6rem; }
+.fotoleser small a, .unter-feld a { color: inherit; }
+.fotoleser [role='status']:empty { display: none; }
+.zeichenpruefung { margin: 0; font-size: 0.9rem; color: var(--gold); }
+.zeichenpruefung:empty { display: none; }
 .freitexte { display: grid; gap: 1.25rem; margin-top: 0.75rem; }
 .freitext { display: grid; gap: 0.4rem; }
 .freitext .feld { width: 100%; }
