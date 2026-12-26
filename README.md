@@ -273,7 +273,7 @@ Die Plakate zeichnen keine Schriftdateien, sondern vorab berechnete Umrisse. Die
 1. Paket installieren: `npm install @fontsource-variable/<id>`
 2. In `scripts/umrisse.mjs` unter `SCHRIFTEN` eintragen: `id`, `paketdatei` mit allen nötigen Achsen und `stuetzen`, die Achsenpunkte in Sechzehnteln.
 3. `npm run umrisse` starten. Das Werkzeug schreibt `public/umrisse/` und `lib/umrissdateien.ts`. Es bricht ab, wenn Zwischenformen zu stark abweichen oder die Datei über 150 KB liegt. Dann andere `stuetzen` wählen.
-4. In `lib/schriften.ts` unter `SCHRIFTEN` eintragen, mit den Achsen aus `metadata.json` des Pakets und einer Beschreibung. `kontrast` bekommt eine Schrift mit feinen Haarstrichen.
+4. In `lib/schriften.ts` unter `SCHRIFTEN` eintragen, mit den Achsen aus `metadata.json` des Pakets und einer Beschreibung. `kontrast` bekommt eine Schrift mit feinen Haarstrichen, `feinste` eine, deren Achse unter die Stärke 100 reicht.
 5. In `app/versand/Schriftwahl.tsx` die CSS-Datei des Pakets einbinden, damit die Liste die Schrift zeigt. Passt das Muster nicht in die Zeile, dort in `GROESSEN` eine kleinere Größe setzen.
 6. In `components/kartenschriften.css` die beiden Schriftarten für `latin` und `latin-ext` eintragen. In dieser Schrift steht der Text des Anschreibens.
 7. Im Musterbogen mit kurzem und langem Namen, Umlauten und ß ansehen. Die Ergebnisse aus Schritt 3 mit einchecken, der Build rechnet sie nicht neu.

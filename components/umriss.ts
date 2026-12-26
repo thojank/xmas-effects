@@ -2,11 +2,13 @@
 // genau in ein Feld. Canvas 2D kann freie Achsen variabler Schriften nicht ansprechen, deshalb Pfade statt fillText.
 // Zerlegt und nachgeschlagen wird nur in setzeText. Je Bild läuft nur, was geänderte Achsenwerte erzwingen.
 
+import { feinsteLage } from '@/lib/schriften';
 import { UMRISSDATEIEN } from '@/lib/umrissdateien';
 
 type Ctx = CanvasRenderingContext2D;
 
-type Stuetzen = { breite: readonly number[]; staerke: readonly number[] };
+/** `feinste` ist die Lage auf der Stärkenachse, unter die nicht gemischt wird, siehe `Schrift.feinste`. */
+type Stuetzen = { breite: readonly number[]; staerke: readonly number[]; feinste: number };
 
 type Umrissteil = {
   schrift: string;
@@ -134,7 +136,7 @@ function entpackeStufen(k: readonly number[][]): Float32Array[] {
 }
 
 function entpackeZeichen(teil: Umrissteil): [string, Umrisszeichen][] {
-  const stuetzen = { breite: teil.breite, staerke: teil.staerke };
+  const stuetzen = { breite: teil.breite, staerke: teil.staerke, feinste: feinsteLage(teil.schrift) };
   return Object.entries(teil.zeichen).map(([name, { p, b, k }]) => [name, { p, b, k: entpackeStufen(k), stuetzen }]);
 }
 
@@ -253,9 +255,10 @@ function untereStelle(stellen: readonly number[], wert: number): number {
   return i;
 }
 
-function stelleMischung({ breite: breiten, staerke: staerken }: Stuetzen, breite: number, staerke: number): void {
+function stelleMischung({ breite: breiten, staerke: staerken, feinste }: Stuetzen, breite: number, staerke: number): void {
   const w = klemme(breite);
-  const g = klemme(staerke);
+  // Hier und nicht in den Effekten: So gilt die Grenze auch für Laufweite und Kerning, und kein Effekt kann sie vergessen.
+  const g = Math.max(feinste, klemme(staerke));
   const i = untereStelle(breiten, w);
   const j = untereStelle(staerken, g);
   const i2 = Math.min(i + 1, breiten.length - 1);

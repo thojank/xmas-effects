@@ -33,6 +33,10 @@
 // - Einpassen: `kantenVon` misst einen Satz in Einheiten des Gevierts (1000 je Schriftgröße). Auf die Breite w passt
 //   er mit der Schriftgröße `1000 * w / (rechts - links)`. Gemessen wird in `baue`.
 // - Versalien nur über `versalien()`. Unter 24 px mindestens die Stärke `umriss.normal.staerke`. Keine Konturen.
+// - Stärke 0 ist das leichte Ende der Achse, bei Schibsted Grotesk, Cinzel und Pixelify Sans also schon die normale
+//   Stärke 400. Reicht eine Achse tiefer, als ein Strich trägt (Hepta Slab ab 1), hebt der Zeichenkern alles unter
+//   `Schrift.feinste` selbst an. Ein Effekt staffelt deshalb über 0 bis 1. Eine feste Stärke rechnet er mit
+//   `lageAufAchse` um, nie von Hand.
 //
 // Ausweichen
 // - Nur der Schluss: Nach „Danke“ braucht der Rückkanal Platz über dem Fuß. `weiche(hoehe, anteil)` lässt das Plakat

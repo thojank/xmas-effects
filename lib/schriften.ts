@@ -15,6 +15,11 @@ export type Schrift = {
   grossesEszett: boolean;
   /** Hoher Strichkontrast. In wenigen Pixeln Höhe bleiben von den Haarstrichen sonst nur die Stämme übrig. */
   kontrast?: boolean;
+  /**
+   * Leichteste Stärke auf den Plakaten, wenn die Achse tiefer reicht, als ein Strich trägt. Feiner mischt der
+   * Zeichenkern die Schrift nie. Die Auswahl zeigt weiter die ganze Achse.
+   */
+  feinste?: number;
 };
 
 /** Die Reihenfolge ist die der Auswahl. */
@@ -94,6 +99,9 @@ export const SCHRIFTEN: readonly Schrift[] = [
     text: 'Serifenbetonte, haarfein bis sehr fett', beweglich: 'Beweglich: Stärke',
     achsen: { breite: null, staerke: { min: 1, max: 900, normal: 400 } },
     grossesEszett: true,
+    // Bei Stärke 1 misst der Stamm 6 Tausendstel der Schriftgröße, in einer Zeile von 40 px ein Viertelpixel. Ab 100
+    // sind es 12, so fein wie Anybody an seinem leichten Ende, und dort beginnen auch die benannten Schnitte.
+    feinste: 100,
   },
   {
     id: 'pixelify-sans', name: 'Pixelify Sans', familie: 'Pixelify Sans Variable',
@@ -106,6 +114,12 @@ export const SCHRIFTEN: readonly Schrift[] = [
 /** Rechnet einen Wert der Schrift, etwa die Stärke 300, in die Lage 0..1 auf ihrer Achse um. */
 export function lageAufAchse({ min, max }: Achse, wert: number): number {
   return max > min ? Math.min(1, Math.max(0, (wert - min) / (max - min))) : 0;
+}
+
+/** Lage 0..1 der leichtesten Stärke, die die Plakate von einer Schrift zeichnen. Ohne `feinste` ist das der Anfang der Achse. */
+export function feinsteLage(id: string): number {
+  const { achsen, feinste } = schriftZu(id);
+  return feinste === undefined ? 0 : lageAufAchse(achsen.staerke, feinste);
 }
 
 export const STANDARD_SCHRIFT = 'bricolage-grotesque';
