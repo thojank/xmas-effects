@@ -5,6 +5,7 @@ import { ANLAESSE, STANDARD_ANLASS, anlassZu, leseAnlass, type Anlass } from '@/
 import { FARBVORLAGEN, leseHex, type Farben } from '@/lib/farben';
 import { FREITEXT_IDS, leseFreitext, leseZeilen, type Freitext } from '@/lib/freitext';
 import { BAUSTEINE, LAENGEN, STANDARD, bausteineFuer, leseWorte, standardFuer, type Einstellung, type Kartenstand } from '@/lib/karte';
+import { leseGeburtstag, schreibeGeburtstag } from '@/lib/geburtstag';
 import { leseOrt, type Ort } from '@/lib/ort';
 import { schriftZu } from '@/lib/schriften';
 import { leseGrusswort, leseSaetze, leseZahlen } from '@/lib/stoff';
@@ -29,6 +30,8 @@ export type Stand = {
   stoff: Pick<Einstellung, 'grusswort' | 'worte' | 'saetze' | 'zahlen'>;
   /** Nur bei Anlässen mit Ort. Ohne Angabe steht dort ein Beispiel. */
   ort: Ort | null;
+  /** Nur bei Geburtstagskarten. Ohne Angabe steht dort ein Beispiel. */
+  tag: Mustertag | null;
   /** `akzent` darf leer sein. */
   farben: Farben;
   t: Zeitwahl;
@@ -39,6 +42,9 @@ export type Stand = {
   /** Logische Größe der Karte in den Kacheln. */
   format: Format;
 };
+
+/** Der Geburtstag des Bogens, in den Feldern einer Karte. */
+export type Mustertag = Pick<Kartenstand, 'geburtstag'> & Pick<Einstellung, 'fuerJahr' | 'alterZeigen'>;
 
 /** Größe einer Karte in px. */
 export type Format = { b: number; h: number };
@@ -132,6 +138,22 @@ function leseMusterort(wert: (schluessel: string) => string | undefined): Ort {
 /** Der Ort beim Wechsel des Anlasses: der bisherige, sonst das Beispiel. */
 export const ortFuer = (anlass: Anlass, bisher: Ort | null): Ort | null => (anlassZu(anlass).braucht === 'ort' ? bisher ?? MUSTERORT : null);
 
+const MUSTERTAG: Mustertag = { geburtstag: '28.12.1970', fuerJahr: 2026, alterZeigen: false };
+
+/** `geburtstag=28.12.1970&fuerjahr=2026&alter=1` */
+function leseMustertag(wert: (schluessel: string) => string | undefined): Mustertag {
+  const tag = leseGeburtstag(wert('geburtstag'));
+  const jahr = Number(wert('fuerjahr'));
+  return {
+    geburtstag: tag ? schreibeGeburtstag(tag) : MUSTERTAG.geburtstag,
+    fuerJahr: Number.isInteger(jahr) && jahr >= 1900 && jahr <= 2200 ? jahr : MUSTERTAG.fuerJahr,
+    alterZeigen: wert('alter') === '1',
+  };
+}
+
+/** Der Geburtstag beim Wechsel des Anlasses: der bisherige, sonst das Beispiel. */
+export const tagFuer = (anlass: Anlass, bisher: Mustertag | null): Mustertag | null => (anlassZu(anlass).braucht === 'geburtstag' ? bisher ?? MUSTERTAG : null);
+
 function leseZeit(wert: string | undefined): Zeitwahl {
   if (wert === 'ruhe') return wert;
   if (!wert || !/^\d+(\.\d+)?$/.test(wert)) return null;
@@ -151,6 +173,7 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
     schrift: schriftZu(wert('schrift')).id,
     anlass,
     ort: anlassZu(anlass).braucht === 'ort' ? leseMusterort(wert) : null,
+    tag: anlassZu(anlass).braucht === 'geburtstag' ? leseMustertag(wert) : null,
     sprache: leseSprache(wert('sprache')),
     absender: leseAbsender(wert('absender')),
     freitext: leseFreitext(Object.fromEntries(FREITEXT_IDS.map((id) => [id, teile(wert(id))]))),
@@ -168,7 +191,7 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
 }
 
 /** Gegenstück zu `leseStand`, mit führendem Fragezeichen. */
-export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext, stoff, ort, farben, t, gross, brief, format }: Stand): string {
+export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext, stoff, ort, tag, farben, t, gross, brief, format }: Stand): string {
   const angaben = new URLSearchParams({ name, schrift, grund: farben.grund.slice(1), farbe: farben.schrift.slice(1) });
   if (farben.akzent) angaben.set('akzent', farben.akzent.slice(1));
   if (anlass !== STANDARD_ANLASS) angaben.set('anlass', anlass);
@@ -193,6 +216,11 @@ export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext,
     if (ort.datum) angaben.set('datum', ort.datum);
     if (ort.entfernung !== undefined) angaben.set('entfernung', String(ort.entfernung));
   }
+  if (tag) {
+    angaben.set('geburtstag', tag.geburtstag);
+    angaben.set('fuerjahr', String(tag.fuerJahr));
+    if (tag.alterZeigen) angaben.set('alter', '1');
+  }
   if (t !== null) angaben.set('t', String(t));
   if (gross) angaben.set('gross', gross);
   if (brief !== 'kurz') angaben.set('brief', brief);
@@ -201,12 +229,13 @@ export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext,
 }
 
 /** Der Stand einer Karte, die alle Bausteine zeigt. Derselbe Weg wie bei einer echten Karte. */
-export function musterkarte({ name, anlass, sprache, absender, freitext, stoff, ort, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'absender' | 'freitext' | 'stoff' | 'ort' | 'farben' | 'schrift'>): Kartenstand {
+export function musterkarte({ name, anlass, sprache, absender, freitext, stoff, ort, tag, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'absender' | 'freitext' | 'stoff' | 'ort' | 'tag' | 'farben' | 'schrift'>): Kartenstand {
   const [satz] = stoff.saetze;
   return {
-    name: gezeigterName(name), typ: '', sprache, anschreiben: '', gruss: '',
+    name: gezeigterName(name), typ: '', sprache, anschreiben: '', gruss: '', geburtstag: tag?.geburtstag ?? '',
     einstellung: {
       ...standardFuer(anlass), absender, freitext, ort, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id),
+      ...(tag && { fuerJahr: tag.fuerJahr, alterZeigen: tag.alterZeigen }),
       ...(anlassZu(anlass).stoff && stoff),
       // Der erste gewählte Satz steht zur Ansicht unter dem ersten Plakat.
       ...(anlassZu(anlass).stoff && satz && { spruch: { [BAUSTEINE[0].id]: { text: satz } } }),

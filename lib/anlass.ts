@@ -5,6 +5,7 @@
 //
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete.
 
+import { geburtstag } from './anlaesse/geburtstag';
 import { probe } from './anlaesse/probe';
 import { urlaub } from './anlaesse/urlaub';
 import { weihnachten } from './anlaesse/weihnachten';
@@ -13,7 +14,7 @@ import type { Sprache } from './sprache';
 import type { Stoffregeln } from './stoff';
 import type { JeAbsender } from './woerterbuch';
 
-export type Anlass = 'weihnachten' | 'urlaub' | 'probe';
+export type Anlass = 'weihnachten' | 'geburtstag' | 'urlaub' | 'probe';
 
 /** Alle Texte eines Anlasses in einer Sprache. */
 export type Anlasstexte<SpruchId extends string = string> = {
@@ -55,7 +56,7 @@ export type AnlassEintrag = {
   /** Vorgabe je Baustein, eine ID aus `spruchIds`. Ohne Eintrag steht die Szene ohne Spruch da. */
   standardSpruch: Readonly<Partial<Record<BausteinId, string>>>;
   /** Ohne diese Angabe hat die Karte nichts zu sagen und lässt sich nicht speichern. */
-  braucht?: 'ort';
+  braucht?: 'ort' | 'geburtstag';
   /** Wie die Karte im Auftrag an die KI heißt. */
   ki: { karte: string };
   /** Fehlt bei Anlässen, deren Inhalte alle im Code stehen, wie bei Weihnachten. */
@@ -67,7 +68,7 @@ export type AnlassEintrag = {
 export type Grusswort = { ganz: string; zeilen: readonly string[]; jahr: string };
 
 /** Alle Anlässe in der Reihenfolge der Auswahl. */
-export const ANLAESSE: readonly AnlassEintrag[] = [weihnachten, urlaub, probe];
+export const ANLAESSE: readonly AnlassEintrag[] = [weihnachten, geburtstag, urlaub, probe];
 
 /** Die Anlässe, die eine Karte haben kann. */
 export const KARTENANLAESSE: readonly AnlassEintrag[] = ANLAESSE.filter(({ nurMuster }) => !nurMuster);

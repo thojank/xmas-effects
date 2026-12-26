@@ -3,7 +3,8 @@
 import { startTransition, useActionState, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 import dynamic from 'next/dynamic';
-import { KARTENANLAESSE, STANDARD_ANLASS, leseAnlass, type Anlass } from '@/lib/anlass';
+import { KARTENANLAESSE, STANDARD_ANLASS, anlassZu, leseAnlass, type Anlass } from '@/lib/anlass';
+import { GEBURTSTAG_LAENGE } from '@/lib/geburtstag';
 import { LAENGEN } from '@/lib/karte';
 import type { Miniaturbild } from '@/lib/miniatur';
 import { SPRACHEN } from '@/lib/sprache';
@@ -96,9 +97,11 @@ type Props = {
   miniaturen: Readonly<Record<number, Miniaturbild>>;
   /** Die Tabelle hat das Feld `Sprache`. Ohne es bleibt jede Karte deutsch. */
   sprachfeld: boolean;
+  /** Die Tabelle hat das Feld `Geburtstag`. Ohne es gibt es keine Geburtstagskarten. */
+  geburtstagsfeld: boolean;
 };
 
-export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld }: Props) {
+export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld, geburtstagsfeld }: Props) {
   const [ansicht, setAnsicht] = useState(() => beginne(empfaenger));
   const [offen, setOffen] = useState<'' | 'neu' | 'uebernehmen'>('');
   const [gelesen, setGelesen] = useState<number | null>(null);
@@ -155,10 +158,11 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
         </button>
       </div>
       <div id="anlegen" hidden={!offen}>
-        {offen === 'uebernehmen' && <Uebernehmen zeilen={zeilen} />}
+        {offen === 'uebernehmen' && <Uebernehmen zeilen={zeilen} geburtstagsfeld={geburtstagsfeld} />}
         {offen === 'neu' && (
           <Anlegen
             sprachfeld={sprachfeld}
+            geburtstagsfeld={geburtstagsfeld}
             onSenden={(name) => setAnsicht((a) => ({ ...a, erwartet: { name, bekannt: new Set(a.zeilen.map(({ e }) => e.id)), zurueck: false } }))}
             onZurueck={() => setAnsicht((a) => ({ ...a, erwartet: a.erwartet && { ...a.erwartet, zurueck: true } }))}
           />
@@ -223,10 +227,12 @@ function merkeAnlass(anlass: Anlass) {
   }
 }
 
-function Anlegen({ sprachfeld, onSenden, onZurueck }: { sprachfeld: boolean; onSenden: (name: string) => void; onZurueck: () => void }) {
+function Anlegen({ sprachfeld, geburtstagsfeld, onSenden, onZurueck }: { sprachfeld: boolean; geburtstagsfeld: boolean; onSenden: (name: string) => void; onZurueck: () => void }) {
   const [stand, aktion, speichert] = useActionState(neuerEmpfaenger, LEER);
   // Das Formular entsteht erst nach einem Klick, also immer im Browser.
-  const [anlass, setAnlass] = useState(letzterAnlass);
+  const [gemerkt, setAnlass] = useState(letzterAnlass);
+  const moeglich = (id: Anlass) => geburtstagsfeld || anlassZu(id).braucht !== 'geburtstag';
+  const anlass = moeglich(gemerkt) ? gemerkt : STANDARD_ANLASS;
   const formular = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -267,8 +273,14 @@ function Anlegen({ sprachfeld, onSenden, onZurueck }: { sprachfeld: boolean; onS
       {MEHRERE_ANLAESSE && (
         <label>Anlass
           <select className="feld" name="anlass" value={anlass} onChange={(ev) => { const wahl = leseAnlass(ev.target.value); setAnlass(wahl); merkeAnlass(wahl); }}>
-            {KARTENANLAESSE.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            {KARTENANLAESSE.map(({ id, name }) => <option key={id} value={id} disabled={!moeglich(id)}>{name}</option>)}
           </select>
+          {!geburtstagsfeld && <small>Geburtstag ist gesperrt: In Baserow fehlt das Feld „Geburtstag“.</small>}
+        </label>
+      )}
+      {anlassZu(anlass).braucht === 'geburtstag' && (
+        <label>Geburtstag, das Jahr ist freiwillig
+          <input className="feld" name="geburtstag" maxLength={GEBURTSTAG_LAENGE} autoComplete="off" placeholder="28.12. oder 28.12.1970" />
         </label>
       )}
       <button className="taste haupt" aria-disabled={speichert}>Anlegen</button>

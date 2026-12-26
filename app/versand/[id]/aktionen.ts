@@ -2,17 +2,19 @@
 
 import { revalidatePath } from 'next/cache';
 import { aendereEmpfaenger, empfaengerPerId } from '@/lib/baserow';
-import { LAENGEN, STANDARD, alsKartenJson, fehltNoch, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
+import { geburtstagsfehler } from '@/lib/geburtstag';
+import { LAENGEN, STANDARD, alsKartenJson, fehltNoch, jahrDerKarte, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
 import { mitEntfernung } from '@/lib/heimat';
 import { kiAnschreiben, kiAnweisung, kiOrt } from '@/lib/ki';
 import { leseOrt } from '@/lib/ort';
 import { STANDARD_SPRACHE } from '@/lib/sprache';
 import type { Vorschlaege } from '@/lib/stoff';
+import { heuteInBerlin } from '@/lib/text';
 import { istAngemeldet } from '@/lib/zugang';
 import { ANWEISUNG_LAENGE } from './formular';
 
 const NICHT_ANGEMELDET = 'Nicht angemeldet.';
-const LEERER_STAND: Kartenstand = { name: '', typ: '', sprache: STANDARD_SPRACHE, anschreiben: '', gruss: '', einstellung: STANDARD };
+const LEERER_STAND: Kartenstand = { name: '', typ: '', sprache: STANDARD_SPRACHE, anschreiben: '', gruss: '', geburtstag: '', einstellung: STANDARD };
 
 export type Eingaben = Kartenstand & { link: string; telefon: string };
 
@@ -26,9 +28,14 @@ export async function speichereKarte(id: number, roh: Eingaben): Promise<string>
   try {
     const e = await empfaengerPerId(id);
     if (!e) return 'Diese Person gibt es in der Tabelle nicht mehr. Bitte zurück zur Übersicht.';
-    const { einstellung, sprache: gewaehlt, ...texte } = pruefeStand(roh, standVon(e));
+    const { einstellung, sprache: gewaehlt, geburtstag, ...texte } = pruefeStand(roh, standVon(e));
+    const heute = heuteInBerlin();
     if (!texte.name) return 'Bitte einen Namen eintragen.';
-    if (fehltNoch(einstellung)) return 'Bitte einen Ort eintragen.';
+    const falsch = geburtstagsfehler(geburtstag, heute);
+    if (falsch) return falsch;
+    const fehlt = fehltNoch({ geburtstag, einstellung });
+    if (fehlt) return `Zum Speichern fehlt noch ${fehlt}.`;
+    einstellung.fuerJahr = jahrDerKarte({ geburtstag, einstellung }, heute);
     // Der Browser kennt den Heimatort nicht. Was er als Entfernung schickt, zählt deshalb nie.
     if (einstellung.ort) einstellung.ort = mitEntfernung(einstellung.ort);
     // Ohne das Feld `Sprache` bleibt die Karte deutsch, und das Feld wird nie geschrieben: Baserow ließe es
@@ -39,6 +46,8 @@ export async function speichereKarte(id: number, roh: Eingaben): Promise<string>
     await aendereEmpfaenger(e.id, {
       ...texte,
       ...(feldDa && { sprache }),
+      // Ebenso der Geburtstag. Ohne das Feld kann ihn hier niemand eintragen.
+      ...(e.geburtstag !== null && { geburtstag }),
       link,
       telefon: zeile(roh?.telefon, LAENGEN.telefon),
       // Der alte Instagram-Name belegt einen leeren Link vor. Wer den Link leert, will ihn nicht zurückbekommen.

@@ -130,6 +130,10 @@ button.antwort:active { color: var(--gold); }
 .fotoleser [role='status']:empty { display: none; }
 .zeichenpruefung { margin: 0; font-size: 0.9rem; color: var(--gold); }
 .zeichenpruefung:empty { display: none; }
+.tag { display: grid; gap: 0.75rem; }
+.tag .formular { align-items: start; }
+.tag .chips { margin-top: 0.5rem; }
+.tag .schalter:has(input:disabled) { opacity: 0.6; cursor: default; }
 .freitexte { display: grid; gap: 1.25rem; margin-top: 0.75rem; }
 .freitext { display: grid; gap: 0.4rem; }
 .freitext .feld { width: 100%; }

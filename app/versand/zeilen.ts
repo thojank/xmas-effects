@@ -132,7 +132,7 @@ export function liesZeilen(empfaenger: readonly Empfaenger[]): Grundzeile[] {
     return {
       e,
       anlass,
-      fehlt: fehltNoch(einstellung),
+      fehlt: fehltNoch({ geburtstag: e.geburtstag ?? '', einstellung }),
       stand,
       antwort,
       werte: {

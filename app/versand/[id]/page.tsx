@@ -2,8 +2,9 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { basisAdresse } from '@/lib/adresse';
 import { empfaengerPerId } from '@/lib/baserow';
-import { standVon } from '@/lib/karte';
+import { jahrDerKarte, standVon } from '@/lib/karte';
 import { kiAktiv } from '@/lib/ki';
+import { heuteInBerlin } from '@/lib/text';
 import { istVerschickt, zustand, type Empfaenger } from '@/lib/typen';
 import { istAngemeldet } from '@/lib/zugang';
 import Gestalten from './Gestalten';
@@ -31,6 +32,11 @@ export default async function Seite({ params }: { params: Promise<{ id: string }
   // Ohne Kürzel gäbe es weder Vorschau noch Link. Die Übersicht vergibt beim Laden eines.
   if (!e?.kuerzel) redirect('/versand');
 
+  const heute = heuteInBerlin();
+  const stand = standVon(e);
+  // Eine in Baserow angelegte Karte weiß noch nicht, für welches Jahr sie gilt. Fest wird es mit dem Speichern.
+  stand.einstellung.fuerJahr = jahrDerKarte(stand, heute);
+
   // Feld für Feld, damit die Notiz aus Baserow nicht im Browser landet.
   return (
     <Gestalten
@@ -40,11 +46,13 @@ export default async function Seite({ params }: { params: Promise<{ id: string }
       kurzlink={`${await basisAdresse()}/${e.kuerzel}`}
       zustand={zustand(e)}
       verschickt={istVerschickt(e)}
-      stand={standVon(e)}
+      stand={stand}
+      heute={heute}
       link={e.link}
       telefon={e.telefon}
       kiAktiv={kiAktiv}
       sprachfeld={e.sprache !== null}
+      geburtstagsfeld={e.geburtstag !== null}
     />
   );
 }

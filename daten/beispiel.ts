@@ -2,7 +2,9 @@ import type { Empfaenger } from '@/lib/typen';
 
 // Nur für die lokale Vorschau, solange Baserow nicht eingerichtet ist.
 // Private Felder tragen „merktext“, damit ein Leck im Quelltext der Karte auffällt.
-const ANFANG: Empfaenger[] = [
+type Beispiel = Omit<Empfaenger, 'geburtstag' | 'vorgaenger'> & Partial<Pick<Empfaenger, 'geburtstag' | 'vorgaenger'>>;
+
+const ANFANG: Beispiel[] = [
   {
     id: 1, name: 'Mara', typ: 'person', sprache: 'de', telefon: '0171 0000001', link: 'https://www.instagram.com/merktext.link.mara',
     kuerzel: 'k7m3xq', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
@@ -80,9 +82,38 @@ const ANFANG: Empfaenger[] = [
       grusswort: 'Glück auf', szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden'], zahlen: [{ id: 'koordinaten' }, { id: 'datum' }],
     }),
   },
+  // Drei Geburtstagskarten: ohne Jahr, mit Jahr und Alter aus, mit Jahr und Alter an.
+  {
+    id: 11, name: 'Jette', typ: 'person', sprache: 'de', geburtstag: '28.12.', telefon: '', link: '',
+    kuerzel: 'jt4smf', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-jette',
+    karte: JSON.stringify({
+      anlass: 'geburtstag', fuerJahr: 2026, farben: { grund: '#f4f1ea', schrift: '#15171a', akzent: '#c2410c' },
+      szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden'], zahlen: [{ id: 'datum' }, { id: 'sternzeichen' }],
+    }),
+  },
+  {
+    id: 12, name: 'Henrik Vosswinkel', typ: 'person', sprache: 'de', geburtstag: '02.01.1971', telefon: '', link: '',
+    kuerzel: 'hn5vkw', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-henrik',
+    karte: JSON.stringify({
+      anlass: 'geburtstag', absender: 'thorsten', fuerJahr: 2027, worte: ['Segeln', 'Rotwein', 'Vinyl'],
+      szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden'], zahlen: [{ id: 'datum' }, { id: 'sternzeichen' }],
+    }),
+  },
+  {
+    id: 13, name: 'Alba Serrano', typ: 'person', sprache: 'es', geburtstag: '30.06.1964', telefon: '', link: '',
+    kuerzel: 'ab6sra', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-alba',
+    karte: JSON.stringify({
+      anlass: 'geburtstag', fuerJahr: 2027, alterZeigen: true, farben: { grund: '#0f2a1f', schrift: '#f1ead9', akzent: '' }, schrift: 'fraunces',
+      szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden', 'baum'],
+      zahlen: [{ id: 'alter' }, { id: 'datum' }, { id: 'sternzeichen' }, { id: 'wochentag' }, { id: 'tage' }],
+    }),
+  },
 ];
 
 // Next.js bündelt Seiten und Route Handler getrennt, jedes Bündel hätte sonst seine eigene Liste und
 // ein gezähltes Öffnen käme nie in der Übersicht an. Änderungen an ANFANG wirken erst nach einem Neustart.
 const speicher = globalThis as typeof globalThis & { beispielEmpfaenger?: Empfaenger[] };
-export const BEISPIELE: Empfaenger[] = (speicher.beispielEmpfaenger ??= ANFANG);
+export const BEISPIELE: Empfaenger[] = (speicher.beispielEmpfaenger ??= ANFANG.map((e) => ({ geburtstag: '', vorgaenger: '', ...e })));

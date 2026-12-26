@@ -1,16 +1,19 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { KARTENANLAESSE, leseAnlass } from '@/lib/anlass';
-import { aendereEmpfaenger, empfaengerPerId, ladeTabelle, legeEmpfaengerAn } from '@/lib/baserow';
+import { KARTENANLAESSE, anlassZu, leseAnlass } from '@/lib/anlass';
+import { aendereEmpfaenger, empfaengerPerId, geburtstagsfeldDa, ladeTabelle, legeEmpfaengerAn } from '@/lib/baserow';
+import { GEBURTSTAG_LAENGE, geburtstagsfehler, ordneGeburtstag } from '@/lib/geburtstag';
 import { LAENGEN, neueKarte } from '@/lib/karte';
 import { STANDARD_SPRACHE, leseSprache } from '@/lib/sprache';
-import { jetztInBerlin, neuerCode } from '@/lib/text';
+import { heuteInBerlin, jetztInBerlin, neuerCode } from '@/lib/text';
 import { ZUSTAENDE, zustand, type Typ } from '@/lib/typen';
 import { istAngemeldet } from '@/lib/zugang';
 
 const NICHT_ANGEMELDET = 'Nicht angemeldet.';
 const UNBEKANNT = 'Diese Person gibt es in der Tabelle nicht mehr. Bitte die Seite neu laden.';
+
+const OHNE_FELD = 'In Baserow fehlt das Feld „Geburtstag“. Bis dahin lassen sich keine Geburtstagskarten anlegen.';
 
 const alsText = (fehler: unknown) => `Speichern fehlgeschlagen: ${fehler instanceof Error ? fehler.message : 'unbekannter Fehler'}`;
 
@@ -26,18 +29,26 @@ export async function neuerEmpfaenger(_vorher: AnlegeStand, daten: FormData): Pr
   const wahl = daten.get('typ');
   const typ: Typ = wahl === 'person' || wahl === 'familie' ? wahl : '';
   const sprache = leseSprache(daten.get('sprache'));
-  const karte = neueKarte(leseAnlass(daten.get('anlass')));
+  const anlass = leseAnlass(daten.get('anlass'));
+  const mitTag = anlassZu(anlass).braucht === 'geburtstag';
+  const heute = heuteInBerlin();
+  const geburtstag = mitTag ? ordneGeburtstag(feld('geburtstag', GEBURTSTAG_LAENGE)) : '';
+  const falsch = geburtstagsfehler(geburtstag, heute);
+  if (falsch) return { fehler: falsch, angelegt: '' };
+  const karte = neueKarte(anlass, geburtstag, heute);
   const link = feld('link', LAENGEN.link);
   const telefon = feld('telefon', LAENGEN.telefon);
   try {
-    const { vergeben } = await ladeTabelle();
+    const tabelle = await ladeTabelle();
+    if (mitTag && !geburtstagsfeldDa(tabelle)) return { fehler: OHNE_FELD, angelegt: '' };
     // Leeres bleibt weg. So klappt das Anlegen nur mit Namen auch, solange ein neues Feld in Baserow fehlt.
     await legeEmpfaengerAn({
       name,
-      kuerzel: neuerCode(vergeben),
+      kuerzel: neuerCode(tabelle.vergeben),
       ...(typ && { typ }),
       // Deutsch ist das leere Feld. Geschrieben wird nur eine andere Sprache.
       ...(sprache !== STANDARD_SPRACHE && { sprache }),
+      ...(geburtstag && { geburtstag }),
       ...(link && { link }),
       ...(telefon && { telefon }),
       // Weihnachten ist die leere Karte. Geschrieben wird nur ein anderer Anlass.
@@ -68,17 +79,22 @@ export async function uebernimmEmpfaenger(ids: number[], anlass: string): Promis
   const gewaehlt = new Set(Array.isArray(ids) ? ids : []);
   if (gewaehlt.size === 0) return { fehler: 'Bitte mindestens eine Person auswählen.', angelegt: 0 };
   if (gewaehlt.size > HOECHSTENS_UEBERNEHMEN) return { fehler: `Höchstens ${HOECHSTENS_UEBERNEHMEN} Personen auf einmal.`, angelegt: 0 };
-  const karte = neueKarte(leseAnlass(anlass));
+  const ziel = leseAnlass(anlass);
+  const heute = heuteInBerlin();
   let angelegt = 0;
   try {
-    const { liste } = await ladeTabelle();
+    const tabelle = await ladeTabelle();
+    if (anlassZu(ziel).braucht === 'geburtstag' && !geburtstagsfeldDa(tabelle)) return { fehler: OHNE_FELD, angelegt: 0 };
+    const { liste } = tabelle;
     const quellen = liste.filter(({ id }) => gewaehlt.has(id));
     // Nacheinander: Baserow begrenzt gleichzeitige Anfragen, und so bleibt die Reihenfolge der Liste.
-    for (const { name, typ, sprache, telefon, link, notiz } of quellen) {
+    for (const { name, typ, sprache, geburtstag, telefon, link, notiz } of quellen) {
+      const karte = neueKarte(ziel, geburtstag ?? '', heute);
       await legeEmpfaengerAn({
         name,
         ...(typ && { typ }),
         ...(sprache && sprache !== STANDARD_SPRACHE && { sprache }),
+        ...(geburtstag && { geburtstag }),
         ...(telefon && { telefon }),
         ...(link && { link }),
         ...(notiz && { notiz }),

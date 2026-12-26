@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { basisAdresse } from '@/lib/adresse';
-import { baserowAktiv, feldHinweis, feldTyp, ladeTabelle, sprachfeldDa, umzugGesperrt, vergibCodes, type Tabelle } from '@/lib/baserow';
+import { baserowAktiv, feldHinweis, feldTyp, geburtstagsfeldDa, ladeTabelle, sprachfeldDa, umzugGesperrt, vergibCodes, type Tabelle } from '@/lib/baserow';
 import { miniaturbild } from '@/lib/miniatur';
 import { istAngemeldet, zugangEingerichtet } from '@/lib/zugang';
 import Anmeldung from './Anmeldung';
@@ -65,6 +65,7 @@ export default async function Seite() {
         empfaenger={liste}
         basis={await basisAdresse()}
         sprachfeld={sprachfeldDa(tabelle)}
+        geburtstagsfeld={geburtstagsfeldDa(tabelle)}
         miniaturen={Object.fromEntries(liste.map((e) => [e.id, miniaturbild(e)]))}
       />
     </div>

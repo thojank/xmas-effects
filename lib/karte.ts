@@ -5,6 +5,7 @@ import { STANDARD_ABSENDER, absenderIn, leseAbsender, schreiberVon, type Absende
 import { STANDARD_ANLASS, anlassZu, grusswort, leseAnlass, texteZu, type Anlass, type Grusswort } from './anlass';
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { FREITEXT_IDS, istFreitext, leseFreitext, type Freitext } from './freitext';
+import { leseGeburtstag, leseSternzeichen, moeglicheSternzeichen, naechsterGeburtstag, ordneGeburtstag, zeigbarerGeburtstag, type Sternzeichen } from './geburtstag';
 import { leseOrt, type Ort } from './ort';
 import { SCHRIFTEN, STANDARD_SCHRIFT, hatKursive, schriftZu } from './schriften';
 import { SPRACHEN, STANDARD_SPRACHE, anspracheVon, type Ansprache, type Sprache } from './sprache';
@@ -13,6 +14,7 @@ import { dankOhneAntwort, rueckfrage, standardAnschreiben } from './text';
 import { inZweiZeilen, leseGrusswort, leseSaetze, leseZahlen, zahltexte, type Zahl, type Zahlwahl } from './stoff';
 import type { Empfaenger, Typ } from './typen';
 import { WOERTERBUCH, fuelle, type Woerterbuch } from './woerterbuch';
+import type { Tag } from './zahlform';
 
 /** Höchstlängen der freien Texte. Formulare und Prüfung nutzen dieselben Werte. */
 export const LAENGEN = { name: 80, anschreiben: 400, gruss: 400, notiz: 800, link: 300, telefon: 40, spruch: 90 } as const;
@@ -54,6 +56,12 @@ export type Einstellung = {
   zahlen: Zahlwahl[];
   /** Nur bei Anlässen, die einen Ort brauchen. `null`, solange keiner eingetragen ist. */
   ort: Ort | null;
+  /** Nur bei Geburtstagskarten: das Jahr, dessen Geburtstag gemeint ist. */
+  fuerJahr: number | null;
+  /** Nur bei Geburtstagskarten. Ohne den Schalter verrät die Karte weder Alter noch Geburtsjahr. */
+  alterZeigen: boolean;
+  /** Gewähltes Sternzeichen, wenn der Geburtstag an einer Grenze liegt. Sonst rechnet es der Code. */
+  sternzeichen: Sternzeichen['id'] | '';
   /** Die Zeilen der freien Seiten. Auch die einer abgewählten Seite bleiben stehen. */
   freitext: Freitext;
   /** Instagram-Name alter Karten, dient nur noch als Vorgabe für den Link. */
@@ -73,6 +81,8 @@ export type Kartenstand = {
   anschreiben: string;
   /** Leer bedeutet keine Zeile am Schluss. */
   gruss: string;
+  /** Aus dem Feld `Geburtstag`: `TT.MM.` oder `TT.MM.JJJJ`, leer heißt unbekannt. Steht nie auf der Karte, siehe `gezeigtesAlter`. */
+  geburtstag: string;
   einstellung: Einstellung;
 };
 
@@ -171,6 +181,9 @@ export const STANDARD: Einstellung = {
   saetze: [],
   zahlen: [],
   ort: null,
+  fuerJahr: null,
+  alterZeigen: false,
+  sternzeichen: '',
   freitext: {},
   insta: '',
   saat: 1,
@@ -182,8 +195,17 @@ export function standardFuer(anlass: Anlass): Einstellung {
 }
 
 /** Inhalt des Felds „Karte“ für eine neue Zeile. Leer heißt wie bisher: Weihnachten, noch nicht gestaltet. */
-export function neueKarte(anlass: Anlass): string {
-  return anlass === STANDARD_ANLASS ? '' : JSON.stringify({ anlass });
+export function neueKarte(anlass: Anlass, geburtstag: string, heute: Required<Tag>): string {
+  if (anlass === STANDARD_ANLASS) return '';
+  const fuerJahr = jahrDerKarte({ geburtstag, einstellung: standardFuer(anlass) }, heute);
+  return JSON.stringify({ anlass, ...(fuerJahr !== null && { fuerJahr }) });
+}
+
+/** Für welchen Geburtstag eine Karte gilt: das gespeicherte Jahr, sonst das des nächsten. `null` bei anderen Anlässen. */
+export function jahrDerKarte({ geburtstag, einstellung: { anlass, fuerJahr } }: Pick<Kartenstand, 'geburtstag' | 'einstellung'>, heute: Required<Tag>): number | null {
+  if (anlassZu(anlass).braucht !== 'geburtstag') return null;
+  const tag = leseGeburtstag(geburtstag);
+  return fuerJahr ?? (tag && naechsterGeburtstag(tag, heute).jahr);
 }
 
 /** Welcher Baustein welchen Hinweis aus dem Wörterbuch trägt. */
@@ -242,6 +264,7 @@ export function leseEinstellung(roh: unknown): Einstellung {
   const saat = Number.isFinite(roheSaat) ? Math.abs(Math.floor(roheSaat)) % 100000 : 1;
   const gewaehlt = szenen.length ? szenen : [...anlassZu(anlass).szenen];
   const alteKarte = anlass === STANDARD_ANLASS && !istObjekt(d.spruch);
+  const hatGeburtstag = anlassZu(anlass).braucht === 'geburtstag';
   return {
     anlass,
     absender: leseAbsender(d.absender),
@@ -260,6 +283,9 @@ export function leseEinstellung(roh: unknown): Einstellung {
     saetze: leseSaetze(d.saetze, LAENGEN.spruch),
     zahlen: leseZahlen(d.zahlen),
     ort: anlassZu(anlass).braucht === 'ort' ? leseOrt(d.ort) : null,
+    fuerJahr: hatGeburtstag && typeof d.fuerJahr === 'number' && Number.isInteger(d.fuerJahr) && d.fuerJahr >= 1900 && d.fuerJahr <= 2200 ? d.fuerJahr : null,
+    alterZeigen: hatGeburtstag && d.alterZeigen === true,
+    sternzeichen: hatGeburtstag ? leseSternzeichen(d.sternzeichen) : '',
     freitext: leseFreitext(d.freitext),
     insta: instaName(typeof d.insta === 'string' ? d.insta : ''),
     saat,
@@ -404,7 +430,7 @@ export function alsKartenJson(e: Einstellung, sprache: Sprache): string {
 
 export function standVon(e: Empfaenger): Kartenstand {
   return {
-    name: e.name, typ: e.typ, sprache: e.sprache ?? STANDARD_SPRACHE, anschreiben: e.anschreiben, gruss: e.gruss,
+    name: e.name, typ: e.typ, sprache: e.sprache ?? STANDARD_SPRACHE, anschreiben: e.anschreiben, gruss: e.gruss, geburtstag: e.geburtstag ?? '',
     einstellung: leseEinstellung(e.karte),
   };
 }
@@ -436,8 +462,10 @@ function grusswortFuer(stand: Kartenstand): Grusswort {
 const auftaktVon = (stand: Kartenstand) => anlassZu(stand.einstellung.anlass).stoff?.auftakt?.(stand) || stand.name;
 
 /** Was der Karte noch fehlt, bevor sie jemand bekommen darf. Leer heißt: nichts. */
-export function fehltNoch({ anlass, ort }: Einstellung): '' | 'der Ort' {
-  return anlassZu(anlass).braucht === 'ort' && !ort ? 'der Ort' : '';
+export function fehltNoch({ geburtstag, einstellung: { anlass, ort } }: Pick<Kartenstand, 'geburtstag' | 'einstellung'>): '' | 'der Ort' | 'der Geburtstag' {
+  const { braucht } = anlassZu(anlass);
+  if (braucht === 'ort' && !ort) return 'der Ort';
+  return braucht === 'geburtstag' && !leseGeburtstag(geburtstag) ? 'der Geburtstag' : '';
 }
 
 /** Baut das Objekt für die öffentliche Karte, Feld für Feld, damit nichts Privates mitrutscht. */
@@ -490,7 +518,26 @@ export function linktexte(stand: Kartenstand): Linktexte {
 
 /** Stand der allgemeinen Karte ohne Empfänger. */
 export function allgemeineKarte(sprache: Sprache): Kartenstand {
-  return { name: WOERTERBUCH[sprache].allgemeinName, typ: 'person', sprache, anschreiben: '', gruss: '', einstellung: STANDARD };
+  return { name: WOERTERBUCH[sprache].allgemeinName, typ: 'person', sprache, anschreiben: '', gruss: '', geburtstag: '', einstellung: STANDARD };
+}
+
+/**
+ * Räumt auf, was am Geburtstag hängt: Ohne Jahr gibt es kein Alter, und ein gewähltes Sternzeichen zählt nur, solange
+ * der Tag an seiner Grenze liegt.
+ */
+export function ordneTag<T extends Pick<Kartenstand, 'geburtstag' | 'einstellung'>>(stand: T): T {
+  const { alterZeigen, sternzeichen } = stand.einstellung;
+  if (!alterZeigen && !sternzeichen) return stand;
+  const tag = leseGeburtstag(stand.geburtstag);
+  const moeglich = tag ? moeglicheSternzeichen(tag) : [];
+  return {
+    ...stand,
+    einstellung: {
+      ...stand.einstellung,
+      alterZeigen: alterZeigen && tag?.jahr !== undefined,
+      sternzeichen: moeglich.length > 1 && moeglich.some(({ id }) => id === sternzeichen) ? sternzeichen : '',
+    },
+  };
 }
 
 /** Prüft einen Stand aus dem Browser oder von der KI. Fehlendes und Ungültiges kommt aus `bisher`. */
@@ -498,20 +545,25 @@ export function pruefeStand(roh: unknown, bisher: Kartenstand): Kartenstand {
   if (!istObjekt(roh)) return bisher;
   const text = (wert: unknown, sonst: string, laenge: number) =>
     typeof wert === 'string' ? wert.replace(/\r\n?/g, '\n').trim().slice(0, laenge) : sonst;
-  return {
+  return ordneTag({
     name: text(roh.name, bisher.name, LAENGEN.name).replace(/\s+/g, ' '),
     typ: roh.typ === 'person' || roh.typ === 'familie' || roh.typ === '' ? roh.typ : bisher.typ,
     sprache: SPRACHEN.find(({ id }) => id === roh.sprache)?.id ?? bisher.sprache,
     anschreiben: text(roh.anschreiben, bisher.anschreiben, LAENGEN.anschreiben),
     gruss: text(roh.gruss, bisher.gruss, LAENGEN.gruss),
+    geburtstag: typeof roh.geburtstag === 'string' ? ordneGeburtstag(roh.geburtstag) : bisher.geburtstag,
     einstellung: istObjekt(roh.einstellung) ? leseEinstellung(roh.einstellung) : bisher.einstellung,
-  };
+  });
 }
 
 /** JSON für `?entwurf=`. Adressen landen in Serverprotokollen, deshalb ohne Notizen und Instagram-Namen. */
 export function alsEntwurf(stand: Kartenstand): string {
   const { name, typ, sprache, anschreiben, gruss, einstellung } = stand;
-  return JSON.stringify({ e: { ...einstellung, notiz: '', insta: '' }, gruss, anschreiben, name, typ, sprache });
+  // Das Geburtsjahr nur, wenn die Karte es ohnehin verrät.
+  const geburtstag = zeigbarerGeburtstag(stand);
+  return JSON.stringify({
+    e: { ...einstellung, notiz: '', insta: '' }, gruss, anschreiben, name, typ, sprache, ...(anlassZu(einstellung.anlass).braucht === 'geburtstag' && { geburtstag }),
+  });
 }
 
 export function leseEntwurf(roh: unknown, gespeichert: Kartenstand): Kartenstand {
@@ -521,7 +573,7 @@ export function leseEntwurf(roh: unknown, gespeichert: Kartenstand): Kartenstand
 
 /** Karte allein aus einem Entwurf, für die Vorschau im Browser. `null` heißt: nicht lesbar, bisheriges Bild behalten. */
 export function kartenDatenAus(entwurf: string): KartenDaten | null {
-  const stand = entpackeEntwurf(entwurf, { name: '', typ: '', sprache: STANDARD_SPRACHE, anschreiben: '', gruss: '', einstellung: STANDARD });
+  const stand = entpackeEntwurf(entwurf, { name: '', typ: '', sprache: STANDARD_SPRACHE, anschreiben: '', gruss: '', geburtstag: '', einstellung: STANDARD });
   return stand && fuerKarte(stand);
 }
 
