@@ -188,8 +188,6 @@ Die Punkte 2, 3 und 5 und die Probe aus Punkt 4 sind seit dem 26.12.2026 in `mai
 
 ## Offen aus den bisherigen Runden
 
-- Aus der QA von Version 2.0, Stufe 1: Kaputte Adressen wie `/%FF` ergeben 500 statt 404, auf allen Seiten und schon vor Stufe 1. Klein, eigener Punkt.
-
 - Drei Nacharbeiten aus der Abnahme von Runde 3, seit 25.12.2026 als Vorarbeit im Briefing für Version 2.0 (N1 bis N3):
   - Anschreiben: kein einzelnes Wort allein in der ersten oder letzten Zeile.
   - Zusammenfinden: Bahnen „FROHE“ und „WEIHNACHTEN“ gleich breit.
