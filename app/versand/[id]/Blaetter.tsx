@@ -3,7 +3,7 @@
 import type { ReactNode } from 'react';
 import { schreiberVon, type AbsenderId } from '@/lib/absender';
 import { anlassZu, texteZu } from '@/lib/anlass';
-import { leseGeburtstag, moeglicheSternzeichen, naechsterGeburtstag } from '@/lib/geburtstag';
+import { leseGeburtstag, moeglicheSternzeichen, naechsterGeburtstag, tagesadresse } from '@/lib/geburtstag';
 import { istFreitext, leseZeilen } from '@/lib/freitext';
 import {
   BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, leseWorte, standardSpruch, szenenMitSpruch, type Einstellung, type Spruchwahl,
@@ -223,11 +223,17 @@ export function Ortsblatt({ ort, sprache, aendere, hole, gesperrt, kiAktiv }: {
 }
 
 /** Alles zum Tag einer Geburtstagskarte: Datum, Jahr der Karte, Sternzeichen an der Grenze und das Alter. */
-export function Geburtstagsblatt({ form, heute, aendereTag, aendere }: {
+export function Geburtstagsblatt({ form, heute, aendereTag, aendere, jahrgang, hole, gesperrt, kiAktiv }: {
   form: Formular;
   heute: Required<Tag>;
   aendereTag: (geburtstag: string) => void;
   aendere: (wie: (f: Formular) => Formular) => void;
+  /** Vorgeschlagene Namen aus demselben Geburtsjahr. */
+  jahrgang: readonly string[];
+  /** Fragt die KI nach Vorschlägen aus der Tagesseite. */
+  hole: () => void;
+  gesperrt: boolean;
+  kiAktiv: boolean;
 }) {
   const { einstellung: { fuerJahr, alterZeigen, sternzeichen } } = form;
   const tag = leseGeburtstag(form.geburtstag);
@@ -269,7 +275,7 @@ export function Geburtstagsblatt({ form, heute, aendereTag, aendere }: {
             checked={alterZeigen && tag?.jahr !== undefined}
             disabled={tag?.jahr === undefined}
             aria-describedby="alter-hinweis"
-            onChange={(ev) => { const an = ev.target.checked; aendere((f) => mitAlter(f, an)); }}
+            onChange={(ev) => { const an = ev.target.checked; aendere((f) => mitAlter(f, an, jahrgang)); }}
           />
           Alter zeigen
         </label>
@@ -278,6 +284,13 @@ export function Geburtstagsblatt({ form, heute, aendereTag, aendere }: {
             ? 'Gesperrt: Dafür fehlt das Geburtsjahr.'
             : 'Aus: Alter, Wochentag der Geburt und gelebte Tage stehen nirgends, auch nicht im Quelltext der Karte. An: Sie stehen unter „Zahlen“ zur Auswahl.'}
         </p>
+      </div>
+      <div className="unter-feld">
+        <button type="button" className="taste" aria-disabled={gesperrt} aria-describedby="tag-ki" onClick={hole}>Vorschläge zum Tag holen</button>
+        {tag && <a href={tagesadresse(tag, form.sprache)} target="_blank" rel="noreferrer">Tagesseite ansehen</a>}
+        <small id="tag-ki">
+          {kiAktiv ? 'Die KI wählt nur aus der Tagesseite der Wikipedia (CC BY-SA 4.0). Was sie vorschlägt, ist nicht geprüft.' : 'Gesperrt, OPENROUTER_API_KEY fehlt.'}
+        </small>
       </div>
     </fieldset>
   );

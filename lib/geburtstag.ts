@@ -7,7 +7,7 @@ import type { Kartenstand } from './karte';
 import { anspracheVon, type Sprache } from './sprache';
 import type { Zahl } from './stoff';
 import { fuelle } from './woerterbuch';
-import { datumForm, zahlForm, type Tag } from './zahlform';
+import { MONATE, datumForm, zahlForm, type Tag } from './zahlform';
 
 /** So lang ist die längste Form, dazu etwas Platz für getippte Leerzeichen. */
 export const GEBURTSTAG_LAENGE = 12;
@@ -64,6 +64,20 @@ export function naechsterGeburtstag(tag: Tag, heute: Required<Tag>): { jahr: num
 
 /** Ob zwei Einträge denselben Tag im Kalender meinen, gleich in welchem Jahr. */
 export const selberTag = (a: Tag | null, b: Tag | null) => a !== null && b !== null && a.tag === b.tag && a.monat === b.monat;
+
+/* ---------- Tagesseite der Wikipedia ---------- */
+
+const TITEL: Readonly<Record<Sprache, (tag: number, monat: string) => string>> = {
+  de: (tag, monat) => `${tag}. ${monat}`,
+  en: (tag, monat) => `${monat} ${tag}`,
+  es: (tag, monat) => `${tag} de ${monat}`,
+};
+
+/** „28. Dezember“, „December 28“, „28 de diciembre“ */
+export const tagestitel = ({ tag, monat }: Tag, sprache: Sprache): string => TITEL[sprache](tag, MONATE[sprache][monat - 1]);
+
+/** Die Seite, auf der ein Mensch nachsieht. Gelesen wird sie in `lib/tagesseite.ts`. */
+export const tagesadresse = (tag: Tag, sprache: Sprache): string => `https://${sprache}.wikipedia.org/wiki/${encodeURIComponent(tagestitel(tag, sprache).replaceAll(' ', '_'))}`;
 
 /* ---------- Sternzeichen ---------- */
 
