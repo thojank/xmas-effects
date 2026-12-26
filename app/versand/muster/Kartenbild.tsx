@@ -83,7 +83,7 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
   useEffect(() => {
     if (!pruefe || !masse?.breite || !vorlage) return;
     const feld = plakatFeld(BREITE, HOEHE, masse.fuss);
-    const baue = () => bauePlakat(station, { ...vorlage.texte, feld, umriss: vorlage.umriss });
+    const baue = () => bauePlakat(station, { ...vorlage.texte, feld, umriss: vorlage.umriss }, vorlage.fenster);
     // Nach dem ersten Bild der Kachel, damit die Seite beim Zählen nicht leer steht.
     const warte = setTimeout(() => pruefe(zaehleUnterFuss(baue, BREITE, HOEHE, aktuelleFarben.current, PRUEFBILDER)), 50);
     return () => clearTimeout(warte);
@@ -97,7 +97,7 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
       const ctx = richteLeinwand(cv, BREITE, HOEHE, masse.breite / BREITE);
       if (!ctx) return;
       const feld = plakatFeld(BREITE, HOEHE, masse.fuss);
-      const baue = () => bauePlakat(station, { ...vorlage.texte, feld, umriss: vorlage.umriss });
+      const baue = () => bauePlakat(station, { ...vorlage.texte, feld, umriss: vorlage.umriss }, vorlage.fenster);
       szene.current = { ctx, baue, plakat: baue(), uhr: 0, fest: null };
     }
     const s = szene.current;

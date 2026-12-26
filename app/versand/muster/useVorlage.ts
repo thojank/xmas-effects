@@ -1,13 +1,29 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ladeErsatzschrift, plakattexte, texteZumLaden, type Plakattexte } from '@/components/szenen';
+import type { Foto } from '@/components/effekte/fenster';
+import { holeBild, ladeFensterkern } from '@/components/fensterplatz';
+import { ladeErsatzschrift, plakattexte, texteZumLaden, type Fenstervorgabe, type Plakattexte } from '@/components/szenen';
 import { ladeUmriss, type Umriss } from '@/components/umriss';
 import type { KartenDaten } from '@/lib/karte';
+import type { Musterbild } from './stand';
 
-/** Womit alle Kacheln zeichnen. `umriss: null` ergibt das Ersatzplakat. Texte und Umrisse wechseln gemeinsam, sonst stünden neue Zeichen kurz ohne Form da. */
-export type Vorlage = { texte: Plakattexte; schrift: string; umriss: Umriss | null };
+/**
+ * Womit alle Kacheln zeichnen. `umriss: null` ergibt das Ersatzplakat. Texte und Umrisse wechseln gemeinsam, sonst stünden
+ * neue Zeichen kurz ohne Form da. Code und Foto des Fensters gehören dazu, denn die Kacheln bauen in einem Zug.
+ */
+export type Vorlage = { texte: Plakattexte; schrift: string; umriss: Umriss | null; bild: Musterbild; fenster: Fenstervorgabe };
 
-/** Bis die Umrisse zu neuen Texten da sind, bleibt die bisherige Vorlage stehen. Neue Farben ändern sie nicht. */
-export function useVorlage(karte: KartenDaten): { vorlage: Vorlage | null; laedt: boolean } {
+/** Gelesene Testbilder je Adresse. */
+const FOTOS = new Map<string, Foto | null>();
+
+async function ladeFenster(bild: Musterbild): Promise<Fenstervorgabe> {
+  const { adresse } = bild;
+  const [kern, blob] = await Promise.all([ladeFensterkern(), FOTOS.has(adresse) ? null : holeBild(adresse)]);
+  if (kern && blob) FOTOS.set(adresse, await kern.fotoAus(blob));
+  return { kern, wahl: bild, foto: FOTOS.get(adresse) ?? null };
+}
+
+/** Bis alles zu neuen Texten da ist, bleibt die bisherige Vorlage stehen. Neue Farben ändern sie nicht. `bild` ist ein fester Eintrag aus `MUSTERBILDER`. */
+export function useVorlage(karte: KartenDaten, bild: Musterbild): { vorlage: Vorlage | null; laedt: boolean } {
   const { schrift } = karte.look;
   // Über den Text verglichen: Die Karte entsteht auch bei jeder neuen Farbe neu.
   const schluessel = JSON.stringify(plakattexte(karte));
@@ -17,15 +33,15 @@ export function useVorlage(karte: KartenDaten): { vorlage: Vorlage | null; laedt
   useEffect(() => {
     let gilt = true;
     const lade = async () => {
-      const umriss = await ladeUmriss(schrift, texteZumLaden(texte));
+      const [umriss, fenster] = await Promise.all([ladeUmriss(schrift, texteZumLaden(texte)), ladeFenster(bild)]);
       if (!umriss) await ladeErsatzschrift(texteZumLaden(texte).join(''));
-      if (gilt) setVorlage({ texte, schrift, umriss });
+      if (gilt) setVorlage({ texte, schrift, umriss, bild, fenster });
     };
     void lade();
     return () => {
       gilt = false;
     };
-  }, [texte, schrift]);
+  }, [texte, schrift, bild]);
 
-  return { vorlage, laedt: vorlage?.texte !== texte || vorlage.schrift !== schrift };
+  return { vorlage, laedt: vorlage?.texte !== texte || vorlage.schrift !== schrift || vorlage.bild !== bild };
 }

@@ -2,6 +2,7 @@
 
 import { STANDARD_ABSENDER, leseAbsender, type AbsenderId } from '@/lib/absender';
 import { ANLAESSE, STANDARD_ANLASS, anlassZu, leseAnlass, type Anlass } from '@/lib/anlass';
+import type { Kartenbild } from '@/lib/bild';
 import { FARBVORLAGEN, leseHex, type Farben } from '@/lib/farben';
 import { FREITEXT_IDS, leseFreitext, leseZeilen, type Freitext } from '@/lib/freitext';
 import { BAUSTEINE, LAENGEN, STANDARD, bausteineFuer, leseWorte, standardFuer, type Einstellung, type Kartenstand } from '@/lib/karte';
@@ -154,6 +155,19 @@ function leseMustertag(wert: (schluessel: string) => string | undefined): Muster
 /** Der Geburtstag beim Wechsel des Anlasses: der bisherige, sonst das Beispiel. */
 export const tagFuer = (anlass: Anlass, bisher: Mustertag | null): Mustertag | null => (anlassZu(anlass).braucht === 'geburtstag' ? bisher ?? MUSTERTAG : null);
 
+/** Ein Testbild aus dem Labor mit Ausschnitt und Behandlung. */
+export type Musterbild = Pick<Kartenbild, 'punkt' | 'art'> & { adresse: string };
+
+const LANDSCHAFT: Musterbild = { adresse: '/labor/fenster/landschaft.jpg', punkt: { x: 0.52, y: 0.5 }, art: 'raster' };
+
+/** Das Bild für „Fenster“. Je Anlass eine andere Behandlung, so zeigen die drei Bögen alle. */
+export const MUSTERBILDER: Readonly<Record<Anlass, Musterbild>> = {
+  weihnachten: LANDSCHAFT,
+  geburtstag: { adresse: '/labor/fenster/stillleben.jpg', punkt: { x: 0.5, y: 0.5 }, art: 'duoton' },
+  urlaub: { adresse: '/labor/fenster/bauwerk.jpg', punkt: { x: 0.5, y: 0.35 }, art: 'schwelle' },
+  probe: LANDSCHAFT,
+};
+
 function leseZeit(wert: string | undefined): Zeitwahl {
   if (wert === 'ruhe') return wert;
   if (!wert || !/^\d+(\.\d+)?$/.test(wert)) return null;
@@ -231,10 +245,13 @@ export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext,
 /** Der Stand einer Karte, die alle Bausteine zeigt. Derselbe Weg wie bei einer echten Karte. */
 export function musterkarte({ name, anlass, sprache, absender, freitext, stoff, ort, tag, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'absender' | 'freitext' | 'stoff' | 'ort' | 'tag' | 'farben' | 'schrift'>): Kartenstand {
   const [satz] = stoff.saetze;
+  const { punkt, art } = MUSTERBILDER[anlass];
   return {
     name: gezeigterName(name), typ: '', sprache, anschreiben: '', gruss: '', geburtstag: tag?.geburtstag ?? '',
     einstellung: {
       ...standardFuer(anlass), absender, freitext, ort, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id),
+      // Ohne ID: Das Testbild kommt nicht aus dem Vorrat.
+      bild: { id: '', punkt, art },
       ...(tag && { fuerJahr: tag.fuerJahr, alterZeigen: tag.alterZeigen }),
       ...(anlassZu(anlass).stoff && stoff),
       // Der erste gewählte Satz steht zur Ansicht unter dem ersten Plakat.

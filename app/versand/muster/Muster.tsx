@@ -17,7 +17,7 @@ import Stoffwahl from '../Stoffwahl';
 import Briefkachel from './Briefkachel';
 import Grossansicht from './Grossansicht';
 import Kachel, { kachelId } from './Kachel';
-import { FORMATE, SCHNELLWAHL, alsAdresse, formatName, gezeigterName, leseStand, musterkarte, ortFuer, stationenFuer, tagFuer, type Stand } from './stand';
+import { FORMATE, MUSTERBILDER, SCHNELLWAHL, alsAdresse, formatName, gezeigterName, leseStand, musterkarte, ortFuer, stationenFuer, tagFuer, type Stand } from './stand';
 import { PROBEVORSCHLAEGE } from './probestoff';
 import { useVorlage } from './useVorlage';
 
@@ -46,7 +46,7 @@ export default function Muster({ anfang }: { anfang: Stand }) {
   const muster = useMemo(() => musterkarte({ name, anlass, sprache, absender, freitext, stoff, ort, tag, farben, schrift }), [name, anlass, sprache, absender, freitext, stoff, ort, tag, farben, schrift]);
   const karte = useMemo(() => fuerKarte(muster), [muster]);
   const { titel, beschreibung } = linktexte(muster);
-  const { vorlage, laedt } = useVorlage(karte);
+  const { vorlage, laedt } = useVorlage(karte, MUSTERBILDER[anlass]);
   const stationen = stationenFuer(muster);
 
   // Nach „Zurück“ im Browser kommt der Stand der ersten Adresse, gültig ist aber die nachgeführte.
