@@ -57,10 +57,10 @@ Jede Karte hat einen Anlass. Er bestimmt Gruß, Sprüche, Standard-Stichworte, S
 - Alles zu einem Anlass steht in einer Datei in `lib/anlaesse/`. `lib/anlass.ts` ist die eine Stelle, die der Code danach fragt.
 - „Probe“ gibt es nur im Musterbogen (`anlass=probe`). Statt Texten stehen dort die Schlüssel, dazu erfundene Vorschläge und Zahlen. So fällt auf, wo noch ein Weihnachtstext fest im Code steht.
 
-Wählbar sind Weihnachten und Urlaub. In der Übersicht gibt es dafür:
+Wählbar sind Weihnachten, Geburtstag und Urlaub. In der Übersicht gibt es dafür:
 
 - **Anlass** beim Anlegen, vorbelegt mit dem zuletzt gewählten (Browser-Schlüssel `versand-anlass`), dazu eine Spalte und ein Filter. Die sechs Zahlen zählen dann, was der Filter zeigt.
-- **Empfänger übernehmen** legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Mit kommen Name, Ansprache, Telefon, Sprache, Link und Notiz. Alles andere beginnt leer. Vor dem Anlegen steht die Zahl der neuen Zeilen da. Vorhandene Zeilen ändert das nie.
+- **Empfänger übernehmen** legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Mit kommen Name, Ansprache, Telefon, Sprache, Geburtstag, Link und Notiz. Alles andere beginnt leer. Vor dem Anlegen steht die Zahl der neuen Zeilen da. Vorhandene Zeilen ändert das nie.
 
 ## Übersicht
 
@@ -108,13 +108,15 @@ Auf Vercel stehen dieselben Variablen. Die beiden mit `NEXT_PUBLIC_` wirken erst
 
 ## Baserow-Tabelle
 
-Siebzehn Felder, alle als Text:
+Neunzehn Felder, alle als Text:
 
 | Feld | Typ | Inhalt |
 |---|---|---|
 | `Name` | Einzeiliger Text | Steht groß auf der Karte, also „Claudia“ oder „Familie Müller“ |
 | `Typ` | Einzeiliger Text | `Person` ergibt „dir“, `Familie` ergibt „euch“. Leer zählt als Familie. |
 | `Sprache` | Einzeiliger Text | `de`, `en` oder `es`. Leer zählt als Deutsch. Fehlt das Feld, bleiben alle Karten deutsch. |
+| `Geburtstag` | Einzeiliger Text | `TT.MM.` oder `TT.MM.JJJJ`, etwa `28.12.` oder `28.12.1970`. Leer heißt unbekannt. Fehlt das Feld, lassen sich keine Geburtstagskarten anlegen. |
+| `Vorgaenger` | Einzeiliger Text | Füllt die App. Nummer der Zeile, aus der eine Geburtstagskarte entstanden ist. |
 | `Telefon` | Einzeiliger Text | Freiwillig, nur für dich |
 | `Link` | Einzeiliger Text | Link zur Person, freiwillig. Material für die KI. |
 | `Kuerzel` | Einzeiliger Text | Code des Kurzlinks. Leer lassen, die Versandseite vergibt ihn. |
@@ -228,6 +230,16 @@ Nichts ist vorab angehakt, und gespeichert wird nur, was angehakt ist. Über Vor
 
 Weihnachten nutzt diese Auswahl nicht.
 
+### Geburtstag: der Tag
+
+Eine Geburtstagskarte braucht einen Geburtstag. Er steht im Feld `Geburtstag` der eigenen Zeile und lässt sich im Reiter „Auftakt“ ändern, das Jahr darf fehlen. Bei anderen Anlässen steht er unter „Angaben“ und erscheint nicht auf der Karte.
+
+- **Karte für das Jahr** sagt, welcher Geburtstag gemeint ist. Beim Anlegen ist es der nächste. Der 29.2. zählt in Jahren ohne Schalttag als 28.2., auf der Karte steht der 29.2.
+- **Zahlen**: Datum und Sternzeichen rechnet der Code immer, dazu mit Geburtsjahr und „Alter zeigen“ das Alter, den Wochentag der Geburt und die gelebten Tage. Groß steht das Datum oder das Alter. Liegt der Tag an der Grenze zweier Sternzeichen, wählst du eines aus.
+- **Alter zeigen** ist aus und ohne Geburtsjahr gesperrt. Solange es aus ist, steht nichts davon im Quelltext der Karte, und die KI erfährt weder Alter noch Geburtsjahr. Notizen bekommt sie unverändert. Nennt ein Vorschlag trotzdem eine Zahl, fällt er weg.
+
+Gerechnet wird in `lib/geburtstag.ts`, mit Kalendertagen und ohne Zeitzonen.
+
 ### Urlaub: der Ort
 
 Eine Urlaubskarte braucht einen Ort. Ohne ihn lässt sie sich nicht speichern, und statt des Kurzlinks steht in der Übersicht ein Hinweis. Groß im Auftakt steht der Ort oder die Region, darunter „Für …“ und eine Zeile mit Region, Land und Datum. Auch Seitentitel und Vorschaubild zeigen den Ort.
@@ -259,7 +271,7 @@ Kennt die Schrift ein Zeichen des Orts nicht, sagt das Formular, welches.
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`, den Tag einer Geburtstagskarte `geburtstag=28.12.1970`, `fuerjahr=2026` und `alter=1`.
 
 `/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist.
 
@@ -311,6 +323,7 @@ Die leeren Werte schlagen `.env.local`. Die App läuft dann mit zehn Beispielen 
 - `/emc4rt` und `/hrt7fy`: Emily Carter und The Hartley Family, englisch
 - `/ucm8ra` und `/rtg9fa`: Lucía Romero und Familia Ortega, spanisch
 - `/tmk8pr`, `/ab9rsk` und `/nr7ksn`: Urlaubskarten aus Nerja, Clausthal-Zellerfeld und dem Harz
+- `/jt4smf`, `/hn5vkw` und `/ab6sra`: Geburtstagskarten ohne Jahr, mit Jahr und Alter aus, mit Jahr und Alter an
 
 Ist `NEXT_PUBLIC_BASIS_URL` gesetzt, beginnen die Kurzlinks in der Übersicht damit. Für die Beispiele nur den Code übernehmen und an `http://localhost:3000/` hängen.
 
