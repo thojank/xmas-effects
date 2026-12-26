@@ -13,6 +13,52 @@ const ZEICHEN_JE_ZEILE = 14;
 /** Bei dieser Größe in px werden Wortbreiten gemessen. */
 const PROBE = 100;
 const SCHRITTE = 8;
+/**
+ * „Kein Wort allein“ darf den Brief höchstens ein Viertel seiner Größe kosten. Kostet ein Absatz aus drei Wörtern
+ * mehr, weil er nur in eine Zeile passt („Liebe Familie Müller,“ in einer breiten Schrift), bricht er um wie früher.
+ */
+const KLEINSTER_ANTEIL = 0.75;
+/** Ein Wort hat mindestens einen Buchstaben oder eine Ziffer. Ein Gedankenstrich allein ist keins. */
+const WORT = /[\p{L}\p{N}]/u;
+
+/** Ein Stück des Texts. `fest` bleibt in einer Zeile, `dreier` ist dabei ein ganzer Absatz aus drei Wörtern. */
+type Stueck = { text: string; fest?: true; dreier?: boolean };
+
+/**
+ * Teilt den Text so, dass in der ersten und in der letzten Zeile jedes Absatzes mindestens zwei Wörter stehen:
+ * Die ersten beiden und die letzten beiden Wörter werden je ein Stück, das nicht umbricht. Absätze aus zwei oder
+ * drei Wörtern sind damit ein einziges Stück, ein einzelnes Wort bleibt frei. Zeichen ohne Buchstaben und Ziffern
+ * bleiben bei ihrem Nachbarn. Die Stücke ergeben aneinandergereiht genau den Text: Vorlesen und Kopieren ändern
+ * sich nicht, deshalb auch kein geschütztes Leerzeichen.
+ */
+function gliedere(text: string): Stueck[] {
+  const stuecke: Stueck[] = [];
+  const frei = (teil: string) => {
+    const zuletzt = stuecke.at(-1);
+    if (zuletzt && !zuletzt.fest) zuletzt.text += teil;
+    else if (teil) stuecke.push({ text: teil });
+  };
+  // Die Klammer behält den Zeilenwechsel als eigenes Stück.
+  for (const absatz of text.split(/(\n)/)) {
+    const teile = [...absatz.matchAll(/\S+/g)].map((treffer) => ({ von: treffer.index, bis: treffer.index + treffer[0].length, wort: WORT.test(treffer[0]) }));
+    const worte = teile.filter(({ wort }) => wort);
+    if (worte.length < 2) {
+      frei(absatz);
+      continue;
+    }
+    const [von, bis] = [teile[0].von, teile[teile.length - 1].bis];
+    frei(absatz.slice(0, von));
+    if (worte.length <= 3) stuecke.push({ text: absatz.slice(von, bis), fest: true, dreier: worte.length === 3 });
+    else {
+      const [vorn, hinten] = [worte[1].bis, worte[worte.length - 2].von];
+      stuecke.push({ text: absatz.slice(von, vorn), fest: true });
+      frei(absatz.slice(vorn, hinten));
+      stuecke.push({ text: absatz.slice(hinten, bis), fest: true });
+    }
+    frei(absatz.slice(bis));
+  }
+  return stuecke;
+}
 
 /** Name der Schrift in `kartenschriften.css`. */
 export const kartenschrift = (id: string) => `'Karte ${schriftZu(id).id}'`;
@@ -31,6 +77,8 @@ function zeilenabstand(px: number): number {
  * Der Grußtext in der Schrift der Karte. Er füllt seinen Platz so weit wie möglich: kurze Texte groß, lange klein.
  * Die Größe hat drei Grenzen: nie unter dem Kleintext, eine Zeile fasst mindestens 14 Zeichen, und das längste
  * Wort passt ungetrennt in eine Zeile. Was bei kleinster Schrift nicht passt, rollt.
+ * Kein Wort steht allein in der ersten oder letzten Zeile eines Absatzes, siehe `gliedere`. Umbruch und Größe
+ * entstehen in derselben Messung, damit der Text nicht erst in der einen und dann in der anderen Fassung steht.
  * `als` gibt es für den Musterbogen: Dort gelten für Absätze die Regeln der Versandseite.
  */
 export default function Brief({ text, schrift, als: Absatz = 'p' }: { text: string; schrift: string; als?: 'p' | 'div' }) {
@@ -64,21 +112,44 @@ export default function Brief({ text, schrift, als: Absatz = 'p' }: { text: stri
       mass.remove();
 
       const groesste = Math.max(kleinste, Math.min(breite / (ZEICHEN_JE_ZEILE * mittel), (breite - 1) / laengstes));
-      p.classList.remove('rollt');
-      const passt = (px: number) => {
+      const setze = (px: number) => {
         p.style.setProperty('--brief', `${px}px`);
         p.style.setProperty('--brief-zeile', zeilenabstand(px).toFixed(3));
-        return p.scrollHeight <= hoehe;
       };
-      if (passt(groesste)) return;
-      let [unten, oben] = [kleinste, groesste];
-      for (let i = 0; i < SCHRITTE; i++) {
-        const mitte = (unten + oben) / 2;
-        if (passt(mitte)) unten = mitte;
-        else oben = mitte;
+      // Auch die Breite: Ein festes Wortpaar bricht nicht um, es liefe sonst über den Rand hinaus.
+      const passt = (px: number) => {
+        setze(px);
+        return p.scrollHeight <= hoehe && p.scrollWidth <= p.clientWidth;
+      };
+      /** Die größte Schrift, bei der der Text mit dem gerade geltenden Umbruch in den Platz passt. */
+      const suche = () => {
+        if (passt(groesste)) return groesste;
+        let [unten, oben] = [kleinste, groesste];
+        for (let i = 0; i < SCHRITTE; i++) {
+          const mitte = (unten + oben) / 2;
+          if (passt(mitte)) unten = mitte;
+          else oben = mitte;
+        }
+        // Auf halbe Pixel abgerundet, damit eine neue Messung bei gleicher Fläche dieselbe Größe ergibt.
+        return Math.max(kleinste, Math.floor(unten * 2) / 2);
+      };
+
+      p.classList.remove('rollt', 'dreier-frei');
+      const paare = [...p.querySelectorAll<HTMLElement>('.paar')];
+      paare.forEach((paar) => paar.classList.remove('frei'));
+      // Ein Paar, das selbst in der kleinsten Schrift breiter ist als die Zeile, darf umbrechen wie früher.
+      setze(kleinste);
+      const zuBreit = paare.filter((paar) => paar.offsetWidth > breite);
+      zuBreit.forEach((paar) => paar.classList.add('frei'));
+
+      let groesse = suche();
+      if (paare.some((paar) => paar.classList.contains('dreier') && !zuBreit.includes(paar))) {
+        p.classList.add('dreier-frei');
+        const ohneDreier = suche();
+        if (groesse < KLEINSTER_ANTEIL * ohneDreier) groesse = ohneDreier;
+        else p.classList.remove('dreier-frei');
       }
-      // Auf halbe Pixel abgerundet, damit eine neue Messung bei gleicher Fläche dieselbe Größe ergibt.
-      if (!passt(Math.max(kleinste, Math.floor(unten * 2) / 2))) p.classList.add('rollt');
+      p.classList.toggle('rollt', !passt(groesse));
     };
 
     passeAn();
@@ -94,7 +165,9 @@ export default function Brief({ text, schrift, als: Absatz = 'p' }: { text: stri
 
   return (
     <div ref={platz} className="brief-platz">
-      <Absatz ref={absatz} className="anschreiben" style={{ fontFamily: `${familie}, 'Instrument Serif', Georgia, serif` }}>{text}</Absatz>
+      <Absatz ref={absatz} className="anschreiben" style={{ fontFamily: `${familie}, 'Instrument Serif', Georgia, serif` }}>
+        {gliedere(text).map(({ text: stueck, fest, dreier }, i) => (fest ? <span key={i} className={dreier ? 'paar dreier' : 'paar'}>{stueck}</span> : stueck))}
+      </Absatz>
     </div>
   );
 }

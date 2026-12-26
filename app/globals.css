@@ -87,6 +87,10 @@ button, input, select, textarea { font: inherit; color: inherit; }
   max-height: 100%; margin: 0; font-size: var(--brief, var(--klein)); line-height: var(--brief-zeile, 1.45); font-weight: 400;
   white-space: pre-line; text-wrap: pretty; overflow-wrap: break-word; font-synthesis: none;
 }
+/* Kein Wort allein: Das erste und das letzte Wortpaar eines Absatzes bleiben in einer Zeile. `Brief.tsx` gibt ein
+   Paar frei, das selbst in kleinster Schrift zu breit ist, und Absätze aus drei Wörtern, die den Brief zu klein machten. */
+.anschreiben .paar { white-space: nowrap; }
+.anschreiben .paar.frei, .anschreiben.dreier-frei .dreier { white-space: inherit; }
 /* So breit wie die Karte. Das D rückt optisch an den Rand. Im Musterbogen steht die Kartenhöhe in `--kartenhoehe`. */
 .absender {
   flex: none; margin: 0.75rem 0 0.75rem -0.03em; line-height: 1; letter-spacing: -0.01em; text-wrap: balance;
