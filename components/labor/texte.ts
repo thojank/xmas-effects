@@ -15,9 +15,16 @@ export type Labortexte = {
   fuss: string;
 };
 
+/** Je Sprache einmal gebaut: Wer die Texte als Abhängigkeit führt, bekommt immer dasselbe Objekt. */
+const GEBAUT = new Map<Sprache, Labortexte>();
+
 export function laborTexte(sprache: Sprache = STANDARD_SPRACHE): Labortexte {
+  const fertig = GEBAUT.get(sprache);
+  if (fertig) return fertig;
   const { gruss, worte, sprueche } = WOERTERBUCH[sprache];
   // Deutsch behält seinen Satz, damit die Belege gleich bleiben. Sonst steht ein einzeiliger Spruch der Sprache da.
   const fuss = sprache === 'de' ? 'Frohe Weihnachten und ruhige Tage.' : sprueche.zeit ?? gruss.ganz;
-  return { gruss: [gruss.zeile1, gruss.zeile2], worte, fuss };
+  const texte: Labortexte = { gruss: [gruss.zeile1, gruss.zeile2], worte, fuss };
+  GEBAUT.set(sprache, texte);
+  return texte;
 }

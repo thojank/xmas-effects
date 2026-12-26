@@ -70,7 +70,10 @@ const WEGMARKEN = [0, 1, 2, 3, 4];
 const alsZahl = (wert: number, stellen: number) => wert.toFixed(stellen).replace('.', ',');
 const fehlertext = (fehler: unknown) => (fehler instanceof Error ? fehler.message : String(fehler));
 
-/** Ein Experiment in Kartengröße, verkleinert auf die Breite des Elternelements. Nur `span`, passt in Knöpfe. */
+/**
+ * Ein Experiment in Kartengröße, verkleinert auf die Breite des Elternelements. Nur `span`, passt in Knöpfe und Links.
+ * Mit festem `t` (auch `ruhe`) wird einmal gezeichnet und danach nur noch, wenn sich eine Eingabe ändert.
+ */
 export default function Laborbild({ experiment, werte, vorlage, farben, sprache, weg, t, ruhig, aktiv, format, anzeige, meldeBefund, griff }: Props) {
   const { b: BREITE, h: HOEHE } = format;
   const leinwand = useRef<HTMLCanvasElement>(null);
@@ -107,6 +110,9 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
   }, [bildfarben]);
 
   // Bauen: bei neuer Größe, neuem Namen, neuer Schrift, neuem Weg und nach jedem Regler. Nur, solange die Kachel zu sehen ist.
+  // Der Bau ist das Teure hier (Unschärfestufen: bis rund 100 ms), und er endet mit `setSzene`, also mit einem neuen
+  // Renderlauf. Jede Abhängigkeit muss deshalb über Renderläufe hinweg dasselbe Objekt bleiben, solange sich ihr Inhalt
+  // nicht ändert. Sonst baut die Kachel in einer Endlosschleife neu, auch als Standbild.
   useEffect(() => {
     const cv = leinwand.current;
     if (!aktiv || !cv || !masse?.breite || !vorlage) return;
