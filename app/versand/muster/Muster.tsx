@@ -6,7 +6,8 @@ import type { ReactNode } from 'react';
 import { ladeErsatzschrift } from '@/components/szenen';
 import { ladeUmriss } from '@/components/umriss';
 import { FARBVORLAGEN } from '@/lib/farben';
-import { BAUSTEINE, LAENGEN, STANDARD, fuerKarte } from '@/lib/karte';
+import { ANLAESSE } from '@/lib/anlass';
+import { LAENGEN, fuerKarte, linktexte } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
 import { SPRACHEN } from '@/lib/sprache';
 import Farbwahl from '../Farbwahl';
@@ -15,7 +16,7 @@ import Briefkachel from './Briefkachel';
 import Grossansicht from './Grossansicht';
 import Kachel, { kachelId } from './Kachel';
 import type { Vorlage } from './Kartenbild';
-import { FORMATE, SCHNELLWAHL, STATIONEN, alsAdresse, formatName, gezeigterName, leseStand, type Stand } from './stand';
+import { FORMATE, SCHNELLWAHL, STATIONEN, alsAdresse, formatName, gezeigterName, leseStand, musterkarte, type Stand } from './stand';
 
 /** Safari erlaubt nur rund 100 neue Adressen in 30 Sekunden, der Farbwähler liefert beim Ziehen weit mehr. */
 const WARTE_ADRESSE = 400;
@@ -35,14 +36,14 @@ export default function Muster({ anfang }: { anfang: Stand }) {
   /** Aufgeklappte Auswahl auf schmalen Geräten. Am Rechner stehen beide immer offen. */
   const [offen, setOffen] = useState<'farben' | 'schrift' | null>(null);
   const ruhig = useSyncExternalStore(hoereBewegung, () => window.matchMedia(WENIGER_BEWEGUNG).matches, () => false);
-  const { schrift, sprache, farben, t, gross, format } = stand;
+  const { schrift, anlass, sprache, farben, t, gross, format } = stand;
   const name = gezeigterName(stand.name);
   const aendere = (teil: Partial<Stand>) => setStand((bisher) => ({ ...bisher, ...teil }));
 
   // Derselbe Weg wie bei einer echten Karte, damit Sprüche, Hinweise und Absender übereinstimmen.
-  const karte = useMemo(() => fuerKarte({
-    name, typ: '', sprache, anschreiben: '', gruss: '', einstellung: { ...STANDARD, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id) },
-  }), [name, sprache, farben, schrift]);
+  const muster = useMemo(() => musterkarte({ name, anlass, sprache, farben, schrift }), [name, anlass, sprache, farben, schrift]);
+  const karte = useMemo(() => fuerKarte(muster), [muster]);
+  const { titel, beschreibung } = linktexte(muster);
   const absender = karte.absender.gross;
 
   // Nach „Zurück“ im Browser kommt der Stand der ersten Adresse, gültig ist aber die nachgeführte.
@@ -127,6 +128,11 @@ export default function Muster({ anfang }: { anfang: Stand }) {
               <button key={wahl.name} type="button" className="chip" aria-pressed={formatName(wahl) === formatName(format)} onClick={() => aendere({ format: { b: wahl.b, h: wahl.h } })}>{wahl.name}</button>
             ))}
           </div>
+          <div className="chips" role="group" aria-label="Anlass der Karte">
+            {ANLAESSE.map((wahl) => (
+              <button key={wahl.id} type="button" className="chip" aria-pressed={wahl.id === anlass} onClick={() => aendere({ anlass: wahl.id })}>{wahl.name}</button>
+            ))}
+          </div>
           <div className="chips" role="group" aria-label="Sprache der Karte">
             {SPRACHEN.map((wahl) => (
               <button key={wahl.id} type="button" className="chip" aria-pressed={wahl.id === sprache} onClick={() => aendere({ sprache: wahl.id })}>{wahl.name}</button>
@@ -143,13 +149,13 @@ export default function Muster({ anfang }: { anfang: Stand }) {
           {/* Kein next/image: Das Bild entsteht je Anfrage auf dem Server und soll unverändert ankommen. */}
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src={`/versand/muster/vorschaubild${alsAdresse({ ...gebremst, t: null, gross: null, brief: 'kurz' })}`} width={1200} height={630} alt={`Vorschaubild für ${gezeigterName(gebremst.name)}`} />
-          <figcaption>Linkvorschau im Messenger</figcaption>
+          <figcaption>{titel}<small>{beschreibung}</small></figcaption>
         </figure>
         <ul className="muster-bogen" aria-busy={vorlage?.name !== name || vorlage.schrift !== schrift}>
           {STATIONEN.map((station) => (
             <Fragment key={station.id}>
               <Kachel {...station} {...bild} verdeckt={gross !== null} oeffne={() => aendere({ gross: station.id })} />
-              {station.id === 'auftakt' && <Briefkachel karte={karte} laenge={stand.brief} waehle={(brief) => aendere({ brief })} format={format} />}
+              {station.id === 'auftakt' && <Briefkachel karte={karte} anlass={anlass} laenge={stand.brief} waehle={(brief) => aendere({ brief })} format={format} />}
             </Fragment>
           ))}
         </ul>
