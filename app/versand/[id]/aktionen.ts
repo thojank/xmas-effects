@@ -5,7 +5,7 @@ import { aendereEmpfaenger, empfaengerPerId } from '@/lib/baserow';
 import { geburtstagsfehler } from '@/lib/geburtstag';
 import { LAENGEN, STANDARD, alsKartenJson, fehltNoch, jahrDerKarte, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
 import { mitEntfernung } from '@/lib/heimat';
-import { kiAnschreiben, kiAnweisung, kiOrt } from '@/lib/ki';
+import { kiAnschreiben, kiAnweisung, kiOrt, kiTag } from '@/lib/ki';
 import { leseOrt } from '@/lib/ort';
 import { STANDARD_SPRACHE } from '@/lib/sprache';
 import type { Vorschlaege } from '@/lib/stoff';
@@ -100,6 +100,16 @@ export async function schlageOrtVor(roh: Eingaben): Promise<{ fehler: string; vo
   if (!(await istAngemeldet())) return { fehler: NICHT_ANGEMELDET };
   try {
     return { fehler: '', vorschlaege: await kiOrt(pruefeStand(roh, LEERER_STAND)) };
+  } catch (fehler) {
+    return { fehler: `Keine Vorschläge: ${grund(fehler)}` };
+  }
+}
+
+/** Vorschläge zum Geburtstag aus der Tagesseite der Wikipedia. Ohne KI oder ohne Netz folgt ein Satz, warum es keine gibt. */
+export async function schlageTagVor(roh: Eingaben): Promise<{ fehler: string; vorschlaege?: Vorschlaege }> {
+  if (!(await istAngemeldet())) return { fehler: NICHT_ANGEMELDET };
+  try {
+    return { fehler: '', vorschlaege: await kiTag(pruefeStand(roh, LEERER_STAND)) };
   } catch (fehler) {
     return { fehler: `Keine Vorschläge: ${grund(fehler)}` };
   }

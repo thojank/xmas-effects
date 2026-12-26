@@ -41,6 +41,7 @@ export default function Stoffwahl({ stand, ohneWahl, vorschlaege = KEINE_VORSCHL
         titel="Stichworte"
         hinweis={`Höchstens ${WORTE.anzahl}. Sie laufen durch Kreis, Kugel und Textbaum.`}
         vorschlaege={vorschlaege.worte}
+        weitere={vorschlaege.jahrgang}
         gewaehlt={worte}
         voll={worte.length >= WORTE.anzahl}
         lies={(text) => leseSatz(text.replace(/,/g, ' '), WORTE.laenge)}
@@ -64,10 +65,14 @@ export default function Stoffwahl({ stand, ohneWahl, vorschlaege = KEINE_VORSCHL
   );
 }
 
-function Gruppe({ titel, hinweis, vorschlaege, gewaehlt, voll = false, lies, laenge, fehler, schalte }: {
+const KEINE: readonly Vorschlag[] = [];
+
+function Gruppe({ titel, hinweis, vorschlaege: erste, weitere = KEINE, gewaehlt, voll = false, lies, laenge, fehler, schalte }: {
   titel: string;
   hinweis: string;
   vorschlaege: readonly Vorschlag[];
+  /** Eigene Gruppe am Ende der Vorschläge: Menschen vom selben Tag im selben Jahr. */
+  weitere?: readonly Vorschlag[];
   gewaehlt: readonly string[];
   /** Mehr geht nicht. Abwählen geht immer. */
   voll?: boolean;
@@ -77,24 +82,30 @@ function Gruppe({ titel, hinweis, vorschlaege, gewaehlt, voll = false, lies, lae
   fehler: string;
   schalte: (text: string, an: boolean) => void;
 }) {
+  const vorschlaege = [...erste, ...weitere];
   // Erst die Vorschläge, dann Getipptes und Gespeichertes. So springt beim Anhaken nichts.
   const [eigene, merke] = useMerkliste(gewaehlt.filter((text) => !vorschlaege.some((v) => v.text === text)));
+  const zeige = ({ text, quelle, dazu }: Vorschlag) => {
+    const an = gewaehlt.includes(text);
+    return (
+      <li key={text}>
+        <Haken an={an} gesperrt={voll && !an} schalte={(neu) => { merke(); schalte(text, neu); }}>{text}{dazu && <small>{dazu}</small>}</Haken>
+        {quelle && <a href={quelle} target="_blank" rel="noreferrer">Quelle<span className="nur-vorleser"> zu „{text}“</span></a>}
+      </li>
+    );
+  };
   return (
     <fieldset>
       <legend>{titel}</legend>
       <p className="unter">{hinweis}</p>
       {vorschlaege.length > 0 && <p className="ungeprueft">Vorschläge, nicht geprüft.</p>}
-      <ul role="list">
-        {[...vorschlaege, ...eigene.map((text): Vorschlag => ({ text }))].map(({ text, quelle }) => {
-          const an = gewaehlt.includes(text);
-          return (
-            <li key={text}>
-              <Haken an={an} gesperrt={voll && !an} schalte={(neu) => { merke(); schalte(text, neu); }}>{text}</Haken>
-              {quelle && <a href={quelle} target="_blank" rel="noreferrer">Quelle<span className="nur-vorleser"> zu „{text}“</span></a>}
-            </li>
-          );
-        })}
-      </ul>
+      <ul role="list">{[...erste, ...eigene.map((text): Vorschlag => ({ text }))].map(zeige)}</ul>
+      {weitere.length > 0 && (
+        <>
+          <p className="untergruppe">Selber Tag, selbes Jahr</p>
+          <ul role="list">{weitere.filter((v) => !erste.some((x) => x.text === v.text)).map(zeige)}</ul>
+        </>
+      )}
       <Selbst titel={titel} laenge={laenge} lies={lies} fehler={fehler} gesperrt={voll} dazu={(text) => { merke(); schalte(text, true); }} />
     </fieldset>
   );

@@ -87,11 +87,11 @@ export function mitStoff(f: Formular, { worte, ...teil }: Partial<Pick<Einstellu
   return { ...f, einstellung, ...(worte && { worte: worte.join(', ') }) };
 }
 
-/** Schaltet das Alter ein oder aus. Mit dem Ausschalten sind auch die Zahlen abgewählt, die es verraten. */
-export function mitAlter(f: Formular, alterZeigen: boolean): Formular {
+/** Schaltet das Alter ein oder aus. Mit dem Ausschalten sind auch die Zahlen und Namen abgewählt, die es verraten. */
+export function mitAlter(f: Formular, alterZeigen: boolean, jahrgang: readonly string[]): Formular {
   const neu = { ...f, einstellung: { ...f.einstellung, alterZeigen } };
   if (alterZeigen) return neu;
-  return mitStoff(neu, { zahlen: f.einstellung.zahlen.filter((wahl) => !('id' in wahl && ALTERSZAHLEN.includes(wahl.id))) });
+  return mitStoff(neu, { zahlen: f.einstellung.zahlen.filter((wahl) => !('id' in wahl && ALTERSZAHLEN.includes(wahl.id))), worte: leseWorte(f.worte).filter((wort) => !jahrgang.includes(wort)) });
 }
 
 /**

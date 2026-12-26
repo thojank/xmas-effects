@@ -110,6 +110,13 @@ button.antwort:active { color: var(--gold); }
 .uebersicht .kurzlink { gap: 0.4rem 0.9rem; }
 .uebersicht .link { flex-basis: 100%; font-size: 0.8rem; }
 
+/* ---------- Übersicht der Geburtstage ---------- */
+.bald-marke { display: block; margin-top: 0.2rem; font-size: 0.8rem; font-weight: 700; color: var(--gold); }
+.fruehere { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: var(--leise); }
+.eintrag.bald { box-shadow: -0.75rem 0 0 -0.5rem var(--gold); }
+.tagesinfo { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 0.35rem 1rem; font-size: 0.85rem; color: var(--leise); }
+.tagesinfo > * { margin: 0; }
+
 /* ---------- Inhalte einer Karte auswählen ---------- */
 .stoffwahl { display: grid; gap: 1.75rem; }
 .stoffwahl fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
@@ -117,11 +124,12 @@ button.antwort:active { color: var(--gold); }
 .stoffwahl p { margin: 0; }
 .stoffwahl .unter { font-size: 0.85rem; color: var(--leise); }
 .stoffwahl .ungeprueft { margin-top: 0.6rem; font-size: 0.9rem; font-weight: 700; color: var(--gold); }
+.stoffwahl .untergruppe { margin-top: 0.5rem; font-size: 0.9rem; font-weight: 700; }
 .stoffwahl ul { display: grid; margin: 0.35rem 0 0.5rem; padding: 0; list-style: none; }
 .stoffwahl li { display: flex; align-items: center; gap: 0.5rem 1rem; min-width: 0; }
 .stoffwahl .wahl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .stoffwahl .wahl:has(input:disabled) { opacity: 0.5; cursor: default; }
-.stoffwahl li > a { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.85rem; }
+.stoffwahl li > a { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.85rem; color: inherit; }
 .stoffwahl li > .chip { flex: none; }
 .stoffwahl :is(.wahl input, .chip, a):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .fotoleser { display: grid; gap: 0.4rem; margin-bottom: 1rem; }

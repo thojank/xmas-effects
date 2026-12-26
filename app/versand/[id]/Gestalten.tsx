@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { plakattexte, texteZumLaden } from '@/components/szenen';
 import type { AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
-import { geburtstagsfehler, leseGeburtstag, naechsterGeburtstag, selberTag } from '@/lib/geburtstag';
+import { geburtstagsfehler, gezeigtesAlter, leseGeburtstag, naechsterGeburtstag, selberTag } from '@/lib/geburtstag';
 import { BAUSTEINE, alsEntwurf, bausteineFuer, fehltNoch, fuerKarte, gerechneteZahlen, zufallsVorschlag, type Einstellung, type Kartenstand } from '@/lib/karte';
 import type { Sprache } from '@/lib/sprache';
 import type { Vorschlaege } from '@/lib/stoff';
@@ -15,7 +15,7 @@ import { ZUSTAENDE, type Typ, type Zustand } from '@/lib/typen';
 import type { Tag } from '@/lib/zahlform';
 import KurzLink from '../KurzLink';
 import type { Ortsformular } from '../Ortsfelder';
-import { frageKi, rechneEntfernung, schlageOrtVor, speichereKarte, verbessereAnschreiben, type Eingaben } from './aktionen';
+import { frageKi, rechneEntfernung, schlageOrtVor, schlageTagVor, speichereKarte, verbessereAnschreiben, type Eingaben } from './aktionen';
 import { BlattAnschreiben, BlattAuftakt, BlattSchluss, BlattSzenen, Geburtstagsblatt, Ortsblatt } from './Blaetter';
 import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitAnsprache, mitVorschlag, type Formular } from './formular';
 import Vorschau from './Vorschau';
@@ -61,9 +61,11 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   const [gespeichert, setGespeichert] = useState<Eingaben>(() => alsEingaben(form));
   const [gewaehlt, setGewaehlt] = useState('auftakt');
   const [anweisung, setAnweisung] = useState('');
-  const [arbeitet, setArbeitet] = useState<'' | 'ki' | 'verbessern' | 'ort' | 'speichern'>('');
+  const [arbeitet, setArbeitet] = useState<'' | 'ki' | 'verbessern' | 'vorschlaege' | 'speichern'>('');
   /** Aus der KI, nur für dieses Blatt. Gespeichert wird allein, was angehakt ist. */
   const [vorschlaege, setVorschlaege] = useState<Vorschlaege>();
+  /** Zählt weiter, sobald Tag oder Sprache wechseln. Eine Antwort, die noch unterwegs ist, gilt dann nicht mehr. */
+  const vorschlagsrunde = useRef(0);
   const [meldung, setMeldung] = useState('');
   const [fehler, setFehler] = useState('');
   const reiter = useRef<HTMLDivElement>(null);
@@ -136,18 +138,31 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
     aendere((f) => mitAnsprache(f, { typ }), 'anschreiben');
   };
 
+  /** Vorschläge gehören zu einem Tag und zu einer Sprache. Nach einem Wechsel wären sie falsch. */
+  const verwirfVorschlaege = () => {
+    vorschlagsrunde.current += 1;
+    setVorschlaege(undefined);
+  };
+
   // Bleibt am Auftakt: Dort wechselt die Zeile unter dem Namen sofort, und das Auswahlfeld behält den Fokus.
-  const waehleSprache = (sprache: Sprache) => aendere((f) => mitAnsprache(f, { sprache }));
+  const waehleSprache = (sprache: Sprache) => {
+    verwirfVorschlaege();
+    aendere((f) => mitAnsprache(f, { sprache }));
+  };
 
   const waehleAbsender = (absender: AbsenderId) => aendere((f) => mitAnsprache(f, { absender }));
 
   /** Ein neuer Tag bringt sein nächstes Jahr mit. Kommt nur das Geburtsjahr dazu, bleibt das Jahr der Karte. */
-  const aendereTag = (geburtstag: string) => aendere((f) => {
+  const aendereTag = (geburtstag: string) => {
+    if (!selberTag(leseGeburtstag(geburtstag), leseGeburtstag(form.geburtstag))) verwirfVorschlaege();
+    aendere((f) => mitTag(f, geburtstag));
+  };
+  const mitTag = (f: Formular, geburtstag: string): Formular => {
     const tag = leseGeburtstag(geburtstag);
     if (!tag || anlassZu(f.einstellung.anlass).braucht !== 'geburtstag') return { ...f, geburtstag };
     const bisher = selberTag(tag, leseGeburtstag(gespeichert.geburtstag)) ? gespeichert.einstellung.fuerJahr : null;
     return { ...f, geburtstag, einstellung: { ...f.einstellung, fuerJahr: bisher ?? naechsterGeburtstag(tag, heute).jahr } };
-  });
+  };
 
   const speichere = async () => {
     if (arbeitet || !offen) return;
@@ -190,13 +205,19 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
     uebernimm((f) => mitVorschlag(f, eingaben, vorschlag), vorschlag.einstellung.szenen[0], 'Vorschlag übernommen. Erst „Speichern“ macht ihn fest.');
   };
 
-  const holeOrtsvorschlaege = async () => {
-    if (kiGesperrt || !eingaben.einstellung.ort) return;
-    setArbeitet('ort');
+  /** Vorschläge zum Stoff dieses Anlasses, aus dem Ort oder aus dem Tag. */
+  const holeVorschlaege = async (schlageVor: typeof schlageOrtVor) => {
+    if (kiGesperrt || fehltNoch(eingaben)) return;
+    const runde = vorschlagsrunde.current;
+    setArbeitet('vorschlaege');
     setFehler('');
     setMeldung('Das Modell denkt nach …');
-    const antwort: Awaited<ReturnType<typeof schlageOrtVor>> = await schlageOrtVor(eingaben).catch(() => ({ fehler: nichtErreichbar }));
+    const antwort: Awaited<ReturnType<typeof schlageOrtVor>> = await schlageVor(eingaben).catch(() => ({ fehler: nichtErreichbar }));
     setArbeitet('');
+    if (runde !== vorschlagsrunde.current) {
+      setMeldung('Tag oder Sprache sind inzwischen anders. Bitte die Vorschläge noch einmal holen.');
+      return;
+    }
     setMeldung(antwort.vorschlaege ? 'Vorschläge stehen unter „Inhalte“. Auf die Karte kommt nur, was du anhakst.' : '');
     setFehler(antwort.fehler);
     if (antwort.vorschlaege) setVorschlaege(antwort.vorschlaege);
@@ -309,7 +330,8 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
               heute={heute}
               waehleSprache={waehleSprache}
               waehleAbsender={waehleAbsender}
-              vorschlaege={vorschlaege}
+              // Ohne „Alter zeigen“ gibt es die Gruppe aus demselben Geburtsjahr nicht, auch wenn sie schon geholt war.
+              vorschlaege={vorschlaege && gezeigtesAlter(eingaben) === null ? { ...vorschlaege, jahrgang: [] } : vorschlaege}
               pruefe={anlassZu(form.einstellung.anlass).stoff && texteZumLaden(plakattexte(fuerKarte({ ...eingaben, name: kartenname })))}
             >
               {anlassZu(form.einstellung.anlass).braucht === 'ort' && (
@@ -317,12 +339,23 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
                   ort={form.ort}
                   sprache={form.sprache}
                   aendere={aendereOrt}
-                  hole={holeOrtsvorschlaege}
+                  hole={() => holeVorschlaege(schlageOrtVor)}
                   gesperrt={kiGesperrt || !eingaben.einstellung.ort}
                   kiAktiv={kiAktiv}
                 />
               )}
-              {anlassZu(form.einstellung.anlass).braucht === 'geburtstag' && <Geburtstagsblatt form={form} heute={heute} aendereTag={aendereTag} aendere={aendere} />}
+              {anlassZu(form.einstellung.anlass).braucht === 'geburtstag' && (
+                <Geburtstagsblatt
+                  form={form}
+                  heute={heute}
+                  aendereTag={aendereTag}
+                  aendere={aendere}
+                  jahrgang={vorschlaege?.jahrgang?.map(({ text }) => text) ?? []}
+                  hole={() => holeVorschlaege(schlageTagVor)}
+                  gesperrt={kiGesperrt || fehltNoch(eingaben) !== ''}
+                  kiAktiv={kiAktiv}
+                />
+              )}
             </BlattAuftakt>
           )}
           {station.id === 'anschreiben' && (

@@ -62,6 +62,13 @@ Wählbar sind Weihnachten, Geburtstag und Urlaub. In der Übersicht gibt es daf�
 - **Anlass** beim Anlegen, vorbelegt mit dem zuletzt gewählten (Browser-Schlüssel `versand-anlass`), dazu eine Spalte und ein Filter. Die sechs Zahlen zählen dann, was der Filter zeigt.
 - **Empfänger übernehmen** legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Mit kommen Name, Ansprache, Telefon, Sprache, Geburtstag, Link und Notiz. Alles andere beginnt leer. Vor dem Anlegen steht die Zahl der neuen Zeilen da. Vorhandene Zeilen ändert das nie.
 
+Der Filter „Geburtstag“ ordnet nach dem nächsten Geburtstag und zeigt dazu die Spalten „Geburtstag“ und „in … Tagen“:
+
+- Liegt ein Geburtstag höchstens 14 Tage hin und ist dafür noch nichts verschickt, trägt die Zeile einen goldenen Balken und „● in … Tagen“.
+- Haben mehrere am selben Tag Geburtstag, steht dort „teilt den Tag mit …“. Das ist nur für dich, auf eine Karte kommt es nicht.
+- **Karte für 2027** (oder das passende Jahr) erscheint, wenn die Karte zu einem vergangenen Geburtstag gehört. Der Knopf legt für dieselbe Person eine neue Zeile an. Mit kommen Name, Ansprache, Sprache, Telefon, Link, Notiz, Geburtstag und die Gestaltung mit Absender, Schrift, Farben, Seiten und Sprüchen aus der Liste. Texte, Gruß, Stichworte, Sätze, Zahlen und freie Seiten beginnen leer, „Alter zeigen“ ist aus. Die alte Zeile bleibt unverändert, auch ihr Link.
+- Von mehreren Karten einer Person steht nur die jüngste da, die früheren sind dort als „früher: 2026“ verlinkt. Unter „Alle Anlässe“ stehen alle.
+
 ## Übersicht
 
 Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Liste. Kopf, Filter, Suche und Kurzlinks sind in beiden gleich. Die Liste nennt die Sprache nur, wenn sie nicht Deutsch ist.
@@ -103,6 +110,7 @@ Mit ausgefülltem `BASEROW_TOKEN` arbeitet auch der lokale Start mit der echten 
 | `MODELL_ID` | Modell bei OpenRouter, freiwillig. Fehlt sie, gilt `openrouter/auto`. |
 | `HEIMATORT` | Breite und Länge von zu Hause, etwa `50.00,10.00`, freiwillig. Nur für die Entfernung auf Urlaubskarten. Fehlt er, entfällt sie. |
 | `ORTSDIENST_URL` | Adresse des Diensts für Ortsnamen, freiwillig. Fehlt sie, gilt `https://photon.komoot.io`. Leer schaltet den Dienst ab. |
+| `WIKIPEDIA_KONTAKT` | Kontakt für Anfragen an die Wikipedia, etwa eine Mailadresse, freiwillig. Er geht bei jedem Abruf einer Tagesseite mit. Die Wikimedia bittet darum und kann Anfragen ohne Kontakt sperren. |
 
 Auf Vercel stehen dieselben Variablen. Die beiden mit `NEXT_PUBLIC_` wirken erst nach einem neuen Deployment.
 
@@ -238,7 +246,12 @@ Eine Geburtstagskarte braucht einen Geburtstag. Er steht im Feld `Geburtstag` de
 - **Zahlen**: Datum und Sternzeichen rechnet der Code immer, dazu mit Geburtsjahr und „Alter zeigen“ das Alter, den Wochentag der Geburt und die gelebten Tage. Groß steht das Datum oder das Alter. Liegt der Tag an der Grenze zweier Sternzeichen, wählst du eines aus.
 - **Alter zeigen** ist aus und ohne Geburtsjahr gesperrt. Solange es aus ist, steht nichts davon im Quelltext der Karte, und die KI erfährt weder Alter noch Geburtsjahr. Notizen bekommt sie unverändert. Nennt ein Vorschlag trotzdem eine Zahl, fällt er weg.
 
-Gerechnet wird in `lib/geburtstag.ts`, mit Kalendertagen und ohne Zeitzonen.
+- **Vorschläge zum Tag holen**: Der Server liest die Tagesseite der Wikipedia in der Sprache der Karte, etwa „28. Dezember“, und die KI wählt daraus Namen und Ereignisse. Sie muss zu jedem Vorschlag die Zeile der Quelle wörtlich nennen. Der Code vergleicht sie mit der Seite und verwirft, was dort nicht steht. In der Liste stehen Jahr und Beruf, auf die Karte kommt nur der Name.
+- **Selber Tag, selbes Jahr** ist eine eigene Gruppe. Es gibt sie nur mit Geburtsjahr und „Alter zeigen“. Schaltest du es aus, sind ihre Namen abgewählt. Nach einem Neuladen weiß die Seite nicht mehr, woher ein Stichwort kam, dann wählst du sie selbst ab.
+
+Dass ein Vorschlag auf der Tagesseite steht, heißt nicht, dass er stimmt. Darum steht „nicht geprüft“ darüber, mit einem Link zur Seite. Ohne KI oder ohne Netz bleibt die Karte baubar: Zahlen rechnet der Code, alles andere lässt sich tippen.
+
+Gelesen wird die Seite in `lib/tagesseite.ts` über die Schnittstelle der Wikipedia, nur auf Knopfdruck, und danach eine Woche zwischengespeichert. Die Texte stehen unter CC BY-SA 4.0. Gerechnet wird in `lib/geburtstag.ts`, mit Kalendertagen und ohne Zeitzonen.
 
 ### Urlaub: der Ort
 
@@ -296,6 +309,7 @@ Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 |---|---|---|
 | „KI ändern lassen“ | Szenen, Sprüche, Farben, Schrift, Eigenschaften, Stichworte, Anschreiben, Gruß | Name, Sprache, „dir“ oder „euch“, Link als Text, Notizen der Gestaltungsseite, der aktuelle Stand dieser Felder und deine Anweisung |
 | „Vorschläge zum Ort holen“ | nichts, füllt nur die Auswahl | Ort, Region und Land einer Urlaubskarte |
+| „Vorschläge zum Tag holen“ | nichts, füllt nur die Auswahl | Tag und Monat, Ansprache und der Text der Tagesseite, mit „Alter zeigen“ auch das Geburtsjahr |
 | „Mit KI verbessern“ | nur das Anschreiben | das Anschreiben, die Sprache und „dir“ oder „euch“ |
 
 - Telefon, Kurzcode und das Baserow-Feld `Notiz` gehen nie hinaus.
@@ -313,7 +327,7 @@ Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 BASEROW_TOKEN= VERSAND_CODE= OPENROUTER_API_KEY= npm run dev
 ```
 
-Die leeren Werte schlagen `.env.local`. Die App läuft dann mit zehn Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
+Die leeren Werte schlagen `.env.local`. Die App läuft dann mit fünfzehn Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
 
 - `/k7m3xq`: Mara, Person, Standardkarte. Diese Seite zuerst öffnen. Kommt „Nicht gefunden“, läuft die App mit echten Daten.
 - `/versand`: Übersicht, oben steht „Du siehst Beispieldaten“
@@ -324,6 +338,7 @@ Die leeren Werte schlagen `.env.local`. Die App läuft dann mit zehn Beispielen 
 - `/ucm8ra` und `/rtg9fa`: Lucía Romero und Familia Ortega, spanisch
 - `/tmk8pr`, `/ab9rsk` und `/nr7ksn`: Urlaubskarten aus Nerja, Clausthal-Zellerfeld und dem Harz
 - `/jt4smf`, `/hn5vkw` und `/ab6sra`: Geburtstagskarten ohne Jahr, mit Jahr und Alter aus, mit Jahr und Alter an
+- `/bj4hmn` und `/gr5tad`: eine verschickte Geburtstagskarte von 2026 und eine zum selben Tag wie `/hn5vkw`
 
 Ist `NEXT_PUBLIC_BASIS_URL` gesetzt, beginnen die Kurzlinks in der Übersicht damit. Für die Beispiele nur den Code übernehmen und an `http://localhost:3000/` hängen.
 

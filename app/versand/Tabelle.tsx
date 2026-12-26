@@ -19,6 +19,7 @@ import { KARTENANLAESSE, anlassZu } from '@/lib/anlass';
 import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, istVerschickt, type Typ } from '@/lib/typen';
 import Antwort from './Antwort';
+import { Bald, Folgekarte, Fruehere, tageText } from './Geburtstagsinfo';
 import KurzLink, { KeinKurzlink } from './KurzLink';
 import Miniatur from './Miniatur';
 import { vergleiche, zeitenVon, type Sortierspalte, type Zeile } from './zeilen';
@@ -96,6 +97,8 @@ const Name = ({ data }: Zelle) => data && (
   <div>
     <Link className="person" href={`/versand/${data.e.id}`} prefetch={false} title={data.e.name}>{data.e.name}</Link>
     <span className="art">{TYPEN[data.e.typ]}</span>
+    <Bald zeile={data} />
+    <Fruehere zeile={data} />
   </div>
 );
 
@@ -115,6 +118,20 @@ const Kurzlink = ({ data }: Zelle) => data && (data.link && !data.fehlt
 const Sprache = ({ data }: Zelle) => data && sprachName(data.e.sprache ?? STANDARD_SPRACHE);
 
 const Anlass = ({ data }: Zelle) => data && anlassZu(data.anlass).name;
+
+const Geburtstag = ({ data }: Zelle) => data && (
+  <div>
+    {data.e.geburtstag || LEER}
+    {data.tag && data.tag.teilt.length > 0 && <small className="art">teilt den Tag mit {data.tag.teilt.join(', ')}</small>}
+  </div>
+);
+
+const InTagen = ({ data }: Zelle) => data?.tag && (
+  <div className="in-tagen">
+    {data.tag.inTagen < 0 ? LEER : tageText(data.tag.inTagen)}
+    <Folgekarte zeile={data} />
+  </div>
+);
 
 const Notiz = ({ data }: Zelle) => data && <span className="notiz" title={data.e.notiz}>{data.e.notiz}</span>;
 const Telefon = ({ data }: Zelle) => data && data.e.telefon;
@@ -140,7 +157,12 @@ const ohneKnopf = ({ node }: SuppressNavigableCallbackParams<Zeile>) =>
 
 /* ---------- Spalten ---------- */
 
-type Spalte = 'karte' | 'name' | 'status' | 'verschickt' | 'geoeffnet' | 'aufrufe' | 'antwort' | 'kurzlink' | 'sprache' | 'anlass' | 'notiz' | 'telefon';
+/** Stehen nur in der Übersicht der Geburtstage und lassen sich deshalb nicht von Hand ausblenden. */
+type Tagesspalte = 'geburtstag' | 'inTagen';
+const TAGESSPALTEN: readonly Tagesspalte[] = ['geburtstag', 'inTagen'];
+const istTagesspalte = (spalte: string) => TAGESSPALTEN.some((id) => id === spalte);
+
+type Spalte = 'karte' | 'name' | 'status' | 'verschickt' | 'geoeffnet' | 'aufrufe' | 'antwort' | 'kurzlink' | 'sprache' | 'anlass' | 'notiz' | 'telefon' | Tagesspalte;
 
 /** AG Grid sortiert bei neuen Daten von selbst neu. Verglichen wird deshalb der gehaltene Stand, siehe zeilen.ts. */
 const nach = (spalte: Sortierspalte): Pick<ColDef<Zeile>, 'sortable' | 'comparator'> => ({
@@ -166,6 +188,8 @@ const SPALTEN: (ColDef<Zeile> & { colId: Spalte; headerName: string })[] = [
     colId: 'kurzlink', headerName: 'Kurzlink', width: 264, minWidth: 264, maxWidth: 360, cellRenderer: Kurzlink, cellClass: 'zelle-kurzlink',
     suppressNavigable: ({ data }) => !data?.link,
   },
+  { colId: 'geburtstag', headerName: 'Geburtstag', width: 150, minWidth: 120, cellRenderer: Geburtstag, cellClass: 'zahl', ...nach('geburtstag') },
+  { colId: 'inTagen', headerName: 'in … Tagen', width: 160, minWidth: 144, cellRenderer: InTagen, cellClass: 'zahl', suppressNavigable: ({ data }) => !data?.tag?.neuesJahr, ...nach('inTagen') },
   // Gleich nach dem Kurzlink und nie davor: Bis dorthin reicht, was ab 720 px ohne Rollen zu sehen sein muss.
   { colId: 'sprache', headerName: 'Sprache', width: 104, minWidth: 96, cellRenderer: Sprache, ...nach('sprache') },
   // Solange es nur einen Anlass gibt, stünde in jeder Zeile dasselbe.
@@ -209,7 +233,7 @@ const FASSUNG = 2;
 const FRUEHER: Partial<Record<Spalte, number>> = { name: 208, status: 128, kurzlink: 288 };
 
 /** Name lässt sich nicht ausblenden, sonst wüsste man nicht mehr, wessen Zeile man sieht. */
-const WAEHLBAR = SPALTEN.filter(({ colId }) => colId !== 'name');
+const WAEHLBAR = SPALTEN.filter(({ colId }) => colId !== 'name' && !istTagesspalte(colId));
 
 const istZahl = (wert: unknown, von: number, bis: number): wert is number => typeof wert === 'number' && wert >= von && wert <= bis;
 
@@ -246,7 +270,7 @@ function merkeSpalten({ sources, state }: StateUpdatedEvent<Zeile>) {
   const stand = {
     fassung: FASSUNG,
     // Sind alle Spalten sichtbar, fehlt der Eintrag im Zustand ganz.
-    versteckt: state.columnVisibility?.hiddenColIds ?? [],
+    versteckt: (state.columnVisibility?.hiddenColIds ?? []).filter((id) => !istTagesspalte(id)),
     breiten: state.columnSizing?.columnSizingModel ?? [],
   };
   try {
@@ -256,16 +280,16 @@ function merkeSpalten({ sources, state }: StateUpdatedEvent<Zeile>) {
   }
 }
 
-const alsZustand = ({ versteckt, breiten }: Spaltenstand): GridState => ({
+const alsZustand = ({ versteckt, breiten }: Spaltenstand, geburtstage: boolean): GridState => ({
   partialColumnState: true,
-  columnVisibility: { hiddenColIds: versteckt },
+  columnVisibility: { hiddenColIds: [...versteckt, ...(geburtstage ? [] : TAGESSPALTEN)] },
   ...(breiten.length > 0 && { columnSizing: { columnSizingModel: breiten } }),
 });
 
 /* ---------- Tabelle ---------- */
 
 const zeilenId = ({ data }: GetRowIdParams<Zeile>) => String(data.e.id);
-const ZEILENKLASSEN = { 'neu-da': ({ data }: { data?: Zeile }) => data?.neu === true };
+const ZEILENKLASSEN = { 'neu-da': ({ data }: { data?: Zeile }) => data?.neu === true, bald: ({ data }: { data?: Zeile }) => data?.tag?.bald === true };
 const benenne = ({ api }: GridReadyEvent<Zeile>) => api.setGridAriaProperty('label', 'Empfänger');
 
 /** Schmaler als das passt der längste eigene Text von KurzLink nicht mehr in die Höhe der Zeile, in px. */
@@ -284,11 +308,13 @@ type Props = {
   onNeuOrdnen: () => void;
   /** Platz für „Spalten“ neben der Suche. */
   spaltenplatz: HTMLElement | null;
+  /** Gezeigt werden nur Geburtstagskarten, dann kommen zwei Spalten dazu. */
+  geburtstage: boolean;
 };
 
-export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz }: Props) {
+export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz, geburtstage }: Props) {
   const [anfang] = useState(leseSpalten);
-  const [initialState] = useState(() => alsZustand(anfang));
+  const [initialState] = useState(() => alsZustand(anfang, geburtstage));
   const [versteckt, setVersteckt] = useState<ReadonlySet<Spalte>>(() => new Set(anfang.versteckt));
   const kontext = useMemo<Kontext>(() => ({ onLies }), [onLies]);
   const gitter = useRef<AgGridReact<Zeile>>(null);
@@ -323,6 +349,10 @@ export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz }: P
     holeInSicht(60);
     return () => cancelAnimationFrame(bild);
   }, [neueId]);
+
+  useEffect(() => {
+    gitter.current?.api?.setColumnsVisible([...TAGESSPALTEN], geburtstage);
+  }, [geburtstage]);
 
   const ordneNeu = useCallback(() => onNeuOrdnen(), [onNeuOrdnen]);
 

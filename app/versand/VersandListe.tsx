@@ -9,12 +9,13 @@ import { LAENGEN } from '@/lib/karte';
 import type { Miniaturbild } from '@/lib/miniatur';
 import { SPRACHEN } from '@/lib/sprache';
 import type { Empfaenger } from '@/lib/typen';
+import type { Tag } from '@/lib/zahlform';
 import { neuerEmpfaenger, type AnlegeStand } from './aktionen';
 import AntwortDialog from './AntwortDialog';
 import Kompaktliste from './Kompaktliste';
 import Uebernehmen from './Uebernehmen';
 import {
-  FILTER, fuehreFort, liesZeilen, nimmAuf, startordnung, zaehle,
+  FILTER, fuehreFort, liesZeilen, nachGeburtstag, nimmAuf, startordnung, zaehle, zeigtGeburtstage,
   type Auswahl, type Filter, type Grundzeile, type Momentaufnahme, type Zeile,
 } from './zeilen';
 import './tabelle.css';
@@ -58,6 +59,8 @@ type Erwartet = {
 type Ansicht = {
   /** Die zuletzt übernommene Lieferung vom Server und ihre Zeilen. */
   daten: readonly Empfaenger[];
+  /** Der heutige Tag vom Server, für den Abstand zum nächsten Geburtstag. */
+  heute: Required<Tag>;
   zeilen: readonly Grundzeile[];
   auswahl: Auswahl;
   aufnahme: Momentaufnahme;
@@ -65,9 +68,9 @@ type Ansicht = {
   neueId: number | null;
 };
 
-function beginne(daten: readonly Empfaenger[]): Ansicht {
-  const zeilen = liesZeilen(daten);
-  return { daten, zeilen, auswahl: ALLES, aufnahme: nimmAuf(zeilen, ALLES), erwartet: null, neueId: null };
+function beginne(daten: readonly Empfaenger[], heute: Required<Tag>): Ansicht {
+  const zeilen = liesZeilen(daten, heute);
+  return { daten, heute, zeilen, auswahl: ALLES, aufnahme: nimmAuf(zeilen, ALLES), erwartet: null, neueId: null };
 }
 
 /**
@@ -80,12 +83,12 @@ function findeNeue(zeilen: readonly Grundzeile[], { name, bekannt }: Erwartet): 
   return nummern.length ? Math.max(...nummern) : null;
 }
 
-function uebernimm(a: Ansicht, daten: readonly Empfaenger[]): Ansicht {
-  const zeilen = liesZeilen(daten);
+function uebernimm(a: Ansicht, daten: readonly Empfaenger[], heute: Required<Tag>): Ansicht {
+  const zeilen = liesZeilen(daten, heute);
   const aufnahme = fuehreFort(a.aufnahme, zeilen, a.auswahl);
   const neueId = a.erwartet && findeNeue(zeilen, a.erwartet);
-  if (neueId === null) return { ...a, daten, zeilen, aufnahme };
-  const gefunden = { ...a, daten, zeilen, erwartet: null, neueId };
+  if (neueId === null) return { ...a, daten, heute, zeilen, aufnahme };
+  const gefunden = { ...a, daten, heute, zeilen, erwartet: null, neueId };
   if (aufnahme.gehalten.has(neueId)) return { ...gefunden, aufnahme };
   // Eine neue Zeile soll man immer sehen, auch wenn Filter oder Suche sie verbergen.
   return { ...gefunden, auswahl: ALLES, aufnahme: nimmAuf(zeilen, ALLES) };
@@ -99,10 +102,11 @@ type Props = {
   sprachfeld: boolean;
   /** Die Tabelle hat das Feld `Geburtstag`. Ohne es gibt es keine Geburtstagskarten. */
   geburtstagsfeld: boolean;
+  heute: Required<Tag>;
 };
 
-export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld, geburtstagsfeld }: Props) {
-  const [ansicht, setAnsicht] = useState(() => beginne(empfaenger));
+export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld, geburtstagsfeld, heute }: Props) {
+  const [ansicht, setAnsicht] = useState(() => beginne(empfaenger, heute));
   const [offen, setOffen] = useState<'' | 'neu' | 'uebernehmen'>('');
   const [gelesen, setGelesen] = useState<number | null>(null);
   const [spaltenplatz, setSpaltenplatz] = useState<HTMLDivElement | null>(null);
@@ -111,7 +115,7 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
   const breit = useSyncExternalStore<boolean | null>(beobachteBreite, istBreit, () => null);
 
   // Schon beim Zeichnen statt in einem Effekt, sonst fehlte eine gehaltene Zeile für einen Augenblick.
-  if (ansicht.daten !== empfaenger) setAnsicht((a) => uebernimm(a, empfaenger));
+  if (ansicht.daten !== empfaenger) setAnsicht((a) => uebernimm(a, empfaenger, heute));
 
   /** Neuer Filter, neue Suche oder neue Sortierung: Losgelassen wird, was nicht mehr passt. */
   const ordneNeu = useCallback((aenderung: Partial<Auswahl> = {}) => {
@@ -134,15 +138,16 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
   }, [erwartet]);
 
   const zahlen = useMemo(() => zaehle(zeilen, auswahl.anlass), [zeilen, auswahl.anlass]);
+  const geburtstage = zeigtGeburtstage(auswahl.anlass);
   const sichtbar = useMemo(
     () => zeilen
       .filter(({ e }) => aufnahme.gehalten.has(e.id))
-      .map(({ e, anlass, fehlt, stand, antwort, werte }): Zeile => ({
+      .map(({ e, anlass, fehlt, stand, antwort, tag, werte }): Zeile => ({
         e, anlass, fehlt, stand, antwort, bild: miniaturen[e.id], link: e.kuerzel && `${basis}/${e.kuerzel}`,
-        halt: aufnahme.halt.get(e.id) ?? werte, neu: e.id === neueId,
+        halt: aufnahme.halt.get(e.id) ?? werte, neu: e.id === neueId, tag: geburtstage ? tag : null,
       }))
-      .sort(startordnung),
-    [zeilen, aufnahme, miniaturen, basis, neueId],
+      .sort(geburtstage ? nachGeburtstag : startordnung),
+    [zeilen, aufnahme, miniaturen, basis, neueId, geburtstage],
   );
 
   return (
@@ -201,7 +206,7 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
       </div>
 
       {breit === null && <Platzhalter />}
-      {breit === true && <Tabelle zeilen={sichtbar} onLies={setGelesen} onNeuOrdnen={ordneNeu} spaltenplatz={spaltenplatz} />}
+      {breit === true && <Tabelle zeilen={sichtbar} onLies={setGelesen} onNeuOrdnen={ordneNeu} spaltenplatz={spaltenplatz} geburtstage={geburtstage} />}
       {breit === false && <Kompaktliste zeilen={sichtbar} onLies={setGelesen} />}
       <AntwortDialog zeile={sichtbar.find(({ e }) => e.id === gelesen) ?? null} onSchliessen={() => setGelesen(null)} />
     </>

@@ -80,6 +80,12 @@
 .rahmen .ag-row.neu-da { animation: neu-da-zeile 2.4s ease-out; }
 @keyframes neu-da-zeile { from { background-color: color-mix(in srgb, var(--gold) 34%, var(--grund)); } }
 
+/* ---------- Geburtstag bald ---------- */
+/* Der Balken liegt am festgehaltenen Namen, damit er beim Rollen stehen bleibt. Dazu steht „in … Tagen“ mit einem Punkt da. */
+.rahmen .ag-row.bald .ag-cell[col-id='name'] { box-shadow: inset 4px 0 0 var(--gold); }
+.rahmen .in-tagen { display: grid; justify-items: start; gap: 0.4rem; }
+.rahmen .in-tagen .taste { padding-inline: 0.7rem; }
+
 /* ---------- Leere Ansicht ---------- */
 .rahmen .ag-overlay-no-rows-wrapper { align-items: flex-start; justify-content: flex-start; }
 .rahmen .ag-overlay-no-rows-center { padding: 2rem 0.75rem; color: var(--leise); }

@@ -111,6 +111,25 @@ const ANFANG: Beispiel[] = [
       zahlen: [{ id: 'alter' }, { id: 'datum' }, { id: 'sternzeichen' }, { id: 'wochentag' }, { id: 'tage' }],
     }),
   },
+  // Für die Übersicht der Geburtstage: einer ist vorbei und verschickt, eine teilt den Tag mit Henrik Vosswinkel.
+  {
+    id: 14, name: 'Bjarne Lohmann', typ: 'person', sprache: 'de', geburtstag: '11.11.1980', telefon: '', link: '',
+    kuerzel: 'bj4hmn', kuerzelAlt: '', anschreiben: 'Bjarne, auf dich.', gruss: 'Bis bald', status: 'verschickt',
+    angeschrieben: '2026-11-11 08:15', geoeffnet: '', aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-bjarne',
+    karte: JSON.stringify({
+      anlass: 'geburtstag', absender: 'thorsten', fuerJahr: 2026, alterZeigen: true, farben: { grund: '#0f2a1f', schrift: '#f1ead9', akzent: '#c2410c' }, schrift: 'fraunces',
+      grusswort: 'Moin', worte: ['Regatta', 'Kaffee', 'Kompass'],
+      szenen: ['kugel', 'zahlen', 'kranz', 'echo'], zahlen: [{ id: 'alter' }, { id: 'datum' }],
+    }),
+  },
+  {
+    id: 15, name: 'Greta Oduya', typ: 'person', sprache: 'en', geburtstag: '02.01.', telefon: '', link: '',
+    kuerzel: 'gr5tad', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-greta',
+    karte: JSON.stringify({
+      anlass: 'geburtstag', fuerJahr: 2027, szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden'], zahlen: [{ id: 'datum' }],
+    }),
+  },
 ];
 
 // Next.js bündelt Seiten und Route Handler getrennt, jedes Bündel hätte sonst seine eigene Liste und

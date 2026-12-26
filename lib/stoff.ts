@@ -34,11 +34,17 @@ export type Zahl = {
   zeile: string;
 };
 
-/** Ein Vorschlag vor der Auswahl. `quelle` ist eine Adresse zum Nachsehen. */
-export type Vorschlag = { text: string; quelle?: string };
+/** Ein Vorschlag vor der Auswahl. `quelle` ist eine Adresse zum Nachsehen, `dazu` steht nur in der Liste, nie auf der Karte. */
+export type Vorschlag = { text: string; quelle?: string; dazu?: string };
 
 /** Vorschläge aus der KI oder einer fremden Quelle, ungeprüft. */
-export type Vorschlaege = { gruss: readonly Vorschlag[]; worte: readonly Vorschlag[]; saetze: readonly Vorschlag[] };
+export type Vorschlaege = {
+  gruss: readonly Vorschlag[];
+  worte: readonly Vorschlag[];
+  saetze: readonly Vorschlag[];
+  /** Stichworte aus demselben Geburtsjahr. Nur für Karten, die das Alter zeigen. */
+  jahrgang?: readonly Vorschlag[];
+};
 
 export const KEINE_VORSCHLAEGE: Vorschlaege = { gruss: [], worte: [], saetze: [] };
 

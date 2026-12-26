@@ -201,6 +201,19 @@ export function neueKarte(anlass: Anlass, geburtstag: string, heute: Required<Ta
   return JSON.stringify({ anlass, ...(fuerJahr !== null && { fuerJahr }) });
 }
 
+/**
+ * Inhalt des Felds „Karte“ für die Geburtstagskarte eines neuen Jahres. Die Gestaltung ist der Ausgangspunkt: Absender,
+ * Schrift, Farben, Seiten und Sprüche aus der Liste. Der Stoff vom letzten Mal bleibt zurück, auch eigene Texte, und
+ * „Alter zeigen“ ist wieder aus.
+ */
+export function folgekarte(alt: Einstellung, fuerJahr: number): string {
+  const { anlass, absender, farben, schrift, kursiv, eigenschaften, saat, notiz, sternzeichen } = alt;
+  // Zahlen und freie Seiten sind ohne Stoff leer. Blieben nur sie übrig, hätte die Karte nichts zu zeigen.
+  const szenen = alt.szenen.some((id) => id !== 'zahlen' && !istFreitext(id)) ? alt.szenen : [...anlassZu(anlass).szenen];
+  const spruch = Object.fromEntries(Object.entries(alt.spruch).filter(([, wahl]) => !('text' in wahl)));
+  return JSON.stringify({ anlass, fuerJahr, absender, farben, schrift, kursiv, eigenschaften, szenen, spruch, saat, notiz, sternzeichen });
+}
+
 /** Für welchen Geburtstag eine Karte gilt: das gespeicherte Jahr, sonst das des nächsten. `null` bei anderen Anlässen. */
 export function jahrDerKarte({ geburtstag, einstellung: { anlass, fuerJahr } }: Pick<Kartenstand, 'geburtstag' | 'einstellung'>, heute: Required<Tag>): number | null {
   if (anlassZu(anlass).braucht !== 'geburtstag') return null;
