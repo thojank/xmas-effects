@@ -2,7 +2,8 @@
 
 import type { ReactNode } from 'react';
 import { schreiberVon, type AbsenderId } from '@/lib/absender';
-import { anlassZu } from '@/lib/anlass';
+import { anlassZu, texteZu } from '@/lib/anlass';
+import { leseGeburtstag, moeglicheSternzeichen, naechsterGeburtstag } from '@/lib/geburtstag';
 import { istFreitext, leseZeilen } from '@/lib/freitext';
 import {
   BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, leseWorte, standardSpruch, szenenMitSpruch, type Einstellung, type Spruchwahl,
@@ -12,15 +13,17 @@ import { ANREDEN, SPRACHEN, leseSprache, type Sprache } from '@/lib/sprache';
 import { spruecheIn } from '@/lib/sprueche';
 import type { Vorschlaege, Zahl } from '@/lib/stoff';
 import type { Typ } from '@/lib/typen';
+import { datumForm, type Tag } from '@/lib/zahlform';
 import Absenderwahl from '../Absenderwahl';
 import Farbwahl from '../Farbwahl';
 import Freitextfelder from '../Freitextfelder';
+import Geburtstagsfeld from '../Geburtstagsfeld';
 import Fotoleser from '../Fotoleser';
 import Ortsfelder, { type Ortsformular } from '../Ortsfelder';
 import Schriftwahl from '../Schriftwahl';
 import Stoffwahl from '../Stoffwahl';
 import Zeichenpruefung from '../Zeichenpruefung';
-import { mitStoff, type Formular } from './formular';
+import { mitAlter, mitStoff, type Formular } from './formular';
 
 /** Ändert die Einstellung und zeigt sie an der Station `ort`, ohne Angabe an der aktuellen. */
 type StelleEin = (teil: Partial<Einstellung>, ort?: string) => void;
@@ -30,7 +33,9 @@ const GRUSS_LAENGE = 120;
 
 const schalte = (liste: string[], id: string) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id]);
 
-export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, aendere, stelleEin, waehleTyp, waehleSprache, waehleAbsender, vorschlaege, pruefe, children }: {
+const ortsgruss = (ort: Ortsformular) => (ort.ebene === 'region' && ort.region.trim() ? ort.region.trim() : ort.name.trim());
+
+export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, geburtstagsfeld, heute, zahlen, aendere, stelleEin, waehleTyp, waehleSprache, waehleAbsender, vorschlaege, pruefe, children }: {
   form: Formular;
   /** Der Name, den die Vorschau zeigt. Nie leer, auch wenn das Feld es gerade ist. */
   kartenname: string;
@@ -38,6 +43,9 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, a
   typOffen: boolean;
   /** Die Tabelle hat das Feld `Sprache`. */
   sprachfeld: boolean;
+  /** Die Tabelle hat das Feld `Geburtstag`. */
+  geburtstagsfeld: boolean;
+  heute: Required<Tag>;
   /** Was der Code aus den Angaben gerade rechnen kann. */
   zahlen: readonly Zahl[];
   aendere: (teil: Partial<Formular>) => void;
@@ -54,7 +62,8 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, a
 }) {
   const { einstellung } = form;
   const anrede = ANREDEN[form.sprache];
-  const ohneWahl = form.ort.ebene === 'region' && form.ort.region.trim() ? form.ort.region.trim() : form.ort.name.trim();
+  // Der feste Gruß des Anlasses. Ein Urlaub hat keinen, dort steht der Ort.
+  const ohneWahl = texteZu(einstellung.anlass, form.sprache).gruss.ganz || ortsgruss(form.ort);
   const aktiv = EIGENSCHAFTEN.filter((x) => einstellung.eigenschaften.includes(x.id));
   return (
     <div className="blatt">
@@ -171,6 +180,9 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, a
           <label>Telefon
             <input className="feld" type="tel" maxLength={LAENGEN.telefon} autoComplete="off" placeholder="freiwillig" value={form.telefon} onChange={(ev) => aendere({ telefon: ev.target.value })} />
           </label>
+          {geburtstagsfeld && anlassZu(einstellung.anlass).braucht !== 'geburtstag' && (
+            <Geburtstagsfeld wert={form.geburtstag} heute={heute} aendere={(geburtstag) => aendere({ geburtstag })} />
+          )}
           <label className="breit">Stichworte, erscheinen auf der Karte
             <input className="feld" autoComplete="off" placeholder="Mit Komma getrennt, höchstens acht" value={form.worte} onChange={(ev) => aendere({ worte: ev.target.value })} />
           </label>
@@ -205,6 +217,67 @@ export function Ortsblatt({ ort, sprache, aendere, hole, gesperrt, kiAktiv }: {
         <small id="ort-ki">
           {kiAktiv ? 'Die KI erfährt nur Ort, Region und Land. Was sie vorschlägt, ist nicht geprüft.' : 'Gesperrt, OPENROUTER_API_KEY fehlt.'}
         </small>
+      </div>
+    </fieldset>
+  );
+}
+
+/** Alles zum Tag einer Geburtstagskarte: Datum, Jahr der Karte, Sternzeichen an der Grenze und das Alter. */
+export function Geburtstagsblatt({ form, heute, aendereTag, aendere }: {
+  form: Formular;
+  heute: Required<Tag>;
+  aendereTag: (geburtstag: string) => void;
+  aendere: (wie: (f: Formular) => Formular) => void;
+}) {
+  const { einstellung: { fuerJahr, alterZeigen, sternzeichen } } = form;
+  const tag = leseGeburtstag(form.geburtstag);
+  const stelle = (teil: Partial<Einstellung>) => aendere((f) => ({ ...f, einstellung: { ...f.einstellung, ...teil } }));
+  const naechstes = tag && naechsterGeburtstag(tag, heute).jahr;
+  const jahre = naechstes === null ? [] : [...new Set([fuerJahr ?? naechstes, naechstes, naechstes + 1])].sort();
+  const zeichen = tag ? moeglicheSternzeichen(tag) : [];
+  return (
+    <fieldset className="tag">
+      <legend>Geburtstag</legend>
+      <div className="formular">
+        <Geburtstagsfeld wert={form.geburtstag} heute={heute} noetig aendere={aendereTag} />
+        <label>Karte für das Jahr
+          <select className="feld" value={fuerJahr ?? ''} disabled={!jahre.length} aria-describedby="jahr-hinweis" onChange={(ev) => stelle({ fuerJahr: Number(ev.target.value) })}>
+            {!jahre.length && <option value="">erst den Geburtstag eintragen</option>}
+            {jahre.map((jahr) => <option key={jahr} value={jahr}>{jahr}</option>)}
+          </select>
+          <small id="jahr-hinweis">Vorgabe ist der nächste Geburtstag.</small>
+        </label>
+      </div>
+      {tag && zeichen.length > 1 && (
+        <div role="group" aria-labelledby="zeichen-hinweis">
+          <p className="unter" id="zeichen-hinweis">
+            Der {datumForm({ tag: tag.tag, monat: tag.monat }, 'de')} liegt an der Grenze zweier Sternzeichen, sie verschiebt sich je nach Jahr um einen Tag.
+            {sternzeichen ? '' : ' Bitte wählen, sonst steht das Sternzeichen nicht zur Auswahl.'}
+          </p>
+          <div className="chips">
+            {zeichen.map(({ id, de }) => (
+              <button type="button" className="chip" key={id} aria-pressed={sternzeichen === id} onClick={() => stelle({ sternzeichen: sternzeichen === id ? '' : id })}>{de}</button>
+            ))}
+          </div>
+        </div>
+      )}
+      <div>
+        <label className="schalter">
+          <input
+            type="checkbox"
+            role="switch"
+            checked={alterZeigen && tag?.jahr !== undefined}
+            disabled={tag?.jahr === undefined}
+            aria-describedby="alter-hinweis"
+            onChange={(ev) => { const an = ev.target.checked; aendere((f) => mitAlter(f, an)); }}
+          />
+          Alter zeigen
+        </label>
+        <p className="unter" id="alter-hinweis">
+          {tag?.jahr === undefined
+            ? 'Gesperrt: Dafür fehlt das Geburtsjahr.'
+            : 'Aus: Alter, Wochentag der Geburt und gelebte Tage stehen nirgends, auch nicht im Quelltext der Karte. An: Sie stehen unter „Zahlen“ zur Auswahl.'}
+        </p>
       </div>
     </fieldset>
   );

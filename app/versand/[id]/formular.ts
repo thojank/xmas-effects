@@ -1,7 +1,8 @@
 import type { AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
+import { ALTERSZAHLEN, ordneGeburtstag } from '@/lib/geburtstag';
 import { leseFreitext } from '@/lib/freitext';
-import { leseWorte, ordneSpruch, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
+import { leseWorte, ordneSpruch, ordneTag, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
 import type { Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
 import type { Typ } from '@/lib/typen';
@@ -21,14 +22,16 @@ export type Formular = {
   link: string;
   telefon: string;
   worte: string;
+  /** Geburtstag der Person, wie getippt. */
+  geburtstag: string;
   /** Nur bei Anlässen mit Ort von Bedeutung. */
   ort: Ortsformular;
   einstellung: Einstellung;
 };
 
-export function alsFormular({ name, typ, sprache, anschreiben, gruss, einstellung }: Kartenstand, link: string, telefon: string): Formular {
+export function alsFormular({ name, typ, sprache, anschreiben, gruss, geburtstag, einstellung }: Kartenstand, link: string, telefon: string): Formular {
   return {
-    name, typ, sprache, gruss, telefon, einstellung,
+    name, typ, sprache, gruss, geburtstag, telefon, einstellung,
     anschreiben: anschreiben || standardAnschreiben(einstellung, typ, sprache),
     link: link || (einstellung.insta && `https://www.instagram.com/${einstellung.insta}`),
     worte: einstellung.worte.join(', '),
@@ -48,18 +51,19 @@ function geordneteSprueche({ anlass, spruch }: Einstellung): Einstellung['spruch
 
 export function alsEingaben(f: Formular): Eingaben {
   const anschreiben = f.anschreiben.trim();
-  return {
+  return ordneTag({
     name: f.name.trim().replace(/\s+/g, ' '),
     typ: f.typ,
     sprache: f.sprache,
     anschreiben: anschreiben === standardAnschreiben(f.einstellung, f.typ, f.sprache) ? '' : anschreiben,
     gruss: f.gruss.trim(),
+    geburtstag: ordneGeburtstag(f.geburtstag),
     einstellung: {
       ...f.einstellung, worte: leseWorte(f.worte), ort: anlassZu(f.einstellung.anlass).braucht === 'ort' ? ortAus(f.ort) : null, freitext: leseFreitext(f.einstellung.freitext), spruch: geordneteSprueche(f.einstellung),
     },
     link: f.link.trim(),
     telefon: f.telefon.trim(),
-  };
+  });
 }
 
 /** Der Standardtext wechselt mit Typ, Sprache und Absender, ein eigener Text bleibt, wie er getippt ist. */
@@ -81,6 +85,13 @@ export function mitStoff(f: Formular, { worte, ...teil }: Partial<Pick<Einstellu
   const ohneZahlen = einstellung.szenen.filter((id) => id !== 'zahlen');
   if (!einstellung.zahlen.length && ohneZahlen.length) einstellung.szenen = ohneZahlen;
   return { ...f, einstellung, ...(worte && { worte: worte.join(', ') }) };
+}
+
+/** Schaltet das Alter ein oder aus. Mit dem Ausschalten sind auch die Zahlen abgewählt, die es verraten. */
+export function mitAlter(f: Formular, alterZeigen: boolean): Formular {
+  const neu = { ...f, einstellung: { ...f.einstellung, alterZeigen } };
+  if (alterZeigen) return neu;
+  return mitStoff(neu, { zahlen: f.einstellung.zahlen.filter((wahl) => !('id' in wahl && ALTERSZAHLEN.includes(wahl.id))) });
 }
 
 /**

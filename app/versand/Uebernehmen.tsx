@@ -1,20 +1,22 @@
 'use client';
 
 import { useMemo, useState, useTransition } from 'react';
-import { KARTENANLAESSE, anlassZu, leseAnlass, type Anlass } from '@/lib/anlass';
+import { KARTENANLAESSE, anlassZu, leseAnlass, type Anlass, type AnlassEintrag } from '@/lib/anlass';
 import { uebernimmEmpfaenger, type UebernahmeStand } from './aktionen';
 import type { Grundzeile } from './zeilen';
 
 /** Der erste Anlass, für den noch niemand übernommen wurde. Das ist fast immer der gesuchte. */
-function vorschlag(zeilen: readonly Grundzeile[]): Anlass {
-  return (KARTENANLAESSE.find(({ id }) => !zeilen.some((z) => z.anlass === id)) ?? KARTENANLAESSE[KARTENANLAESSE.length - 1]).id;
+function vorschlag(zeilen: readonly Grundzeile[], anlaesse: readonly AnlassEintrag[]): Anlass {
+  return (anlaesse.find(({ id }) => !zeilen.some((z) => z.anlass === id)) ?? anlaesse[anlaesse.length - 1]).id;
 }
 
 const suchform = (text: string) => text.toLocaleLowerCase('de').trim();
 
 /** Wählt aus vorhandenen Zeilen aus, wer zu einem anderen Anlass eine neue Zeile bekommt. */
-export default function Uebernehmen({ zeilen }: { zeilen: readonly Grundzeile[] }) {
-  const [anlass, setAnlass] = useState(() => vorschlag(zeilen));
+export default function Uebernehmen({ zeilen, geburtstagsfeld }: { zeilen: readonly Grundzeile[]; geburtstagsfeld: boolean }) {
+  /** Ohne das Feld `Geburtstag` gibt es keine Geburtstagskarten. */
+  const moeglich = KARTENANLAESSE.filter(({ braucht }) => geburtstagsfeld || braucht !== 'geburtstag');
+  const [anlass, setAnlass] = useState(() => vorschlag(zeilen, moeglich));
   const [gewaehlt, setGewaehlt] = useState<ReadonlySet<number>>(new Set());
   const [suche, setSuche] = useState('');
   const [fragt, setFragt] = useState(false);
@@ -48,13 +50,13 @@ export default function Uebernehmen({ zeilen }: { zeilen: readonly Grundzeile[] 
   return (
     <div className="uebernehmen">
       <p>
-        Legt für die Ausgewählten neue Zeilen an, mit Name, Ansprache, Sprache, Telefon, Link und Notiz. Kurzlink, Status und
+        Legt für die Ausgewählten neue Zeilen an, mit Name, Ansprache, Sprache, Geburtstag, Telefon, Link und Notiz. Kurzlink, Status und
         Gestaltung beginnen leer. Die vorhandenen Zeilen bleiben, wie sie sind.
       </p>
       <div className="werkzeile">
         <label>Neuer Anlass
           <select className="feld" value={anlass} disabled={laeuft} onChange={(ev) => { setAnlass(leseAnlass(ev.target.value)); setFragt(false); setStand(null); }}>
-            {KARTENANLAESSE.map(({ id, name: titel }) => <option key={id} value={id}>{titel}</option>)}
+            {moeglich.map(({ id, name: titel }) => <option key={id} value={id}>{titel}</option>)}
           </select>
         </label>
         <label>Namen suchen<input className="feld" type="search" value={suche} autoComplete="off" onChange={(ev) => setSuche(ev.target.value)} /></label>

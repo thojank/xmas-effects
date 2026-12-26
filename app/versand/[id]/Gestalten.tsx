@@ -6,15 +6,17 @@ import Link from 'next/link';
 import { plakattexte, texteZumLaden } from '@/components/szenen';
 import type { AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
+import { geburtstagsfehler, leseGeburtstag, naechsterGeburtstag, selberTag } from '@/lib/geburtstag';
 import { BAUSTEINE, alsEntwurf, bausteineFuer, fehltNoch, fuerKarte, gerechneteZahlen, zufallsVorschlag, type Einstellung, type Kartenstand } from '@/lib/karte';
 import type { Sprache } from '@/lib/sprache';
 import type { Vorschlaege } from '@/lib/stoff';
 import { standardAnschreiben } from '@/lib/text';
 import { ZUSTAENDE, type Typ, type Zustand } from '@/lib/typen';
+import type { Tag } from '@/lib/zahlform';
 import KurzLink from '../KurzLink';
 import type { Ortsformular } from '../Ortsfelder';
 import { frageKi, rechneEntfernung, schlageOrtVor, speichereKarte, verbessereAnschreiben, type Eingaben } from './aktionen';
-import { BlattAnschreiben, BlattAuftakt, BlattSchluss, BlattSzenen, Ortsblatt } from './Blaetter';
+import { BlattAnschreiben, BlattAuftakt, BlattSchluss, BlattSzenen, Geburtstagsblatt, Ortsblatt } from './Blaetter';
 import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitAnsprache, mitVorschlag, type Formular } from './formular';
 import Vorschau from './Vorschau';
 
@@ -30,6 +32,10 @@ type Props = {
   kiAktiv: boolean;
   /** Die Tabelle hat das Feld `Sprache`. Ohne es ist die Wahl gesperrt. */
   sprachfeld: boolean;
+  /** Die Tabelle hat das Feld `Geburtstag`. */
+  geburtstagsfeld: boolean;
+  /** Der heutige Tag vom Server, damit beide Seiten denselben nächsten Geburtstag rechnen. */
+  heute: Required<Tag>;
 };
 
 type Station = { id: string; art: string; name: string };
@@ -47,7 +53,7 @@ function stationenAus(szenen: string[]): Station[] {
 
 const nichtErreichbar = 'Der Server ist nicht erreichbar.';
 
-export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, stand, link, telefon, kiAktiv, sprachfeld }: Props) {
+export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, stand, link, telefon, kiAktiv, sprachfeld, geburtstagsfeld, heute }: Props) {
   const [{ form, vorher }, setBlatt] = useState<{ form: Formular; vorher: Formular | null }>(() => ({
     form: alsFormular(stand, link, telefon),
     vorher: null,
@@ -135,6 +141,14 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
 
   const waehleAbsender = (absender: AbsenderId) => aendere((f) => mitAnsprache(f, { absender }));
 
+  /** Ein neuer Tag bringt sein nächstes Jahr mit. Kommt nur das Geburtsjahr dazu, bleibt das Jahr der Karte. */
+  const aendereTag = (geburtstag: string) => aendere((f) => {
+    const tag = leseGeburtstag(geburtstag);
+    if (!tag || anlassZu(f.einstellung.anlass).braucht !== 'geburtstag') return { ...f, geburtstag };
+    const bisher = selberTag(tag, leseGeburtstag(gespeichert.geburtstag)) ? gespeichert.einstellung.fuerJahr : null;
+    return { ...f, geburtstag, einstellung: { ...f.einstellung, fuerJahr: bisher ?? naechsterGeburtstag(tag, heute).jahr } };
+  });
+
   const speichere = async () => {
     if (arbeitet || !offen) return;
     setMeldung('');
@@ -144,9 +158,11 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
       setFehler('Bitte einen Namen eintragen.');
       return;
     }
-    if (fehltNoch(eingaben.einstellung)) {
+    const falsch = geburtstagsfehler(eingaben.geburtstag, heute);
+    const fehlt = fehltNoch(eingaben);
+    if (falsch || fehlt) {
       setGewaehlt('auftakt');
-      setFehler('Bitte einen Ort eintragen. Ohne ihn lässt sich diese Karte nicht speichern.');
+      setFehler(falsch || `Zum Speichern fehlt noch ${fehlt}.`);
       return;
     }
     setArbeitet('speichern');
@@ -243,8 +259,8 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         <Link href="/versand">← Übersicht</Link>
         <h1>{eingaben.name || 'Ohne Namen'}</h1>
         <span className={`marke ${zustand}`}>{ZUSTAENDE[zustand]}</span>
-        {fehltNoch(gespeichert.einstellung)
-          ? <small>Zum Verschicken fehlt noch {fehltNoch(gespeichert.einstellung)}. Er steht im Reiter „Auftakt“.</small>
+        {fehltNoch(gespeichert)
+          ? <small>Zum Verschicken fehlt noch {fehltNoch(gespeichert)}. Er steht im Reiter „Auftakt“.</small>
           : <KurzLink id={id} link={kurzlink} verschickt={verschickt} />}
         <button type="button" className="taste haupt" aria-disabled={!offen || arbeitet !== ''} onClick={speichere}>Speichern</button>
       </header>
@@ -289,6 +305,8 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
               stelleEin={stelleEin}
               waehleTyp={waehleTyp}
               sprachfeld={sprachfeld}
+              geburtstagsfeld={geburtstagsfeld}
+              heute={heute}
               waehleSprache={waehleSprache}
               waehleAbsender={waehleAbsender}
               vorschlaege={vorschlaege}
@@ -304,6 +322,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
                   kiAktiv={kiAktiv}
                 />
               )}
+              {anlassZu(form.einstellung.anlass).braucht === 'geburtstag' && <Geburtstagsblatt form={form} heute={heute} aendereTag={aendereTag} aendere={aendere} />}
             </BlattAuftakt>
           )}
           {station.id === 'anschreiben' && (
