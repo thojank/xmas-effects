@@ -171,7 +171,7 @@ Stand 26.12.2026.
 
 1. Version 2.0 nach `docs/briefing-p0-v2.md`: seit dem 26.12.2026 in `main`, samt Labor auf Einzelseiten und umgebauter Prüfseite. Offen ist die Obergrenze für N1.
 
-Die Punkte 2, 3 und 5 und die Probe aus Punkt 4 laufen als ein Auftrag ohne Rückfragen: `docs/sammelauftrag-p0.md`. Der Rest von Punkt 4, also Hochladen und Speicher, wartet auf die Probe, den Test am iPhone und einen Blob-Store.
+Die Punkte 2, 3 und 5 und die Probe aus Punkt 4 sind seit dem 26.12.2026 in `main` (`docs/sammelauftrag-p0.md`, #11 bis #18). Der Rest von Punkt 4, also Hochladen, Vorrat und das Bild in der Karte, läuft als `docs/sammelauftrag-2-p0.md` nach `docs/briefing-p0-bilder.md`. Der Blob-Store `card-blob` steht seit dem 26.12.2026. Im selben Auftrag: die Entfernung zum Empfänger statt nach Hause, die Einzahl „1 Jahr“ und der Fehler bei kaputten Adressen.
 2. Grundlage für Anlässe nach `docs/briefing-p0-anlaesse-grundlage.md`: Anlass je Karte, Vorschlag und Auswahl, Baustein „Zahlen“, freie Seiten, Absender je Karte. Darin steckt Punkt 10.
 3. Urlaubsgruß ohne Fotos nach `docs/briefing-p0-urlaub.md`: der erste Teil von Punkt 9.
 4. Punkt 7, eigene Bilder, mit dem Fenster für den Urlaubsgruß: der zweite Teil von Punkt 9, mit Vercel Blob als Speicher.

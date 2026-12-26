@@ -87,8 +87,11 @@ Die Zeilen der Seite „Zahlen“. Alles rechnet der Code.
 |---|---|---|---|
 | `zahl.hoehe` | {n} m über dem Meer | {n} m above sea level | {n} m sobre el nivel del mar |
 | `zahl.entfernung` | {n} km von zu Hause | {n} km from home | a {n} km de casa |
+| `zahl.entfernung.empfaenger`, an eine Person | {n} km von dir | {n} km from you | a {n} km de ti |
+| `zahl.entfernung.empfaenger`, an mehrere | {n} km von euch | {n} km from you | a {n} km de vosotros |
 | `zahl.koordinaten` | 51,80° N · 10,33° O | 51.80° N · 10.33° E | 51,80° N · 10,33° E |
 
+- `zahl.entfernung.empfaenger` gilt, wenn die Karte einen Wohnort des Empfängers hat. Sonst gilt `zahl.entfernung` mit dem Heimatort der Absender. Ergänzt am 26.12.2026.
 - Steht die Höhe groß, dann als „{n} m“ ohne den Zusatz. Der Zusatz gehört in die Zeile darunter.
 - Dezimalzeichen: Deutsch und Spanisch Komma, Englisch Punkt.
 - Tausender: Deutsch und Spanisch Punkt, Englisch Komma. Vierstellige Zahlen stehen im Spanischen ohne Trennung: „1250 km“.
@@ -124,3 +127,5 @@ Achtung: „O“ heißt im Deutschen Osten und im Spanischen Westen.
 | `u-bald` | Español | Bald zurück. Noch nicht. Bewusst ohne „wir“ oder „ich“. | sicher |
 | `u-wetter` | English | Wetter: egal. Laune: hervorragend. | sicher |
 | `zahl.entfernung` | Español | {n} km von zu Hause entfernt. | sicher |
+| `zahl.entfernung.empfaenger` | English | {n} km von dir. Für eine Person und für mehrere gleich. | sicher |
+| `zahl.entfernung.empfaenger` | Español | {n} km von dir entfernt, bei mehreren „von euch“. | sicher |
