@@ -13,11 +13,14 @@ const ZEICHEN_JE_ZEILE = 14;
 /** Bei dieser Größe in px werden Wortbreiten gemessen. */
 const PROBE = 100;
 const SCHRITTE = 8;
+/** „Kein Wort allein“ darf die Schrift um höchstens 10 % verkleinern, gemessen an der Größe ohne die Regel. */
+const KLEINSTER_ANTEIL = 0.9;
 /**
- * „Kein Wort allein“ darf den Brief höchstens ein Viertel seiner Größe kosten. Kostet ein Absatz aus drei Wörtern
- * mehr, weil er nur in eine Zeile passt („Liebe Familie Müller,“ in einer breiten Schrift), bricht er um wie früher.
+ * Umbrüche vom strengsten zum freien, je mit der Klasse am Absatz. Es gilt der erste, der nicht zu viel Größe kostet:
+ * die Regel ganz, dann ohne die Absätze aus drei Wörtern („Liebe Familie Müller,“ passt in einer breiten Schrift nur
+ * klein in eine Zeile), sonst der Umbruch ohne die Regel.
  */
-const KLEINSTER_ANTEIL = 0.75;
+const UMBRUECHE = ['', 'dreier-frei', 'ohne-regel'] as const;
 /** Ein Wort hat mindestens einen Buchstaben oder eine Ziffer. Ein Gedankenstrich allein ist keins. */
 const WORT = /[\p{L}\p{N}]/u;
 
@@ -104,17 +107,22 @@ export default function Brief({ text, schrift, als: Absatz = 'p' }: { text: stri
       const mass = document.createElement('span');
       mass.style.cssText = `position:absolute;visibility:hidden;white-space:nowrap;font-size:${PROBE}px;line-height:1`;
       p.append(mass);
-      const weite = (probe: string) => {
+      const weite = (probe: string, px = PROBE) => {
+        mass.style.fontSize = `${px}px`;
         mass.textContent = probe;
-        return mass.offsetWidth / PROBE;
+        return mass.offsetWidth / px;
       };
       const worte = text.split(/\s+/).filter(Boolean).sort((a, b) => b.length - a.length).slice(0, 6);
-      const laengstes = Math.max(0.01, ...worte.map(weite));
+      const laengstes = Math.max(0.01, ...worte.map((wort) => weite(wort)));
       const fliess = text.replace(/\s+/g, ' ').trim().slice(0, 120);
       const mittel = Math.max(0.01, weite(fliess) / Math.max(1, [...fliess].length));
+
+      let groesste = Math.max(kleinste, Math.min(breite / (ZEICHEN_JE_ZEILE * mittel), (breite - 1) / laengstes));
+      // Schriften mit optischer Größe laufen klein weiter als in der Probe, das längste Wort bräche sonst mitten durch.
+      // Jede kleinere Größe läuft wieder etwas weiter, deshalb ein paar Schritte.
+      for (let i = 0; i < 4; i++) groesste = Math.max(kleinste, Math.min(groesste, (breite - 1) / Math.max(0.01, ...worte.map((wort) => weite(wort, groesste)))));
       mass.remove();
 
-      const groesste = Math.max(kleinste, Math.min(breite / (ZEICHEN_JE_ZEILE * mittel), (breite - 1) / laengstes));
       const setze = (px: number) => {
         p.style.setProperty('--brief', `${px}px`);
         p.style.setProperty('--brief-zeile', zeilenabstand(px).toFixed(3));
@@ -137,7 +145,7 @@ export default function Brief({ text, schrift, als: Absatz = 'p' }: { text: stri
         return Math.max(kleinste, Math.floor(unten * 2) / 2);
       };
 
-      p.classList.remove('rollt', 'dreier-frei');
+      p.classList.remove('rollt');
       const paare = [...p.querySelectorAll<HTMLElement>('.paar')];
       paare.forEach((paar) => paar.classList.remove('frei'));
       // Ein Paar, das selbst in der kleinsten Schrift breiter ist als die Zeile, darf umbrechen wie früher.
@@ -145,12 +153,14 @@ export default function Brief({ text, schrift, als: Absatz = 'p' }: { text: stri
       const zuBreit = paare.filter((paar) => paar.offsetWidth > breite);
       zuBreit.forEach((paar) => paar.classList.add('frei'));
 
-      let groesse = suche();
-      if (paare.some((paar) => paar.classList.contains('dreier') && !zuBreit.includes(paar))) {
-        p.classList.add('dreier-frei');
-        const ohneDreier = suche();
-        if (groesse < KLEINSTER_ANTEIL * ohneDreier) groesse = ohneDreier;
-        else p.classList.remove('dreier-frei');
+      const waehle = (umbruch: (typeof UMBRUECHE)[number]) => UMBRUECHE.forEach((name) => name && p.classList.toggle(name, name === umbruch));
+      waehle('ohne-regel');
+      const ohneRegel = suche();
+      let groesse = ohneRegel;
+      for (const umbruch of UMBRUECHE) {
+        waehle(umbruch);
+        groesse = umbruch === 'ohne-regel' ? ohneRegel : suche();
+        if (groesse >= KLEINSTER_ANTEIL * ohneRegel) break;
       }
       p.classList.toggle('rollt', !passt(groesse));
     };
