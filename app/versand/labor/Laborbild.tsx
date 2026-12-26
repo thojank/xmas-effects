@@ -128,7 +128,11 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
 
     const richteEin = async () => {
       // Fällt WebGL aus, zeigt die Kachel das Standbild in 2D. Den Filter ersetzt nichts: Er ist nur der Vergleich.
-      const bau = await ladeWeg(gefallen ? 'stufen' : weg).catch(() => null);
+      const [bau] = await Promise.all([
+        ladeWeg(gefallen ? 'stufen' : weg).catch(() => null),
+        // Ohne das Geladene zeigt das Experiment seine Fassung ohne, das ist kein Fehler der Kachel.
+        experiment.lade?.(werte).catch(() => undefined),
+      ]);
       if (!gilt) return;
       if (gefallen && weg !== 'webgl') {
         ctx.fillStyle = aktuelleFarben.current.grund;

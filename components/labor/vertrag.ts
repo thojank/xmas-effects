@@ -4,7 +4,7 @@
 //
 // So entsteht ein Experiment
 // 1. Eine Datei `components/labor/experimente/<name>.ts`, die ein `Experiment` unter dem Dateinamen ausführt.
-//    Sie importiert nur aus `../vertrag`, `../satz`, `../../effekte/vertrag`, `../../umriss` und `@/lib/*`,
+//    Sie importiert nur aus `../vertrag`, `../satz`, `../foto`, `../../effekte/vertrag`, `../../umriss` und `@/lib/*`,
 //    nie aus `szenen.ts`, aus einem Effekt der Karte oder aus einem anderen Experiment.
 // 2. Ein Eintrag in `components/labor/experimente.ts`. Die Reihenfolge dort ist die der Kacheln.
 // 3. Ansehen unter `/versand/labor/<id>?t=ruhe`, dann mit `t=0`, `t=<periode>` und zwei Zeiten dazwischen.
@@ -16,6 +16,8 @@
 //   im Rückgabewert von `baue`, je Bild kein `setzeText`, kein `measureText`, kein `toUpperCase`.
 // - `effekt` läuft bei jeder Bewegung eines Reglers neu, `baue` danach auch. Beides darf deshalb nichts laden
 //   und nichts im Dokument anlegen. `periode`, `ruhe` und `standbild` dürfen von den Werten abhängen.
+// - Was geladen sein muss, holt `lade`. Es läuft vor jedem Bauen, muss also sofort fertig sein, wenn nichts fehlt.
+//   Scheitert es, wird trotzdem gebaut: Jedes Experiment hat eine Fassung ohne das Geladene.
 // - Werte liest man mit `zahl(werte, 'id')` und `wahl(werte, 'id')`. Sie sind geprüft: Zahlen liegen zwischen
 //   `min` und `max` auf dem Raster von `schritt`, eine Wahl ist einer ihrer `werte`.
 // - Den Gruß und die Sprache gibt es nur über `hilfen`, die Stichworte über `v.worte`. Kein Experiment schreibt
@@ -30,7 +32,7 @@
 // - Fußkante: Unter `feld.y + feld.h` steht nichts. Der Knopf „Fußkante prüfen“ auf der Einzelseite zählt nach.
 // - Mindestens eine Bewegung hat einen Anschlag: Schnappen, Überschwingen, Stufen oder Versatz, nicht nur Sinus.
 // - Nur die Schriften aus `lib/schriften.ts` (über `v.umriss`), nur `a.farben` und ihre Mischungen (`mischeFarbe`).
-//   Keine Fotos, keine Symbole, kein Schnee.
+//   Keine Symbole, kein Schnee. Ein Foto nur über `foto.ts`, also nie in eigenen Farben, siehe „Fenster“.
 //
 // Erlaubt, anders als in der Karte
 // - Eine eigene `periode`, auch kürzer als neun. Weiche Übergänge zwischen Grund, Schrift und Akzent.
@@ -92,6 +94,8 @@ export type Experiment = {
   satz: string;
   regler: readonly Regler[];
   wahlen?: readonly Wahl[];
+  /** Holt vor dem Bauen, was die Werte verlangen, etwa ein Foto. Siehe „Was `effekt` liefert“. */
+  lade?: (werte: Werte) => Promise<void>;
   /** Aus Reglerwerten wird ein Effekt nach dem Vertrag der Karte. */
   effekt: (werte: Werte, hilfen: Hilfen) => Laboreffekt;
   /** Das Experiment benutzt `hilfen.weich`. Die Kachel bietet dann die Wege an. */
