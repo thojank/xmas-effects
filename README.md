@@ -8,6 +8,7 @@ Persönliche Weihnachtskarte im Browser: Plakate aus bewegter Schrift, ein Kurzl
 |---|---|
 | `/` | Allgemeine Karte ohne Namen, in der Sprache des Browsers: Englisch, Spanisch, sonst Deutsch. Kein „Danke“, zählt nicht. |
 | `/<code>` | Karte einer Person oder Familie, mit eigenem Vorschaubild für Messenger |
+| `/<code>/bild` | Das eigene Bild dieser Karte, für jeden mit ihrem Link. Ohne Bild, ohne die Seite „Fenster“ oder ohne Bildspeicher kommt 404. Zählt nie als Aufruf. |
 | `/fuer/<kuerzel>` | Alte Links. Leitet auf `/<code>` weiter. |
 | `/versand` | Übersicht: anlegen, suchen, Link kopieren, Status sehen. Geschützt mit `VERSAND_CODE`. |
 | `/versand/<id>` | Karte gestalten, mit Live-Vorschau. Ebenfalls geschützt. |
@@ -102,7 +103,7 @@ Mit ausgefülltem `BASEROW_TOKEN` arbeitet auch der lokale Start mit der echten 
 | Variable | Zweck |
 |---|---|
 | `BASEROW_API_URL` | Adresse von Baserow. Fehlt die Zeile, gilt `https://api.baserow.io`. |
-| `BASEROW_TOKEN` | Datenbank-Token mit Lesen, Anlegen und Ändern für die Tabelle |
+| `BASEROW_TOKEN` | Datenbank-Token mit Lesen, Anlegen und Ändern für die Tabelle. Aus ihm entsteht auch die Marke (ETag), an der Browser ein schon geladenes Kartenbild erkennen. Nach einem neuen Token lädt jeder Browser jedes Kartenbild einmal neu. |
 | `BASEROW_TABLE_GRUESSE` | Nummer der Tabelle |
 | `VERSAND_CODE` | Zugangscode für `/versand`. Fehlt er, ist die Seite lokal offen und im Betrieb gesperrt. |
 | `NEXT_PUBLIC_BASIS_URL` | Öffentliche Adresse, Anfang aller Kurzlinks |
@@ -199,6 +200,7 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit Ansprache und Sprache.
 - **Szenen**: die Effekte stehen unten. Neue Karten beginnen mit allen sechs in der Reihenfolge Textbaum, Kreis, Echo, Kugel, Schwerkraft, Zusammenfinden. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
 - **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Die Liste steht in der Sprache der Karte. Fehlt ein gewählter Spruch in einer Sprache, zeigt die Karte den Spruch, der zum Effekt gehört. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
+- **Bild**: ein eigenes Foto in den Buchstaben, auf der Seite „Fenster“, siehe „Bild auf der Karte“.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
 - **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI. Änderungen von Hand nimmt es nicht zurück.
 
@@ -288,7 +290,7 @@ Kennt die Schrift ein Zeichen des Orts nicht, sagt das Formular, welches.
 
 ### Eigene Bilder
 
-`/versand/bilder` ist der Vorrat eigener Fotos. Auf einer Karte ist davon noch nichts zu sehen. Der Link steht in der Übersicht, sobald es einen Bildspeicher gibt.
+`/versand/bilder` ist der Vorrat eigener Fotos. Auf eine Karte kommt eines davon erst in ihrer Gestaltung, siehe „Bild auf der Karte“. Der Link steht in der Übersicht, sobald es einen Bildspeicher gibt.
 
 - **Hochladen**: eine oder mehrere Dateien, sie laufen nacheinander. Der Browser verkleinert jedes Foto auf höchstens 1600 px und zielt auf höchstens 400 KB. Ort, Kamera und alle anderen Fotodaten fallen dabei weg. Das Original verlässt das Gerät nicht.
 - **Prüfung**: Der Server nimmt nur Angemeldete und nur JPEG bis 600 KB und 1600 px. Trägt eine Datei noch Fotodaten, auch ein Farbprofil, lehnt er sie ab.
@@ -298,11 +300,25 @@ Kennt die Schrift ein Zeichen des Orts nicht, sagt das Formular, welches.
 - **Leerer Name**: Eine Zeile ohne `Name` zählt nicht als Karte. Leert jemand in Baserow den Namen, gilt ihr Bild als ungenutzt.
 - „Karte für 2027“ und „Empfänger übernehmen“ nehmen das Bild nicht mit.
 
-Wer den Link einer Karte hat, soll später ihr Bild sehen können. Lade also nichts hoch, was der Empfänger nicht sehen darf.
+Wer den Link einer Karte hat, kann ihr Bild sehen, auch einzeln unter `/<code>/bild`. Lade also nichts hoch, was der Empfänger nicht sehen darf.
 
 **Speicher**: Auf Vercel liegen die Bilder in einem privaten Blob-Store, unter `vorrat/`. Ein Bild heißt nach der Prüfsumme seines Inhalts. Namen, Maße und Tage aller Bilder stehen zusammen in `vorrat/verzeichnis.json`. Diese Datei bitte nicht löschen: Die App baut sie zwar aus der Dateiliste neu auf, aber ohne Namen und Maße. Mit `npm run dev` liegt alles im Ordner `.bilder/` im Projekt, auch wenn `BLOB_STORE_ID` gesetzt ist. Er beginnt mit den drei gemeinfreien Testbildern aus dem Labor.
 
-**Kontingent**: Im Hobby-Tarif sind je Monat 2.000 teure Zugriffe (Schreiben, Auflisten) und 10.000 einfache (Lesen) frei, dazu 1 GB. Darüber sperrt Vercel den Store für 30 Tage. Ein neues Bild kostet zwei teure Zugriffe, Umbenennen, Löschen und Aufräumen je einen, die Seite zu öffnen ein Lesen. Übersicht, Gestaltung und Karten fragen den Store nicht. Der Ordner-Speicher schreibt jeden Zugriff nach `zugriffe.log`, dort lässt sich nachzählen.
+**Kontingent**: Im Hobby-Tarif sind je Monat 2.000 teure Zugriffe (Schreiben, Auflisten) und 10.000 einfache (Lesen) frei, dazu 1 GB. Darüber sperrt Vercel den Store für 30 Tage. Ein neues Bild kostet zwei teure Zugriffe, Umbenennen, Löschen und Aufräumen je einen, die Seite zu öffnen ein Lesen. Übersicht, Linkvorschau und Karten ohne Bild fragen den Store nicht. Eine Karte mit Bild kostet je Browser ein Lesen, sobald jemand bis kurz vor die Seite „Fenster“ blättert, jeder weitere Besuch keines. In der Gestaltung kostet das Bild je Browser ein Lesen, die Auswahl zu öffnen eines dazu und eines je Bild, das dieser Browser noch nicht kennt. Der Ordner-Speicher schreibt jeden Zugriff nach `zugriffe.log`, dort lässt sich nachzählen.
+
+### Bild auf der Karte
+
+Eine Karte kann ein Bild aus dem Vorrat tragen. Es füllt die Buchstaben auf einer eigenen Seite, „Fenster“. Der Abschnitt „Bild“ steht bei den Szenen, vollständig an der Seite „Fenster“ und solange die Karte kein Bild hat. Ohne Bildspeicher gibt es ihn nicht, und Karten mit Bild zeigen die Seite „Fenster“ dann nicht.
+
+- **Bild wählen** zeigt den Vorrat. Hochladen geht dort auch, danach wählst du das neue Bild selbst aus. Mit dem ersten Bild kommt die Seite „Fenster“ dazu, vor dem Schluss. Unter „Ablauf“ lässt sie sich verschieben oder abwählen.
+- **Ausschnitt**: das Bild ziehen oder die beiden Regler nehmen. Ein Regler ist gesperrt, wenn das Bild in dieser Richtung ganz zu sehen ist. Der Ausschnitt gilt für den Ruhepunkt, dazwischen fährt das Bild langsam umher.
+- **Behandlung**: Raster (Punkte wie im Druck), Duoton (weiche Töne) oder Schwelle (zwei klare Flächen). Aus dem Foto kommt nur Helligkeit, die Farben sind die der Karte. Den schwächsten Ton hält die App auf Abstand zum Grund, er liegt aber unter 3 zu 1. Lesbar bleibt der Name, weil die Buchstaben groß sind.
+- **Bild entfernen** nimmt auch die Seite „Fenster“ von der Karte. Im Vorrat bleibt das Bild.
+- Der Link zeigt alles erst nach „Speichern“, die Vorschau sofort.
+
+**Beim Empfänger**: Den Zeichenkern und das Bild lädt nur eine Karte mit Bild, und erst an der Station vor dem Fenster. Kommt das Bild später, stehen zuerst volle Buchstaben da, und es blendet ein. Kommt es gar nicht, bleiben sie stehen, ohne Meldung. In der Konsole des Browsers steht dann trotzdem der Fehler der Anfrage. Linkvorschau und Miniatur zeigen nie ein Bild. Die ID des Bilds steht weder im Quelltext noch in einer Antwort an den Empfänger.
+
+**Bild zurücknehmen**: Entfernst du es von der Karte und speicherst, antwortet `/<code>/bild` sofort mit 404. Auch wer es schon gesehen hat, bekommt es bei einem neuen Besuch nicht mehr. Löschst du es nur im Vorrat, sehen es Browser weiter, die es schon geladen haben. Auch die Gestaltung bemerkt das Fehlen in einem solchen Browser erst, wenn du die Auswahl öffnest.
 
 ### Die Effekte
 
@@ -316,19 +332,20 @@ Wer den Link einer Karte hat, soll später ihr Bild sehen können. Lade also nic
 | Textbaum | Layout | Name, Gruß und Stichworte laufen als Zeilen durch einen Baum |
 | Zahlen | Layout | Eine große Zahl und bis zu vier Zeilen. Jede Ziffer zählt einmal weiter, bis sie wieder steht. |
 | Freitext | Layout | Die eigenen Zeilen einer freien Seite. Eine Welle aus Stärke und Breite läuft hindurch. |
+| Fenster | Bahnen | Das Bild der Karte in den Buchstaben, langsam bewegt. Der Text ist der des Auftakts, im Urlaub also der Ort. Ein einzelnes Wort steht mehrfach da, wenn daneben Platz bleibt. |
 
-„Zahlen“ steht nur zur Wahl, wenn unter „Inhalte auswählen“ eine Zahl angehakt ist. In neuen Karten ist der Effekt aus.
+„Zahlen“ steht nur zur Wahl, wenn unter „Inhalte auswählen“ eine Zahl angehakt ist. In neuen Karten ist der Effekt aus. „Fenster“ gibt es nur auf Karten mit Bild.
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`, den Tag einer Geburtstagskarte `geburtstag=28.12.1970`, `fuerjahr=2026` und `alter=1`.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. „Fenster“ zeigt dort je Anlass ein gemeinfreies Testbild: Weihnachten die Landschaft im Raster, Geburtstag das Stillleben in Duoton, Urlaub das Bauwerk mit Schwelle. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`, den Tag einer Geburtstagskarte `geburtstag=28.12.1970`, `fuerjahr=2026` und `alter=1`.
 
 `/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist.
 
 
 ### Typo-Labor
 
-`/versand/labor` zeigt Schriftexperimente, die es in keiner Karte gibt. `BAUSTEINE`, `components/szenen.ts` und die sechs Effekte kennen das Labor nicht.
+`/versand/labor` zeigt Schriftexperimente neben der Karte. Nur „Fenster“ gibt es auch auf Karten. `BAUSTEINE`, `components/szenen.ts` und die Effekte kennen das Labor nicht.
 
 - Jedes Experiment ist eine Datei unter `components/labor/experimente/` und hält den Vertrag der Effekte ein, damit es später in die Karte wandern kann. Die Anleitung steht am Kopf von `components/labor/vertrag.ts`, das Register in `components/labor/experimente.ts`.
 - Die Übersicht zeigt je Experiment ein Standbild am Ruhepunkt, einmal gezeichnet. Dort läuft keine Schleife: Alle Experimente in Bewegung auf einer Seite lasten den Browser aus.
@@ -336,7 +353,7 @@ Wer den Link einer Karte hat, soll später ihr Bild sehen können. Lade also nic
 - Alles steht in der Adresse und bleibt beim Wechsel zwischen Übersicht und Einzelseiten erhalten: `name`, `schrift`, Farben und `format` wie im Musterbogen, dazu `feld.dichte=28`. Auf der Einzelseite kommt `t=<Sekunden>` oder `t=ruhe` dazu. Dieselbe Adresse zeigt dasselbe Bild. Alte Adressen mit `gross=feld` führen auf die Einzelseite.
 - Unschärfe läuft über eine Schnittstelle mit vier Wegen (`components/labor/unschaerfe/vertrag.ts`): `stufen` (Standard, lädt nichts nach), `filter`, `css` und `webgl`. Der Weg steht je Experiment in der Adresse, etwa `walze.weg=webgl`. `/versand/labor/unschaerfe` lässt je Szene (`szene=schaerfe` oder `szene=schmelze`) einen Weg in voller Kartengröße laufen, mit seiner Bildrate. Die anderen Wege stehen als Standbild daneben, ein Tipp schaltet um. Es läuft nie mehr als ein Weg, sonst bremsen sie sich gegenseitig und die Messung gilt für keinen.
 - three.js lädt nur hier: auf einer Einzelseite erst, wenn sie den Weg `webgl` wählt, auf der Prüfseite gleich, weil dort das Standbild dieses Wegs steht. Die Übersicht zeichnet immer auf dem Weg `stufen`. Fehlt WebGL oder geht der Kontext verloren, steht das Standbild des Ruhepunkts.
-- **Fenster** (`/versand/labor/fenster`) ist die Probe für eigene Bilder, Stufe 1 aus `docs/konzept-bilder.md`. Der Name steht quer, seine Buchstaben sind das Fenster zu einem Foto, das dahinter langsam vorbeifährt. Aus dem Foto kommt nur Helligkeit, die Farben sind immer die der Karte. Zur Wahl stehen Duoton, Raster und Schwelle, dazu drei gemeinfreie Testbilder. Quelle und Lizenz stehen in `public/labor/fenster/QUELLEN.md`. Lädt ein Foto nicht, steht der Name ohne Bild da. Hochladen lässt sich nichts, und in einer Karte gibt es das Fenster nicht.
+- **Fenster** (`/versand/labor/fenster`) war die Probe für eigene Bilder, Stufe 1 aus `docs/konzept-bilder.md`. Labor und Karte nutzen denselben Zeichenkern, `components/effekte/fenster.ts`. Der Name steht quer, seine Buchstaben sind das Fenster zu einem Foto, das dahinter langsam vorbeifährt. Aus dem Foto kommt nur Helligkeit, die Farben sind immer die der Karte. Zur Wahl stehen Duoton, Raster und Schwelle, dazu drei gemeinfreie Testbilder. Quelle und Lizenz stehen in `public/labor/fenster/QUELLEN.md`. Lädt ein Foto nicht, steht der Name ohne Bild da. Hochladen lässt sich hier nichts.
 - Gruß und Stichworte der Experimente kommen aus `components/labor/texte.ts`, der einen Stelle für weitere Sprachen.
 
 ## KI
@@ -356,6 +373,7 @@ Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 - Das Ergebnis ist erst nach „Speichern“ fest. Unbrauchbare Antworten werden verworfen, dann bleibt alles, wie es war. Ist nur eine einzelne Farbe oder die Schrift ungültig, bleibt dort der bisherige Wert.
 - Bei Anlässen mit Auswahl der Inhalte lässt „KI ändern lassen“ die Stichworte in Ruhe. Dort gilt nur, was angehakt ist.
 - Den Schalter für Schnee ändert die KI nicht.
+- Vom Bild und von der Seite „Fenster“ erfährt die KI nichts. Die Seite bleibt an ihrem Platz und behält ihren Spruch.
 - Texte kommen in der Sprache der Karte zurück. Zur Wahl stehen der KI nur Sprüche, die es in dieser Sprache gibt.
 - `npm run ki:check -- --sprache=es` (auch `de`, `en`, `alle`) schickt die echten Aufträge mit erfundenen Namen los und gibt die Antworten zum Lesen aus. `--anlass=<id>` wählt den Anlass.
 
@@ -365,7 +383,7 @@ Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 BASEROW_TOKEN= VERSAND_CODE= OPENROUTER_API_KEY= npm run dev
 ```
 
-Die leeren Werte schlagen `.env.local`. Die App läuft dann mit neunzehn Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
+Die leeren Werte schlagen `.env.local`. Die App läuft dann mit einundzwanzig Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
 
 - `/k7m3xq`: Mara, Person, Standardkarte. Diese Seite zuerst öffnen. Kommt „Nicht gefunden“, läuft die App mit echten Daten.
 - `/versand`: Übersicht, oben steht „Du siehst Beispieldaten“
@@ -378,7 +396,7 @@ Die leeren Werte schlagen `.env.local`. Die App läuft dann mit neunzehn Beispie
 - `/jt4smf`, `/hn5vkw` und `/ab6sra`: Geburtstagskarten ohne Jahr, mit Jahr und Alter aus, mit Jahr und Alter an
 - `/bj4hmn` und `/gr5tad`: eine verschickte Geburtstagskarte von 2026 und eine zum selben Tag wie `/hn5vkw`
 - `/wb6tng` und `/qn7tfa`: Urlaubskarten mit Wohnort des Empfängers, eine Person und mehrere. `/wb8xms` ist die Weihnachtskarte derselben Person wie `/wb6tng`, zum Ausprobieren von „Empfänger übernehmen“
-- `/wnt4fd`: Familie Winterfeld, Weihnachtskarte mit dem Testbild „Landschaft“. Zu sehen ist das Bild noch nicht, aber im Vorrat steht die Karte dabei, und Löschen fragt nach
+- `/wnt4fd`, `/yv5gbt` und `/jh8urb`: Karten mit Bild. Familie Winterfeld zu Weihnachten im Raster, Ylvi zum Geburtstag in Duoton auf hellem Grund, Schierke im Urlaub mit Schwelle. Im Vorrat stehen die Karten beim Bild, und Löschen fragt nach
 
 Ist `NEXT_PUBLIC_BASIS_URL` gesetzt, beginnen die Kurzlinks in der Übersicht damit. Für die Beispiele nur den Code übernehmen und an `http://localhost:3000/` hängen.
 
@@ -423,7 +441,7 @@ Karten, bei denen nie Szenen gespeichert wurden, zeigen danach sechs statt drei 
 - Ablauf der Karte: `components/Karte.tsx`
 - Aussehen: `app/globals.css` für die Karte, `app/versand/versand.css` für die Versandseite, `app/versand/tabelle.css` für die Tabelle der Übersicht
 - Spalten und Thema der Tabelle: `app/versand/Tabelle.tsx`. Nur diese Datei bindet AG Grid ein, und zwar die freie Fassung `ag-grid-community`. `VersandListe.tsx` lädt sie erst ab 720 px nach. Die Grenze steht dort und in beiden Stylesheets der Übersicht.
-- Eigene Bilder: Grenzen in `lib/bild.ts`, Verkleinern in `lib/verkleinern.ts`, Prüfung der Datei in `lib/jpeg.ts`, Speicher in `lib/bildspeicher.ts`
+- Eigene Bilder: Grenzen in `lib/bild.ts`, Verkleinern in `lib/verkleinern.ts`, Prüfung der Datei in `lib/jpeg.ts`, Speicher in `lib/bildspeicher.ts`. Auf der Karte: Route `app/[code]/bild/route.ts` mit der Marke aus `lib/etag.ts`, spätes Laden in `components/fensterplatz.ts`, Zeichenkern in `components/effekte/fenster.ts`, Testbilder des Musterbogens in `app/versand/muster/stand.ts`
 - Miniaturen: `lib/miniatur.ts`. Wer den Auftakt oder die Zeichnung ändert, erhöht dort die Zahl `FASSUNG`. Sonst zeigen Browser weiter die alten Bilder.
 
 ### Neue Schrift
@@ -449,7 +467,7 @@ Die Plakate zeichnen keine Schriftdateien, sondern vorab berechnete Umrisse. Die
 
 1. In `lib/karte.ts` unter `BAUSTEINE` eintragen: `id`, `name`, `familie` und `text`. Dazu je Anlass in `lib/anlaesse/` unter `standardSpruch` die ID des vorbelegten Spruchs und in `HINWEISE` der Schlüssel eines Satzes unter dem Plakat, falls man etwas tun kann. Der Satz selbst steht je Sprache im Wörterbuch.
 2. Eine Datei in `components/effekte/` anlegen, nach dem Vertrag in `components/effekte/vertrag.ts`. `baue` rechnet einmal vor, `zeichne` malt nur. Die Schleife dauert neun Sekunden und endet, wie sie beginnt. In der Ruhezeit steht der Name lesbar, bei „Zahlen“ die große Zahl.
-3. In `components/szenen.ts` im `REGISTER` eintragen. Fehlt der Eintrag, schlägt der Build fehl.
+3. In `components/szenen.ts` im `REGISTER` eintragen. Fehlt der Eintrag, schlägt der Build fehl. „Fenster“ steht als einziger Effekt nicht dort: Sein Zeichenkern lädt über `components/fensterplatz.ts`, damit Karten ohne Bild ihn nicht laden.
 4. Im Musterbogen in mehreren Schriften, hoch und quer, ansehen.
 
 Die IDs tragen noch alte Namen, weil gespeicherte Karten darauf verweisen: `kugel` ist die Schwerkraft, `worte` die Kugel, `kranz` der Kreis.
