@@ -267,8 +267,9 @@ small.lagesuche { display: block; }
 .hochladen-hinweis { display: grid; gap: 0.25rem; font-size: 0.9rem; }
 .hochladen-hinweis strong { color: var(--text); }
 .hochladen-stand:empty { display: none; }
+/* Ohne feste Reihen drückte der Browser eine lange Liste auf die Mindesthöhe ihrer Zeilen zusammen, und sie lägen übereinander. */
 .hochladen ul {
-  display: grid; width: 100%; max-width: 45rem; max-height: 22rem; margin: 0; padding: 0; overflow-y: auto; border-block: 1px solid var(--linie); list-style: none;
+  display: grid; grid-auto-rows: max-content; width: 100%; max-width: 45rem; max-height: 22rem; margin: 0; padding: 0; overflow-y: auto; border-block: 1px solid var(--linie); list-style: none;
 }
 .hochladen li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; min-height: 2.75rem; padding: 0.4rem 0; font-size: 0.9rem; }
 .hochladen li + li { border-top: 1px solid var(--linie); }
