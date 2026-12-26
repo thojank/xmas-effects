@@ -5,7 +5,8 @@
 // So entsteht ein Experiment
 // 1. Eine Datei `components/labor/experimente/<name>.ts`, die ein `Experiment` unter dem Dateinamen ausführt.
 //    Sie importiert nur aus `../vertrag`, `../satz`, `../foto`, `../../effekte/vertrag`, `../../umriss` und `@/lib/*`,
-//    nie aus `szenen.ts`, aus einem Effekt der Karte oder aus einem anderen Experiment.
+//    nie aus `szenen.ts`, aus einem Effekt der Karte oder aus einem anderen Experiment. Einzige Ausnahme ist „Fenster“:
+//    Sein Kern ist in die Karte gewandert, das Labor stellt nur noch die Regler davor.
 // 2. Ein Eintrag in `components/labor/experimente.ts`. Die Reihenfolge dort ist die der Kacheln.
 // 3. Ansehen unter `/versand/labor/<id>?t=ruhe`, dann mit `t=0`, `t=<periode>` und zwei Zeiten dazwischen.
 //    Die Übersicht `/versand/labor` zeigt jedes Experiment nur als Standbild am Ruhepunkt.
@@ -154,16 +155,4 @@ export function alsZeile(experiment: Experiment, werte: Werte, zusatz: Readonly<
 
 // ---------------------------------------------------------------- Farben
 
-/**
- * Mischung zweier Kartenfarben, `k = 0` ist `a`, `k = 1` ist `b`. Erwartet `#rrggbb`, wie `a.farben` sie liefert.
- * Für Abstufungen einer einzelnen Farbe bleibt `ctx.globalAlpha` der Weg.
- */
-export function mischeFarbe(a: string, b: string, k: number): string {
-  const anteil = Math.min(1, Math.max(0, k));
-  const kanal = (stelle: number) => {
-    const von = Number.parseInt(a.slice(stelle, stelle + 2), 16);
-    const bis = Number.parseInt(b.slice(stelle, stelle + 2), 16);
-    return Math.round(von + (bis - von) * anteil).toString(16).padStart(2, '0');
-  };
-  return `#${kanal(1)}${kanal(3)}${kanal(5)}`;
-}
+export { mischeFarbe } from '@/lib/farbmischung';

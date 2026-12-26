@@ -15,9 +15,12 @@
 // Dazwischen wandern alle Bahnen von ihrem alten Platz an den neuen.
 
 import { kantenVon, setzeText, stelleQuer, zeichneQuer, type Bahnlage, type Feld, type Kanten, type Satz, type Umriss } from '../umriss';
+import { istHochformat, teileBahnen } from './bahnen';
 import { PERIODE, phase, teileName, verbindeTeile, type Ctx, type Effekt, type Zeichner } from './vertrag';
 
-const HOECHSTENS_BAHNEN = 4;
+// `lib/miniatur.ts` holt die Aufteilung von hier.
+export { teileBahnen };
+
 /** Versatz der Welle von Zeichen zu Zeichen, über alle Bahnen fortgezählt. */
 const PHASENSCHRITT = 0.62;
 /** Das Sechsfache des Kleintexts von 19 px. So groß soll die größte Bahn zu jeder Zeit mindestens sein. */
@@ -60,43 +63,9 @@ const KLEINES_BAND: Welle = { mitte: 0.18, hub: 0.08 };
 
 const staerke = ({ mitte, hub }: Welle, p: number, lfd: number) => mitte + hub * Math.sin(p - lfd * PHASENSCHRITT);
 
-const istHochformat = (feld: Feld) => feld.w <= feld.h;
 const lang = (k: Kanten) => k.rechts - k.links;
 const dick = (k: Kanten) => k.oben - k.unten;
 const summe = (werte: readonly number[]) => werte.reduce((a, b) => a + b, 0);
-
-/** Alle Arten, `anzahl` Teile in höchstens `bahnen` Abschnitte zu schneiden, als Listen der Abschnittsenden. */
-function schnitte(anzahl: number, bahnen: number, ab = 0): number[][] {
-  const ganz = [[anzahl]];
-  if (bahnen === 1) return ganz;
-  for (let ende = ab + 1; ende < anzahl; ende++) {
-    for (const rest of schnitte(anzahl, bahnen - 1, ende)) ganz.push([ende, ...rest]);
-  }
-  return ganz;
-}
-
-/**
- * Verteilt einen Text auf Bahnen, bis vier Teile je Teil eine. Darüber stehen benachbarte Teile zusammen, und es
- * gilt die Aufteilung, bei der die kleinste Bahn am größten ist. `messe` liefert die Kanten eines Textes.
- */
-export function teileBahnen(text: string, feld: Feld, messe: (text: string) => Kanten): string[] {
-  const teile = teileName(text);
-  if (teile.length <= HOECHSTENS_BAHNEN) return teile;
-  const gemessen = new Map<string, Kanten>();
-  const kanten = (bahn: string) => {
-    const bekannt = gemessen.get(bahn) ?? messe(bahn);
-    gemessen.set(bahn, bekannt);
-    return bekannt;
-  };
-  let beste: string[] = [];
-  let bestes = 0;
-  for (const enden of schnitte(teile.length, HOECHSTENS_BAHNEN)) {
-    const bahnen = enden.map((ende, i) => verbindeTeile(teile.slice(enden[i - 1] ?? 0, ende)));
-    const kleinste = Math.min(...stelleQuer(bahnen.map(kanten), feld, { gedreht: istHochformat(feld) }).map((lage) => lage.s));
-    if (kleinste > bestes) [beste, bestes] = [bahnen, kleinste];
-  }
-  return beste;
-}
 
 /** Schriftgröße der größten Bahn in px, am kleinsten Punkt der Schleife. */
 function groessteBahn(saetze: readonly Satz[], feld: Feld, breite: number, welle: Welle): number {
