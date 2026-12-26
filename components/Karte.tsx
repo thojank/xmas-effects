@@ -511,6 +511,8 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       if (b.baue && b.umriss !== undefined && !fehltKern) {
         b.baue = false;
         baue(b.umriss);
+        // Beim Warten auf den Zeichenkern liefen Bilder ohne Plakat durch. Bei reduzierter Bewegung käme sonst keines mehr.
+        b.offen = true;
       }
       if (!ctx) return;
 
