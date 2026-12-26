@@ -267,6 +267,8 @@ function brauchbareEinstellung(roh: Record<string, unknown>, bisher: Einstellung
     ...(spruch && { spruch }),
     ...(farben && { farben }),
     ...(typeof roh.schrift === 'string' && schriftZu(roh.schrift).id === roh.schrift && { schrift: roh.schrift }),
+    // Die Kursive kennt die KI nicht. Wechselt sie die Schrift, lebt auch kein alter Schalterstand wieder auf.
+    ...(typeof roh.schrift === 'string' && schriftZu(roh.schrift).id === roh.schrift && roh.schrift !== bisher.schrift && { kursiv: false }),
     ...(eigenschaften && (!eigenschaften.length || gelesen.eigenschaften.length) && { eigenschaften: gelesen.eigenschaften }),
     ...(worte && { worte: gelesen.worte }),
   };

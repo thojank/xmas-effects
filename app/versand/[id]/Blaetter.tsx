@@ -3,6 +3,7 @@
 import {
   BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, standardSpruch, szenenMitSpruch, type Einstellung, type Spruchwahl,
 } from '@/lib/karte';
+import { hatKursive } from '@/lib/schriften';
 import { ANREDEN, SPRACHEN, leseSprache, type Sprache } from '@/lib/sprache';
 import { spruecheIn } from '@/lib/sprueche';
 import type { Typ } from '@/lib/typen';
@@ -39,6 +40,21 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, aendere, 
       <h2>Für wen und in welcher Stimmung?</h2>
       <Farbwahl farben={einstellung.farben} aendere={(farben) => stelleEin({ farben })} />
       <Schriftwahl name={kartenname} schrift={einstellung.schrift} aendere={(schrift) => stelleEin({ schrift })} />
+      {hatKursive(einstellung.schrift) && (
+        <div>
+          <label className="schalter">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={einstellung.kursiv}
+              aria-describedby="kursiv-hinweis"
+              onChange={(ev) => stelleEin({ kursiv: ev.target.checked })}
+            />
+            Kursive
+          </label>
+          <p className="unter" id="kursiv-hinweis">Setzt den Spruch jeder Szene und die Grußzeile am Schluss kursiv. Alles andere bleibt aufrecht.</p>
+        </div>
+      )}
       <div>
         <label className="schalter">
           <input

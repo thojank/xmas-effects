@@ -37,6 +37,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .klein + .klein { margin-top: 0.125rem; }
 /* Die Bedienzeile unter dem Spruch tritt zurück, sonst liest sie sich wie eine dritte Spruchzeile. */
 .hinweis { opacity: 0.6; }
+/* Auszeichnung bei Playfair, in der Gestaltung einzuschalten: nur der Spruch und die Grußzeile stehen kursiv.
+   Name, Absender, Hinweis und Anschreiben bleiben aufrecht. Die Schriftdatei nennt kartenschriften.css. */
+.karte.kursive .klein:is(.spruch, .gruss) { font-family: 'Karte playfair', var(--serif); font-style: italic; }
 /* Ein Satz je Zeile. Nur wer allein nicht passt, bricht in sich um. */
 .spruch span { display: block; text-wrap: balance; }
 /* Die Namen bleiben eine Zeile und werden dafür kleiner. 0.4em ist reichlich für die mittlere Zeichenbreite.

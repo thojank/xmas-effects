@@ -25,6 +25,11 @@ export type Schrift = {
    * Die Plakate bleiben in der Schrift der Karte.
    */
   anschreiben?: false;
+  /**
+   * Die Schrift hat eine Kursive, die als Auszeichnung für Spruch und Grußzeile wählbar ist. Sie steht dort als
+   * Text in der Seite, die Datei dazu nennt `kartenschriften.css`. Umrisse der Kursiven gibt es nicht.
+   */
+  kursive?: true;
 };
 
 /** Die Reihenfolge ist die der Auswahl. */
@@ -78,6 +83,7 @@ export const SCHRIFTEN: readonly Schrift[] = [
     achsen: { breite: { min: 87.5, max: 112.5, normal: 100 }, staerke: { min: 300, max: 900, normal: 400 } },
     grossesEszett: true,
     kontrast: true,
+    kursive: true,
   },
   {
     id: 'newsreader', name: 'Newsreader', familie: 'Newsreader Variable',
@@ -134,6 +140,11 @@ export const STANDARD_SCHRIFT = 'bricolage-grotesque';
 /** Findet eine Schrift über ihre ID. Unbekanntes ergibt die Standardschrift. */
 export function schriftZu(id: unknown): Schrift {
   return SCHRIFTEN.find((s) => s.id === id) ?? SCHRIFTEN.find((s) => s.id === STANDARD_SCHRIFT) ?? SCHRIFTEN[0];
+}
+
+/** Ob die Schrift eine Kursive für Spruch und Grußzeile mitbringt. */
+export function hatKursive(id: string): boolean {
+  return schriftZu(id).kursive === true;
 }
 
 /** Ob der Grußtext des Anschreibens in dieser Schrift stehen kann. */

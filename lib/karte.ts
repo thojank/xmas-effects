@@ -2,7 +2,7 @@
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete und ohne Serverzugriff.
 
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
-import { SCHRIFTEN, STANDARD_SCHRIFT, schriftZu } from './schriften';
+import { SCHRIFTEN, STANDARD_SCHRIFT, hatKursive, schriftZu } from './schriften';
 import { SPRACHEN, STANDARD_SPRACHE, anspracheVon, type Ansprache, type Sprache } from './sprache';
 import { SPRUECHE, kenntSpruch, spruchText, spruecheIn } from './sprueche';
 import { absenderIn, absenderTeile, rueckfrage, standardAnschreiben, type Absender } from './text';
@@ -21,6 +21,11 @@ export type Einstellung = {
   farben: Farben;
   /** Immer eine ID aus SCHRIFTEN. */
   schrift: string;
+  /**
+   * Spruch und Grußzeile stehen kursiv. Wirkt nur bei einer Schrift mit Kursive (`hatKursive`), bei jeder anderen
+   * bleibt der Wert stehen und tut nichts. Ein Mensch schaltet das ein, nie die KI und nie der Zufall.
+   */
+  kursiv: boolean;
   schnee: boolean;
   szenen: string[];
   /**
@@ -112,6 +117,7 @@ export const STANDARD: Einstellung = {
   eigenschaften: [],
   farben: { ...ALTE_PALETTEN.nacht, akzent: '' },
   schrift: STANDARD_SCHRIFT,
+  kursiv: false,
   schnee: false,
   // Alle sechs Stile, abwählen lässt sich jeder. Die Folge endet bei „Frohe Weihnachten“, direkt vor dem Schluss.
   szenen: ['baum', 'kranz', 'echo', 'worte', 'kugel', 'finden'],
@@ -183,6 +189,8 @@ export function leseEinstellung(roh: unknown): Einstellung {
     eigenschaften,
     farben: leseFarben(d, eigenschaften),
     schrift: schriftZu(d.schrift).id,
+    // Karten von vor dem Schalter haben das Feld nicht und bleiben aufrecht.
+    kursiv: d.kursiv === true,
     schnee: d.schnee === true,
     szenen: gewaehlt,
     worte: leseWorte(Array.isArray(d.worte) ? d.worte.filter((w) => typeof w === 'string' || typeof w === 'number').map(String) : []),
@@ -262,7 +270,15 @@ function istObjekt(wert: unknown): wert is Record<string, unknown> {
 }
 
 /** Was die Darstellung braucht. Anders als in der Einstellung ist `farben.akzent` hier nie leer. */
-export type Look = { farben: Farben; schrift: string; schnee: boolean; tempo: number; unruhe: number };
+export type Look = {
+  farben: Farben;
+  schrift: string;
+  /** Spruch und Grußzeile in der Kursiven der Kartenschrift. Nur wahr, wenn die Schrift eine hat. */
+  kursiv: boolean;
+  schnee: boolean;
+  tempo: number;
+  unruhe: number;
+};
 
 function ableiten(e: Einstellung): Look {
   const hat = (id: string) => e.eigenschaften.includes(id);
@@ -279,6 +295,7 @@ function ableiten(e: Einstellung): Look {
   return {
     farben: { ...e.farben, akzent: e.farben.akzent || e.farben.schrift },
     schrift: e.schrift,
+    kursiv: e.kursiv && hatKursive(e.schrift),
     schnee: e.schnee,
     tempo: Math.max(0.35, Math.min(1.4, tempo)),
     unruhe,
@@ -397,11 +414,14 @@ export function zufallsVorschlag(bisher: Einstellung, sprache: Sprache): Einstel
   const { grund, schrift } = mische(FARBVORLAGEN)[0];
   const szenen = mische(bisher.szenen);
   const sprueche = mische(spruecheIn(sprache));
+  const neueSchrift = mische(SCHRIFTEN)[0].id;
   return {
     ...bisher,
     eigenschaften: [...stimmungen[Math.floor(w() * stimmungen.length)], ...(bisher.eigenschaften.includes('reizarm') ? ['reizarm'] : [])],
     farben: { grund, schrift, akzent: '' },
-    schrift: mische(SCHRIFTEN)[0].id,
+    schrift: neueSchrift,
+    // Ein alter Schalterstand soll nicht aufleben, wenn der Zufall zur Schrift mit Kursive zurückfindet.
+    kursiv: bisher.kursiv && neueSchrift === bisher.schrift,
     szenen,
     // Je Szene ein anderer Spruch aus der Liste. Sprüche abgewählter Stile bleiben stehen.
     spruch: {

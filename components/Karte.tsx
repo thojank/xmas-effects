@@ -383,7 +383,9 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   // Die Schrift des Anschreibens lädt schon am Auftakt, sonst stünde der Text erst in der Ersatzschrift.
   useEffect(() => {
     void ladeKartenschrift(look.schrift, anschreiben);
-  }, [look.schrift, anschreiben]);
+    // Die Kursive für Spruch und Grußzeile lädt nur, wenn die Karte sie zeigt, und dann vor dem ersten Spruch.
+    if (look.kursiv) void document.fonts.load(`italic 400 19px 'Karte ${look.schrift}'`).catch(() => null);
+  }, [look.schrift, look.kursiv, anschreiben]);
 
   useEffect(() => {
     const cv = leinwand.current;
@@ -608,7 +610,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   return (
     <main
       ref={flaeche}
-      className="karte"
+      className={look.kursiv ? 'karte kursive' : 'karte'}
       lang={sprache}
       style={werte}
       onPointerDown={gedrueckt}
