@@ -56,6 +56,8 @@ const GRUSS_FUELLUNG = 0.52;
 const QUERSTRICH = 0.02;
 /** Geringste Breite eines Strichs im Verhältnis zur Höhe eines Teilchens. */
 const HAARSTRICH = 0.45;
+/** Stärken des fallenden Namens, an denen sein Kasten gemessen wird: 1 ist fett, 0 die normale Stärke. Fett zuerst. */
+const NAMENSSTAERKEN = [1, 0.75, 0.5, 0.25, 0];
 /** Rasterpunkte je px beim Abtasten der großen Buchstaben, auf breiten Feldern weniger. */
 const RASTER = 2;
 const RASTER_BREITE = 800;
@@ -362,7 +364,16 @@ export const zusammenfinden: Effekt = {
     const massstab = massstabBei(quer - luft - gruss.hoch);
     const grundlinie = quer + kanten.unten * massstab;
     const nameAb = -kanten.links * massstab;
-    const kaesten = kaestenVon(namenssatz, () => breite, () => 1);
+    // Im Fallen wechselt die Stärke des Namens zwischen normal und fett. Der Kasten, um den ein Zeichen an der
+    // Fußkante schmilzt, umschließt deshalb alle diese Stärken: Nicht in jeder Schrift ist das fette Zeichen das
+    // größte, in einer Pixelschrift springen die Kanten mit der Stärke.
+    const kaesten = NAMENSSTAERKEN
+      .map((anteil) => kaestenVon(namenssatz, () => breite, () => normal + (1 - normal) * anteil))
+      .reduce((fett, leichter) => fett.map((kasten, i) => ({
+        mitte: kasten.mitte,
+        x0: Math.min(kasten.x0, leichter[i].x0), x1: Math.max(kasten.x1, leichter[i].x1),
+        y0: Math.min(kasten.y0, leichter[i].y0), y1: Math.max(kasten.y1, leichter[i].y1),
+      })));
 
     const buchstaben = setzeText(umriss, versalien(umriss, name, sprache)).zeichen
       .filter((zeichen) => {
