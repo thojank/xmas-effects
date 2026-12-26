@@ -159,12 +159,37 @@ const ANFANG: Beispiel[] = [
     kuerzel: 'wb8xms', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
     aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-wiebke', karte: '',
   },
-  // Mit eigenem Bild: „Landschaft“, eines der drei Testbilder, mit denen der Ordner-Speicher beginnt (lib/bildspeicher.ts).
+  // Drei Karten mit eigenem Bild, je Anlass und je Behandlung eine: langer Name in zwei Bahnen auf dunklem Grund, kurzer
+  // Name auf hellem, ein Ort. Die Bilder sind die Testbilder, mit denen der Ordner-Speicher beginnt (lib/bildspeicher.ts).
   {
     id: 19, name: 'Familie Winterfeld', typ: 'familie', sprache: 'de', telefon: '', link: '',
     kuerzel: 'wnt4fd', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
     aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-winterfeld',
-    karte: JSON.stringify({ spruch: {}, bild: { id: '1f07e4cba317797d', punkt: { x: 0.52, y: 0.5 }, art: 'raster' } }),
+    karte: JSON.stringify({
+      spruch: {}, szenen: ['kranz', 'echo', 'worte', 'kugel', 'finden', 'fenster'],
+      bild: { id: '1f07e4cba317797d', punkt: { x: 0.52, y: 0.5 }, art: 'raster' },
+    }),
+  },
+  {
+    id: 20, name: 'Ylvi', typ: 'person', sprache: 'de', geburtstag: '14.01.', telefon: '', link: '',
+    kuerzel: 'yv5gbt', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-ylvi',
+    karte: JSON.stringify({
+      anlass: 'geburtstag', fuerJahr: 2027, farben: { grund: '#f4f1ea', schrift: '#15171a', akzent: '#c2410c' },
+      szenen: ['kranz', 'echo', 'worte', 'kugel', 'finden', 'fenster'],
+      bild: { id: 'd1de5880a3a64f51', punkt: { x: 0.5, y: 0.5 }, art: 'duoton' },
+    }),
+  },
+  {
+    id: 21, name: 'Joris Halvensleben', typ: 'person', sprache: 'de', telefon: '', link: '',
+    kuerzel: 'jh8urb', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-joris',
+    karte: JSON.stringify({
+      anlass: 'urlaub', farben: { grund: '#0f2a1f', schrift: '#f1ead9', akzent: '' }, schrift: 'fraunces',
+      ort: { name: 'Schierke', region: 'Harz', land: 'Deutschland', ebene: 'ort', breite: 51.77, laenge: 10.66, datum: '2026-01-11' },
+      szenen: ['kranz', 'echo', 'worte', 'kugel', 'finden', 'fenster'],
+      bild: { id: 'a077369a217e889d', punkt: { x: 0.5, y: 0.35 }, art: 'schwelle' },
+    }),
   },
 ];
 
