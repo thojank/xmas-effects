@@ -1,6 +1,10 @@
 // Weg `stufen`: Jede Fläche wird in `baue` einmal in sechs Unschärfestufen gerechnet (Kastenfilter über die
 // Bildpunkte, ohne `ctx.filter`). Je Bild werden nur zwei benachbarte Stufen kopiert und überblendet.
 // Weiche Stufen liegen verkleinert vor: Ein weiches Bild braucht keine volle Auflösung, das spart Speicher und Füllzeit.
+//
+// Was hier teuer ist, ist der Bau, nicht das Bild: Sechs Stufen je Fläche kosten bei acht Zeilen in voller
+// Kartengröße rund 100 ms. Wer ein Werk baut, muss deshalb dafür sorgen, dass es nur bei neuen Eingaben geschieht
+// (siehe `Laborbild`). Je Bild wird gemischt, wo sich Radius oder Farbe geändert haben, sonst nur kopiert.
 
 import type { Ctx } from '../../effekte/vertrag';
 import { alsBild, leseFeld, luftFuer, maleMaske, verkleinere, zeichneWeich, type Feld } from './masken';
@@ -30,26 +34,37 @@ function ordne(radien: readonly number[], radius: number): { unten: number; ante
 
 type Stufe = { bild: HTMLCanvasElement; faktor: number };
 
+/** Die fertige Mischung einer Stufe mit der nächsten, gefärbt. `anteil` und `farbe` sagen, was gerade darin steht. */
+type Mischung = { bild: HTMLCanvasElement; stift: Ctx | null; anteil: number; farbe: string };
+
 function baueFlaeche(breite: number, hoehe: number, male: Male, groesster: number, dichte: number, stift: () => Ctx | null): Flaeche {
   const luft = luftFuer(groesster);
   const scharf = maleMaske(breite, hoehe, luft, dichte, male);
-  const feld = leseFeld(scharf);
   const radien = Array.from({ length: STUFEN }, (_, i) => stufenradius(i, STUFEN, groesster));
-  const stufen: Stufe[] = radien.map((radius, i) => {
-    if (i === 0) return { bild: scharf, faktor: 1 };
-    const sigma = radius * dichte;
-    const faktor = Math.min(KLEINSTE, 2 ** Math.max(0, Math.floor(Math.log2(sigma / 2))));
-    return { bild: alsBild(zeichneWeich(verkleinere(feld, faktor), sigma / faktor)), faktor };
+  const baueStufen = (): Stufe[] => {
+    // Das gelesene Feld lebt nur hier: Nach dem Bau bleiben allein die Bilder der Stufen im Speicher.
+    const feld = leseFeld(scharf);
+    return radien.map((radius, i) => {
+      if (i === 0) return { bild: scharf, faktor: 1 };
+      const sigma = radius * dichte;
+      const faktor = Math.min(KLEINSTE, 2 ** Math.max(0, Math.floor(Math.log2(sigma / 2))));
+      return { bild: alsBild(zeichneWeich(verkleinere(feld, faktor), sigma / faktor)), faktor };
+    });
+  };
+  const stufen = baueStufen();
+  // Je Stufe eine eigene Mischfläche in deren Auflösung: Weiche Stufen sind klein, ihr Mischen kostet dann fast
+  // nichts. Und was darin steht, bleibt gültig, solange Radius und Farbe gleich bleiben: Eine Zeile, die steht,
+  // wird je Bild nur noch kopiert. Eine geteilte Fläche würde in einem Bild mehrfach überschrieben, das bremst Safari.
+  const mischungen: Mischung[] = stufen.slice(0, -1).map(({ bild: vorlage }) => {
+    const bild = document.createElement('canvas');
+    bild.width = vorlage.width + 2;
+    bild.height = vorlage.height + 2;
+    return { bild, stift: bild.getContext('2d'), anteil: -1, farbe: '' };
   });
-  // Eigene Mischfläche je Fläche: Eine geteilte würde in einem Bild mehrfach überschrieben, das bremst Safari.
-  const misch = document.createElement('canvas');
-  misch.width = scharf.width + 2;
-  misch.height = scharf.height + 2;
-  const mischstift = misch.getContext('2d');
 
   const zeige = (lage: Lage) => {
     const ctx = stift();
-    if (!ctx || !mischstift) return;
+    if (!ctx) return;
     const sx = lage.massstab ?? 1;
     const sy = lage.massstabY ?? sx;
     const alpha = lage.alpha ?? 1;
@@ -57,26 +72,33 @@ function baueFlaeche(breite: number, hoehe: number, male: Male, groesster: numbe
     const { unten, anteil } = ordne(radien, Math.min(groesster, (lage.radius ?? 0) / Math.sqrt(sx * sy)));
     const a = stufen[unten];
     const b = stufen[unten + 1];
-    // Beide Stufen addiert ergeben genau ihre Mischung. Übereinander gedeckt bliebe die schärfere zu lange stehen.
+    const mischung = mischungen[unten];
+    const mischstift = mischung.stift;
+    if (!mischstift) return;
     const { width: w, height: h } = a.bild;
-    mischstift.globalCompositeOperation = 'copy';
-    mischstift.globalAlpha = 1 - anteil;
-    mischstift.clearRect(0, 0, w + 2, h + 2);
-    mischstift.drawImage(a.bild, 0, 0);
-    if (anteil > 0.003) {
-      mischstift.globalCompositeOperation = 'lighter';
-      mischstift.globalAlpha = anteil;
-      mischstift.drawImage(b.bild, 0, 0, (b.bild.width * b.faktor) / a.faktor, (b.bild.height * b.faktor) / a.faktor);
+    if (mischung.anteil !== anteil || mischung.farbe !== lage.farbe) {
+      // Beide Stufen addiert ergeben genau ihre Mischung. Übereinander gedeckt bliebe die schärfere zu lange stehen.
+      // `copy` ersetzt die ganze Fläche, davor ist nichts zu leeren.
+      mischstift.globalCompositeOperation = 'copy';
+      mischstift.globalAlpha = 1 - anteil;
+      mischstift.drawImage(a.bild, 0, 0);
+      if (anteil > 0.003) {
+        mischstift.globalCompositeOperation = 'lighter';
+        mischstift.globalAlpha = anteil;
+        mischstift.drawImage(b.bild, 0, 0, (b.bild.width * b.faktor) / a.faktor, (b.bild.height * b.faktor) / a.faktor);
+      }
+      mischstift.globalCompositeOperation = 'source-in';
+      mischstift.globalAlpha = 1;
+      mischstift.fillStyle = lage.farbe;
+      mischstift.fillRect(0, 0, w, h);
+      mischung.anteil = anteil;
+      mischung.farbe = lage.farbe;
     }
-    mischstift.globalCompositeOperation = 'source-in';
-    mischstift.globalAlpha = 1;
-    mischstift.fillStyle = lage.farbe;
-    mischstift.fillRect(0, 0, w, h);
     const bLog = (w * a.faktor) / dichte;
     const hLog = (h * a.faktor) / dichte;
     const vorher = ctx.globalAlpha;
     ctx.globalAlpha = vorher * Math.min(1, alpha);
-    ctx.drawImage(misch, 0, 0, w, h, lage.x - (breite / 2 + luft) * sx, lage.y - (hoehe / 2 + luft) * sy, bLog * sx, hLog * sy);
+    ctx.drawImage(mischung.bild, 0, 0, w, h, lage.x - (breite / 2 + luft) * sx, lage.y - (hoehe / 2 + luft) * sy, bLog * sx, hLog * sy);
     ctx.globalAlpha = vorher;
   };
   return { breite, hoehe, zeige };
