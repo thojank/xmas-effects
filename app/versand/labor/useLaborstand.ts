@@ -5,8 +5,7 @@ import { laborTexte, type Sprache } from '@/components/labor/texte';
 import type { Weg } from '@/components/labor/unschaerfe/vertrag';
 import { leseWerte, type Experiment } from '@/components/labor/vertrag';
 import { ladeErsatzschrift } from '@/components/szenen';
-import { ladeUmriss } from '@/components/umriss';
-import type { Vorlage } from '../muster/Kartenbild';
+import { ladeUmriss, type Umriss } from '@/components/umriss';
 import { gezeigterName, type Stand } from '../muster/stand';
 import { alsLaboradresse, leseLaborstand, type Laborstand } from './stand';
 
@@ -21,6 +20,9 @@ const hoereBewegung = (melde: () => void) => {
 };
 
 type Leser = (roh: Record<string, string | string[] | undefined>, experimente: readonly Experiment[]) => Laborstand;
+
+/** Name und Umrisse, die zusammengehören. `umriss` ist `null`, wenn sich die Schrift nicht laden ließ. */
+export type Vorlage = { name: string; schrift: string; umriss: Umriss | null };
 
 /**
  * Stand einer Laborseite: hält ihn, führt die Adresse nach und lädt die Umrisse zu Name und Schrift.

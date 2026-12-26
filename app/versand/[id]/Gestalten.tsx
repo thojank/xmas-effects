@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import Link from 'next/link';
-import { BAUSTEINE, alsEntwurf, zufallsVorschlag, type Einstellung, type Kartenstand } from '@/lib/karte';
+import { BAUSTEINE, alsEntwurf, bausteineFuer, gerechneteZahlen, zufallsVorschlag, type Einstellung, type Kartenstand } from '@/lib/karte';
 import type { Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
 import { ZUSTAENDE, type Typ, type Zustand } from '@/lib/typen';
@@ -231,7 +231,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         </div>
         <div className="pult" id="blatt" role="tabpanel" aria-labelledby={`reiter-${station.id}`}>
           {station.id === 'auftakt' && (
-            <BlattAuftakt form={form} kartenname={kartenname} typOffen={gespeichert.typ === ''} aendere={(teil) => aendere((f) => ({ ...f, ...teil }))} stelleEin={stelleEin} waehleTyp={waehleTyp} sprachfeld={sprachfeld} waehleSprache={waehleSprache} />
+            <BlattAuftakt form={form} kartenname={kartenname} typOffen={gespeichert.typ === ''} zahlen={gerechneteZahlen(eingaben)} aendere={(teil) => aendere((f) => ({ ...f, ...teil }))} stelleEin={stelleEin} waehleTyp={waehleTyp} sprachfeld={sprachfeld} waehleSprache={waehleSprache} />
           )}
           {station.id === 'anschreiben' && (
             <BlattAnschreiben
@@ -245,7 +245,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
           )}
           {station.id === 'schluss' && <BlattSchluss gruss={form.gruss} aendere={(gruss) => aendere((f) => ({ ...f, gruss }))} />}
           {!['auftakt', 'anschreiben', 'schluss'].includes(station.id) && (
-            <BlattSzenen einstellung={form.einstellung} sprache={form.sprache} station={station.id} stelleEin={stelleEin} melde={setMeldung} />
+            <BlattSzenen einstellung={form.einstellung} sprache={form.sprache} zeigbar={new Set(bausteineFuer(eingaben).map((b) => b.id))} station={station.id} stelleEin={stelleEin} melde={setMeldung} />
           )}
         </div>
       </div>

@@ -29,8 +29,6 @@ const FEIN_AB = 24;
  * In Fraunces brechen die Haarstriche sonst weg.
  */
 const NIEDRIG = { hoehe: 30, staerke: 300 };
-/** Die beiden Wörter des Grußes stehen immer beide über dem Namen. */
-const GRUSSZEILEN = 2;
 const HOECHSTENS_ZEILEN = 30;
 /** Größte Zeilenhöhe als Anteil des Feldes. Sonst füllte ein Name mit zwei Buchstaben den ganzen Baum. */
 const HOECHSTE_ZEILE = { hoch: 0.36, quer: 0.7 };
@@ -108,14 +106,17 @@ function achsenFuer(u: Umriss, i: number, namenszeilen: number, breite: number):
   return { breite: fett ? breite : Math.min(1, breite + 0.25), staerke: fett ? 1 : Math.min(0.22, u.normal.staerke) };
 }
 
-/** Sucht Zeilenzahl und Schriftbreite, bei denen die Zeichen am wenigsten verzerrt sind. */
-function ordneAn(u: Umriss, feld: Feld, namen: readonly Wort[], worte: readonly Wort[]): Zeile[] {
+/**
+ * Sucht Zeilenzahl und Schriftbreite, bei denen die Zeichen am wenigsten verzerrt sind. Die Wörter des Grußes stehen
+ * immer alle über dem Namen.
+ */
+function ordneAn(u: Umriss, feld: Feld, namen: readonly Wort[], worte: readonly Wort[], grusszeilen: number): Zeile[] {
   const saetze = new Map([...namen, ...worte].map((wort) => [wort, setzeText(u, wort.text)] as const));
   const wortFuer = (i: number) => (i < namen.length ? namen[i] : worte[(i - namen.length) % worte.length]);
   let beste: Zeile[] = [];
   let bester = Infinity;
   for (const breite of u.hatBreite ? [0, 0.25, 0.5, 0.75, 1] : [0]) {
-    for (let anzahl = namen.length + GRUSSZEILEN; anzahl <= HOECHSTENS_ZEILEN; anzahl++) {
+    for (let anzahl = namen.length + grusszeilen; anzahl <= HOECHSTENS_ZEILEN; anzahl++) {
       const zeilen = Array.from({ length: anzahl }, (_, i): Zeile => {
         const wort = wortFuer(i);
         const satz = saetze.get(wort) ?? setzeText(u, wort.text);
@@ -177,12 +178,12 @@ export const textbaum: Effekt = {
   ruhe: RUHE,
   baue: ({ feld, umriss, name, worte, sprache, grusswort, ersatzworte }) => {
     const namen = teileName(versalien(umriss, name, sprache)).map((text) => ({ text, istName: true }));
-    const gruss = [...grusswort.zeilen, ...(worte.length ? worte : ersatzworte)];
-    const andere = gruss.map((text) => ({ text: versalien(umriss, text, sprache), istName: false }));
+    const alsWorte = (texte: readonly string[]) => texte.map((text): Wort => ({ text: versalien(umriss, text, sprache), istName: false }));
+    const gruss = alsWorte(grusswort.zeilen);
+    const rest = alsWorte(worte.length ? worte : ersatzworte);
     // Gestapelt wird von unten, gelesen von oben: Über dem Namen steht der Gruß in richtiger Folge.
-    const [frohe, weihnachten, ...rest] = andere;
-    const zeilen = ordneAn(umriss, feld, [...namen].reverse(), [weihnachten, frohe, ...rest]);
-    const alle = [...namen, ...andere];
+    const zeilen = ordneAn(umriss, feld, [...namen].reverse(), [...gruss].reverse().concat(rest), gruss.length);
+    const alle = [...namen, ...gruss, ...rest];
     const baender = zeilen.map((zeile, i) => baueBand(umriss, zeile, i, alle));
 
     const { versal } = umriss.masse;

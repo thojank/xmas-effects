@@ -37,6 +37,8 @@ const ZEILENFUGE = 0.035;
  * Im Hochformat gilt dieselbe Grenze auch in die Länge, dort für das kurze Wort.
  */
 const STRECKUNG = 2;
+/** Kürzere Wörter bekommen im Hochformat keine eigene Bahn in der Breite der anderen. */
+const KUERZESTES_WORT = 4;
 /** Abstände zwischen den großen Buchstaben: Anteil an der Zeilenlänge und kleinster Abstand in px. */
 const ZWISCHENRAUM = { anteil: 0.18, kleinster: 8 };
 /** Die höhere Zeile trägt gröbere Teilchen, höchstens um so viel. */
@@ -352,9 +354,11 @@ export const zusammenfinden: Effekt = {
     const grussPlatz = quer - luft - (kanten.oben - kanten.unten) * massstabBei((gedreht ? NAME_HOCH.hoch : NAME_HOCH.quer) * quer);
 
     const worte = grusswort.zeilen.map((wort) => versalien(umriss, wort, sprache));
-    // Hochformat: jedes Wort in seiner Bahn. Querformat: ein Wort je Zeile oder beide in einer, es gilt, was die
-    // Buchstaben weniger verzerrt.
-    const gruss = gedreht
+    // Hochformat: jedes Wort in seiner Bahn, alle Bahnen gleich breit. Querformat: ein Wort je Zeile oder beide in einer,
+    // es gilt, was die Buchstaben weniger verzerrt. So auch im Hochformat neben einem sehr kurzen Wort: In einer
+    // gleich breiten Bahn stünden seine zwei, drei Buchstaben so weit auseinander, dass es niemand mehr liest.
+    const sehrKurz = worte.length > 1 && worte.some((wort) => Array.from(wort).length < KUERZESTES_WORT);
+    const gruss = gedreht && !sehrKurz
       ? entwirfGleichHoch(umriss, worte, lang, grussPlatz)
       : [worte, [worte.join(' ')]]
         .map((texte) => entwirfGruss(umriss, texte, lang, grussPlatz))

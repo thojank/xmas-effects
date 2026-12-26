@@ -9,6 +9,7 @@ import { probe } from './anlaesse/probe';
 import { weihnachten } from './anlaesse/weihnachten';
 import type { BausteinId } from './karte';
 import type { Sprache } from './sprache';
+import type { Stoffregeln } from './stoff';
 import type { Je } from './woerterbuch';
 
 export type Anlass = 'weihnachten' | 'probe';
@@ -48,14 +49,16 @@ export type AnlassEintrag = {
   szenen: readonly BausteinId[];
   /** Reihenfolge der Sprüche in der Auswahl. */
   spruchIds: readonly string[];
-  /** Vorgabe je Baustein, eine ID aus `spruchIds`. */
-  standardSpruch: Readonly<Record<BausteinId, string>>;
+  /** Vorgabe je Baustein, eine ID aus `spruchIds`. Ohne Eintrag steht die Szene ohne Spruch da. */
+  standardSpruch: Readonly<Partial<Record<BausteinId, string>>>;
   /** Wie die Karte im Auftrag an die KI heißt. */
   ki: { karte: string };
+  /** Fehlt bei Anlässen, deren Inhalte alle im Code stehen, wie bei Weihnachten. */
+  stoff?: Stoffregeln;
   texte: Readonly<Record<Sprache, Anlasstexte>>;
 };
 
-/** Der Gruß, wie ihn die Plakate setzen. `jahr` kann den Platzhalter `{jahr}` tragen. */
+/** Der Gruß, wie ihn die Plakate setzen: `zeilen` sind ein oder zwei Wörter. `jahr` kann den Platzhalter `{jahr}` tragen. */
 export type Grusswort = { ganz: string; zeilen: readonly string[]; jahr: string };
 
 /** Alle Anlässe in der Reihenfolge der Auswahl. */

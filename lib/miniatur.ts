@@ -25,9 +25,10 @@ const FLAECHE = { w: 390, h: 780 };
 const RAND = 20;
 const FELD: Feld = { x: RAND, y: RAND, w: FLAECHE.w - 2 * RAND, h: FLAECHE.h - 2 * RAND };
 
+/** `name` ist, was im Auftakt groß steht, bei Weihnachten der Name. */
 function ansicht(e: Empfaenger): { name: string; look: Look; sprache: Sprache } {
-  const { name, look, sprache } = fuerKarte(standVon(e));
-  return { name, look, sprache };
+  const { auftakt, look, sprache } = fuerKarte(standVon(e));
+  return { name: auftakt, look, sprache };
 }
 
 // Ohne die Sprache: Der Auftakt zeigt nur den Namen, und die Adressen der Miniaturen sollen bleiben, wie sie sind.

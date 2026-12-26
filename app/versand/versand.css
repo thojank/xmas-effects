@@ -110,6 +110,24 @@ button.antwort:active { color: var(--gold); }
 .uebersicht .kurzlink { gap: 0.4rem 0.9rem; }
 .uebersicht .link { flex-basis: 100%; font-size: 0.8rem; }
 
+/* ---------- Inhalte einer Karte auswählen ---------- */
+.stoffwahl { display: grid; gap: 1.75rem; }
+.stoffwahl fieldset { min-width: 0; margin: 0; padding: 0; border: 0; }
+.stoffwahl legend { padding: 0; margin-bottom: 0.4rem; font-size: 1.1rem; font-weight: 700; }
+.stoffwahl p { margin: 0; }
+.stoffwahl .unter { font-size: 0.85rem; color: var(--leise); }
+.stoffwahl .ungeprueft { margin-top: 0.6rem; font-size: 0.9rem; font-weight: 700; color: var(--gold); }
+.stoffwahl ul { display: grid; margin: 0.35rem 0 0.5rem; padding: 0; list-style: none; }
+.stoffwahl li { display: flex; align-items: center; gap: 0.5rem 1rem; min-width: 0; }
+.stoffwahl .wahl { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.stoffwahl .wahl:has(input:disabled) { opacity: 0.5; cursor: default; }
+.stoffwahl li > a { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.85rem; }
+.stoffwahl li > .chip { flex: none; }
+.stoffwahl :is(.wahl input, .chip, a):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.selbst { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.selbst .feld { flex: 1 1 12rem; min-width: 0; }
+.selbst small { flex-basis: 100%; color: var(--text); }
+
 /* ---------- Empfänger übernehmen ---------- */
 .uebernehmen { display: grid; gap: 1rem; }
 .uebernehmen > :is(p, .tasten) { margin: 0; }

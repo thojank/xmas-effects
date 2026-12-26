@@ -1,15 +1,14 @@
 'use client';
 
 import Link from 'next/link';
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ladeErsatzschrift } from '@/components/szenen';
-import { ladeUmriss } from '@/components/umriss';
+import { useCallback, useMemo, useState } from 'react';
 import { fuerKarte, type KartenDaten } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
 import { SPRACHEN, sprachName } from '@/lib/sprache';
 import type { Befund } from '../fusskante';
-import Kartenbild, { type Vorlage } from '../Kartenbild';
-import { FORMATE, STATIONEN, alsAdresse, formatName, gezeigterName, musterkarte, type Format, type Stand } from '../stand';
+import Kartenbild from '../Kartenbild';
+import { FORMATE, alsAdresse, formatName, gezeigterName, musterkarte, stationenFuer, type Format, type Stand } from '../stand';
+import { useVorlage, type Vorlage } from '../useVorlage';
 
 /** Die vier Größen der Abnahme, ohne die Vorgabe des Musterbogens. */
 const GROESSEN = FORMATE.slice(1);
@@ -21,28 +20,16 @@ type Melde = (schluessel: string, befund: Befund) => void;
  * eine ganze Runde unter die Fußkante gezeichnet hätte. Verlangt ist überall 0.
  */
 export default function Pruefung({ stand }: { stand: Stand }) {
-  const { schrift, anlass, sprache, farben } = stand;
+  const { schrift, sprache } = stand;
   const name = gezeigterName(stand.name);
-  const [vorlage, setVorlage] = useState<Vorlage | null>(null);
   const [befunde, setBefunde] = useState<Record<string, Befund>>({});
-  const karte = useMemo(() => fuerKarte(musterkarte({ name, anlass, sprache, farben, schrift })), [name, anlass, sprache, farben, schrift]);
-  const absender = karte.absender.gross;
-
-  useEffect(() => {
-    let gilt = true;
-    const lade = async () => {
-      const umriss = await ladeUmriss(schrift, [name, absender]);
-      if (!umriss) await ladeErsatzschrift(name + absender);
-      if (gilt) setVorlage({ name, schrift, umriss });
-    };
-    void lade();
-    return () => {
-      gilt = false;
-    };
-  }, [name, schrift, absender]);
+  const muster = useMemo(() => musterkarte(stand), [stand]);
+  const karte = useMemo(() => fuerKarte(muster), [muster]);
+  const stationen = stationenFuer(muster);
+  const { vorlage } = useVorlage(karte);
 
   const melde = useCallback<Melde>((schluessel, befund) => setBefunde((bisher) => ({ ...bisher, [schluessel]: befund })), []);
-  const erwartet = GROESSEN.length * STATIONEN.length;
+  const erwartet = GROESSEN.length * stationen.length;
   const fertig = Object.keys(befunde).length;
   const schlecht = Object.values(befunde).filter(({ pixel }) => pixel > 0).length;
 
@@ -76,7 +63,7 @@ export default function Pruefung({ stand }: { stand: Stand }) {
         <section key={format.name}>
           <h2>{format.name} Pixel</h2>
           <ul className="muster-bogen">
-            {STATIONEN.map((station) => (
+            {stationen.map((station) => (
               <Pruefkachel key={station.id} {...station} karte={karte} vorlage={vorlage} format={format} befund={befunde[`${formatName(format)} ${station.id}`]} melde={melde} />
             ))}
           </ul>

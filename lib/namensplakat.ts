@@ -62,7 +62,7 @@ export async function namensplakat(name: string, look: Look, a: { feld: Feld; st
   const sichtbar = umriss ? nurZeichenbares(umriss, name) : '';
   if (!umriss || !sichtbar) return null;
   const { ctx, pfade } = schreiber(a.stellen);
-  const plakat = auftakt.baue({ feld: a.feld, umriss, name: sichtbar, worte: [], absender: '', sprache: a.sprache, grusswort: OHNE_GRUSS, ersatzworte: [] });
+  const plakat = auftakt.baue({ feld: a.feld, umriss, name: sichtbar, worte: [], absender: '', sprache: a.sprache, grusswort: OHNE_GRUSS, ersatzworte: [], zahlen: [] });
   plakat.zeichne(ctx, {
     t: auftakt.standbild,
     dt: 0,

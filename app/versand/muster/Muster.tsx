@@ -3,20 +3,20 @@
 import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
-import { ladeErsatzschrift } from '@/components/szenen';
-import { ladeUmriss } from '@/components/umriss';
 import { FARBVORLAGEN } from '@/lib/farben';
-import { ANLAESSE } from '@/lib/anlass';
-import { LAENGEN, fuerKarte, linktexte } from '@/lib/karte';
+import { ANLAESSE, anlassZu } from '@/lib/anlass';
+import { LAENGEN, fuerKarte, gerechneteZahlen, linktexte } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
 import { SPRACHEN } from '@/lib/sprache';
 import Farbwahl from '../Farbwahl';
 import Schriftwahl from '../Schriftwahl';
+import Stoffwahl from '../Stoffwahl';
 import Briefkachel from './Briefkachel';
 import Grossansicht from './Grossansicht';
 import Kachel, { kachelId } from './Kachel';
-import type { Vorlage } from './Kartenbild';
-import { FORMATE, SCHNELLWAHL, STATIONEN, alsAdresse, formatName, gezeigterName, leseStand, musterkarte, type Stand } from './stand';
+import { FORMATE, SCHNELLWAHL, alsAdresse, formatName, gezeigterName, leseStand, musterkarte, stationenFuer, type Stand } from './stand';
+import { PROBEVORSCHLAEGE } from './probestoff';
+import { useVorlage } from './useVorlage';
 
 /** Safari erlaubt nur rund 100 neue Adressen in 30 Sekunden, der Farbwähler liefert beim Ziehen weit mehr. */
 const WARTE_ADRESSE = 400;
@@ -32,19 +32,19 @@ export default function Muster({ anfang }: { anfang: Stand }) {
   const [stand, setStand] = useState(anfang);
   /** Stand für das Vorschaubild. Folgt mit Abstand, damit der Farbwähler beim Ziehen nicht je Schritt ein Bild abruft. */
   const [gebremst, setGebremst] = useState(anfang);
-  const [vorlage, setVorlage] = useState<Vorlage | null>(null);
   /** Aufgeklappte Auswahl auf schmalen Geräten. Am Rechner stehen beide immer offen. */
-  const [offen, setOffen] = useState<'farben' | 'schrift' | null>(null);
+  const [offen, setOffen] = useState<'farben' | 'schrift' | 'stoff' | null>(null);
   const ruhig = useSyncExternalStore(hoereBewegung, () => window.matchMedia(WENIGER_BEWEGUNG).matches, () => false);
-  const { schrift, anlass, sprache, farben, t, gross, format } = stand;
+  const { schrift, anlass, sprache, stoff, farben, t, gross, format } = stand;
   const name = gezeigterName(stand.name);
   const aendere = (teil: Partial<Stand>) => setStand((bisher) => ({ ...bisher, ...teil }));
 
   // Derselbe Weg wie bei einer echten Karte, damit Sprüche, Hinweise und Absender übereinstimmen.
-  const muster = useMemo(() => musterkarte({ name, anlass, sprache, farben, schrift }), [name, anlass, sprache, farben, schrift]);
+  const muster = useMemo(() => musterkarte({ name, anlass, sprache, stoff, farben, schrift }), [name, anlass, sprache, stoff, farben, schrift]);
   const karte = useMemo(() => fuerKarte(muster), [muster]);
   const { titel, beschreibung } = linktexte(muster);
-  const absender = karte.absender.gross;
+  const { vorlage, laedt } = useVorlage(karte);
+  const stationen = stationenFuer(muster);
 
   // Nach „Zurück“ im Browser kommt der Stand der ersten Adresse, gültig ist aber die nachgeführte.
   useEffect(() => {
@@ -60,21 +60,7 @@ export default function Muster({ anfang }: { anfang: Stand }) {
     return () => clearTimeout(warte);
   }, [stand]);
 
-  // Bis die neuen Umrisse da sind, bleibt das bisherige Bild stehen.
-  useEffect(() => {
-    let gilt = true;
-    const lade = async () => {
-      const umriss = await ladeUmriss(schrift, [name, absender]);
-      if (!umriss) await ladeErsatzschrift(name + absender);
-      if (gilt) setVorlage({ name, schrift, umriss });
-    };
-    void lade();
-    return () => {
-      gilt = false;
-    };
-  }, [name, schrift, absender]);
-
-  const offeneStation = STATIONEN.find(({ id }) => id === gross);
+  const offeneStation = stationen.find(({ id }) => id === gross);
   const farbname = FARBVORLAGEN.find((v) => v.grund === farben.grund && v.schrift === farben.schrift)?.name ?? 'eigene';
   const bild = { karte, vorlage, t, ruhig, format };
 
@@ -111,6 +97,17 @@ export default function Muster({ anfang }: { anfang: Stand }) {
         <Klappe titel="Schrift" wert={schriftZu(schrift).name} offen={offen === 'schrift'} schalte={() => setOffen(offen === 'schrift' ? null : 'schrift')}>
           <Schriftwahl name={name} schrift={schrift} aendere={(id) => aendere({ schrift: id })} />
         </Klappe>
+        {anlassZu(anlass).stoff && (
+          <Klappe titel="Inhalte" wert="Vorschläge und Auswahl" offen={offen === 'stoff'} schalte={() => setOffen(offen === 'stoff' ? null : 'stoff')}>
+            <Stoffwahl
+              stand={stoff}
+              ohneWahl=""
+              vorschlaege={anlass === 'probe' ? PROBEVORSCHLAEGE : undefined}
+              zahlen={gerechneteZahlen(muster)}
+              aendere={(teil) => setStand((bisher) => ({ ...bisher, stoff: { ...bisher.stoff, ...teil } }))}
+            />
+          </Klappe>
+        )}
       </div>
 
       <main>
@@ -151,8 +148,8 @@ export default function Muster({ anfang }: { anfang: Stand }) {
           <img src={`/versand/muster/vorschaubild${alsAdresse({ ...gebremst, t: null, gross: null, brief: 'kurz' })}`} width={1200} height={630} alt={`Vorschaubild für ${gezeigterName(gebremst.name)}`} />
           <figcaption>{titel}<small>{beschreibung}</small></figcaption>
         </figure>
-        <ul className="muster-bogen" aria-busy={vorlage?.name !== name || vorlage.schrift !== schrift}>
-          {STATIONEN.map((station) => (
+        <ul className="muster-bogen" aria-busy={laedt}>
+          {stationen.map((station) => (
             <Fragment key={station.id}>
               <Kachel {...station} {...bild} verdeckt={gross !== null} oeffne={() => aendere({ gross: station.id })} />
               {station.id === 'auftakt' && <Briefkachel karte={karte} anlass={anlass} laenge={stand.brief} waehle={(brief) => aendere({ brief })} format={format} />}

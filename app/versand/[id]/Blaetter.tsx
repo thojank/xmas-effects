@@ -2,15 +2,17 @@
 
 import { anlassZu } from '@/lib/anlass';
 import {
-  BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, standardSpruch, szenenMitSpruch, type Einstellung, type Spruchwahl,
+  BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, leseWorte, standardSpruch, szenenMitSpruch, type Einstellung, type Spruchwahl,
 } from '@/lib/karte';
 import { hatKursive } from '@/lib/schriften';
 import { ANREDEN, SPRACHEN, leseSprache, type Sprache } from '@/lib/sprache';
 import { spruecheIn } from '@/lib/sprueche';
+import type { Zahl } from '@/lib/stoff';
 import type { Typ } from '@/lib/typen';
 import Farbwahl from '../Farbwahl';
 import Schriftwahl from '../Schriftwahl';
-import type { Formular } from './formular';
+import Stoffwahl from '../Stoffwahl';
+import { mitStoff, type Formular } from './formular';
 
 /** Ändert die Einstellung und zeigt sie an der Station `ort`, ohne Angabe an der aktuellen. */
 type StelleEin = (teil: Partial<Einstellung>, ort?: string) => void;
@@ -20,7 +22,7 @@ const GRUSS_LAENGE = 120;
 
 const schalte = (liste: string[], id: string) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id]);
 
-export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, aendere, stelleEin, waehleTyp, waehleSprache }: {
+export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, aendere, stelleEin, waehleTyp, waehleSprache }: {
   form: Formular;
   /** Der Name, den die Vorschau zeigt. Nie leer, auch wenn das Feld es gerade ist. */
   kartenname: string;
@@ -28,6 +30,8 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, aendere, 
   typOffen: boolean;
   /** Die Tabelle hat das Feld `Sprache`. */
   sprachfeld: boolean;
+  /** Was der Code aus den Angaben gerade rechnen kann. */
+  zahlen: readonly Zahl[];
   aendere: (teil: Partial<Formular>) => void;
   stelleEin: StelleEin;
   waehleTyp: (typ: Typ) => void;
@@ -39,6 +43,14 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, aendere, 
   return (
     <div className="blatt">
       <h2>Für wen und in welcher Stimmung?</h2>
+      {anlassZu(einstellung.anlass).stoff && (
+        <Stoffwahl
+          stand={{ ...einstellung, worte: leseWorte(form.worte) }}
+          ohneWahl=""
+          zahlen={zahlen}
+          aendere={(teil) => aendere(mitStoff(form, teil))}
+        />
+      )}
       <Farbwahl farben={einstellung.farben} aendere={(farben) => stelleEin({ farben })} />
       <Schriftwahl name={kartenname} schrift={einstellung.schrift} aendere={(schrift) => stelleEin({ schrift })} />
       {hatKursive(einstellung.schrift) && (
@@ -181,10 +193,12 @@ export function BlattAnschreiben({ text, nurLesen, aendere, verbessere, gesperrt
   );
 }
 
-export function BlattSzenen({ einstellung, sprache, station, stelleEin, melde }: {
+export function BlattSzenen({ einstellung, sprache, zeigbar, station, stelleEin, melde }: {
   einstellung: Einstellung;
   /** Sprache der Karte. Zur Wahl stehen nur Sprüche, die es in ihr gibt. */
   sprache: Sprache;
+  /** IDs der Stile, die diese Karte zeigen kann. „Zahlen“ gibt es nur mit Zahlen. */
+  zeigbar: ReadonlySet<string>;
   station: string;
   stelleEin: StelleEin;
   melde: (text: string) => void;
@@ -194,6 +208,7 @@ export function BlattSzenen({ einstellung, sprache, station, stelleEin, melde }:
   const sprueche = spruecheIn(einstellung.anlass, sprache);
   const nameVon = (id: string) => BAUSTEINE.find((b) => b.id === id)?.name ?? id;
 
+  const { saetze } = einstellung;
   // Hier steht die Wahl, wie sie getippt wurde. Gekürzt und geordnet wird erst in `alsEingaben`.
   const wahl = einstellung.spruch[station];
   const art = !wahl || 'id' in wahl ? 'liste' : 'text' in wahl ? 'eigen' : 'kein';
@@ -201,6 +216,7 @@ export function BlattSzenen({ einstellung, sprache, station, stelleEin, melde }:
   // Gibt es den gewählten Spruch in dieser Sprache nicht, zeigt die Karte die Vorgabe. Dann ist auch sie markiert.
   const gewaehlt = wahl && 'id' in wahl && sprueche.some((s) => s.id === wahl.id) ? wahl.id : vorgabe;
   const eigenerText = wahl && 'text' in wahl ? wahl.text : '';
+  const istSatz = art === 'eigen' && saetze.includes(eigenerText);
   const waehleSpruch = (neu: Spruchwahl) => stelleEin({ spruch: { ...einstellung.spruch, [station]: neu } });
   /** Wo ein Spruch der Liste sonst noch steht. Eigene Texte zählen nicht, auch wenn sie gleich lauten. */
   const andereSzene = (text: string) => ablauf.findIndex((s) => s.effekt !== station && s.spruch === text && s.art !== 'eigen');
@@ -241,8 +257,16 @@ export function BlattSzenen({ einstellung, sprache, station, stelleEin, melde }:
               </label>
             );
           })}
+          {saetze.map((satz) => (
+            <label className="wahl" key={satz}>
+              <input type="radio" name={`spruch-${station}`} checked={istSatz && eigenerText === satz} onChange={() => waehleSpruch({ text: satz })} />
+              <span>{satz}</span>
+              <b>eigener Satz</b>
+            </label>
+          ))}
           <label className="wahl">
-            <input type="radio" name={`spruch-${station}`} checked={art === 'eigen'} onChange={() => waehleSpruch({ text: eigenerText })} />
+            {/* Ein angehakter Satz ist auch ein eigener Text. Wer von ihm hierher wechselt, beginnt leer. */}
+            <input type="radio" name={`spruch-${station}`} checked={art === 'eigen' && !istSatz} onChange={() => waehleSpruch({ text: istSatz ? '' : eigenerText })} />
             <span>Eigener Spruch</span>
           </label>
           <label className="wahl">
@@ -250,7 +274,7 @@ export function BlattSzenen({ einstellung, sprache, station, stelleEin, melde }:
             <span>Kein Spruch</span>
           </label>
         </div>
-        {art === 'eigen' && (
+        {art === 'eigen' && !istSatz && (
           <div className="eigener-spruch">
             <input
               className="feld"
@@ -289,10 +313,10 @@ export function BlattSzenen({ einstellung, sprache, station, stelleEin, melde }:
           <div className="familie" key={f.id} role="group" aria-labelledby={`familie-${f.id}`}>
             <h4 id={`familie-${f.id}`}>{f.name}</h4>
             <div className="raster">
-              {BAUSTEINE.filter((b) => b.familie === f.id).map((b) => (
+              {BAUSTEINE.filter((b) => b.familie === f.id && (zeigbar.has(b.id) || szenen.includes(b.id))).map((b) => (
                 <label className="wahl" key={b.id}>
                   <input type="checkbox" checked={szenen.includes(b.id)} onChange={() => schalteStil(b.id)} />
-                  <span>{b.name}<small>{b.text}</small></span>
+                  <span>{b.name}<small>{zeigbar.has(b.id) ? b.text : 'fehlt auf der Karte, bis Zahlen gewählt sind'}</small></span>
                 </label>
               ))}
             </div>

@@ -12,7 +12,7 @@ Persönliche Weihnachtskarte im Browser: Plakate aus bewegter Schrift, ein Kurzl
 | `/versand` | Übersicht: anlegen, suchen, Link kopieren, Status sehen. Geschützt mit `VERSAND_CODE`. |
 | `/versand/<id>` | Karte gestalten, mit Live-Vorschau. Ebenfalls geschützt. |
 | `/versand/miniatur/<id>` | Miniatur der Karte für die Übersicht, als SVG. Liest nur und zählt nie als Aufruf. Ohne Anmeldung kommt 404. |
-| `/versand/muster` | Musterbogen: Auftakt, Schluss und alle sechs Effekte nebeneinander, zum Prüfen von Name, Schrift und Farben. Ebenfalls geschützt, ohne Zugriff auf Baserow. |
+| `/versand/muster` | Musterbogen: Auftakt, Schluss und alle Effekte nebeneinander, zum Prüfen von Name, Schrift und Farben. Ebenfalls geschützt, ohne Zugriff auf Baserow. |
 | `/versand/labor` | Typo-Labor: Schriftexperimente neben der Karte, als Standbilder. `/versand/labor/<id>` zeigt eines davon mit Bewegung und Reglern. Dazu `/versand/labor/unschaerfe`, die Prüfseite für Unschärfe: je ein Weg in Bewegung, die anderen als Standbild. Geschützt, ohne Zugriff auf Baserow. |
 
 Unbekannte Codes zeigen „Nicht gefunden“, ebenfalls in der Sprache des Browsers. Keine Seite soll in Suchmaschinen auftauchen, alle stehen auf `noindex`.
@@ -55,7 +55,7 @@ Jede Karte hat einen Anlass. Er bestimmt Gruß, Sprüche, Standard-Stichworte, S
 - Gespeichert ist er als `anlass` in der Gestaltung, also im Feld `Karte`. Fehlt er, ist es eine Weihnachtskarte. Karten von vor den Anlässen ändern sich nicht.
 - Er steht beim Anlegen fest. Für einen anderen Anlass bekommt dieselbe Person eine eigene Zeile mit eigenem Kurzlink.
 - Alles zu einem Anlass steht in einer Datei in `lib/anlaesse/`. `lib/anlass.ts` ist die eine Stelle, die der Code danach fragt.
-- „Probe“ gibt es nur im Musterbogen (`anlass=probe`). Statt Texten stehen dort die Schlüssel. So fällt auf, wo noch ein Weihnachtstext fest im Code steht.
+- „Probe“ gibt es nur im Musterbogen (`anlass=probe`). Statt Texten stehen dort die Schlüssel, dazu erfundene Vorschläge und Zahlen. So fällt auf, wo noch ein Weihnachtstext fest im Code steht.
 
 Solange nur ein Anlass wählbar ist, zeigt die Übersicht nichts davon. Mit dem zweiten erscheinen:
 
@@ -182,7 +182,7 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
   - Stichworte laufen auf der Karte in Textbaum, Kreis und Kugel mit.
   - Notizen sind nur für die KI. Sie stehen im Feld `Karte`, nicht im Feld `Notiz`.
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit Ansprache und Sprache.
-- **Szenen**: sechs Effekte, siehe unten. Neue Karten beginnen mit allen sechs in der Reihenfolge Textbaum, Kreis, Echo, Kugel, Schwerkraft, Zusammenfinden. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
+- **Szenen**: die Effekte stehen unten. Neue Karten beginnen mit allen sechs in der Reihenfolge Textbaum, Kreis, Echo, Kugel, Schwerkraft, Zusammenfinden. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
 - **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Die Liste steht in der Sprache der Karte. Fehlt ein gewählter Spruch in einer Sprache, zeigt die Karte den Spruch, der zum Effekt gehört. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
 - **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI. Änderungen von Hand nimmt es nicht zurück.
@@ -203,7 +203,20 @@ Jede Karte hat eine Schrift für alle Plakate. Zur Wahl stehen 13: Bricolage Gro
 - **Schnee** ist bei neuen Karten aus. Eingeschaltet fällt er über alle Bilder außer dem Anschreiben.
 - **Eigenschaften** steuern nur Tempo und Unruhe. „festlich“ und „minimalistisch“ ändern die Bewegung nicht, sie sind Hinweise für die KI.
 
-### Die sechs Effekte
+### Inhalte auswählen
+
+Ein Anlass kann eigene Inhalte je Karte haben (`stoff` in `lib/anlaesse/`). Dann steht im Reiter „Auftakt“ eine Auswahl aus vier Gruppen:
+
+- **Gruß**: ein oder zwei Wörter, je höchstens zwölf Zeichen
+- **Stichworte**: dieselben wie im Textfeld, höchstens acht
+- **Sätze**: höchstens zwölf, sie stehen danach bei jeder Szene als Spruch zur Wahl
+- **Zahlen**: höchstens fünf, eine davon steht groß
+
+Nichts ist vorab angehakt, und gespeichert wird nur, was angehakt ist. Über Vorschlägen aus der KI oder einer fremden Quelle steht „Vorschläge, nicht geprüft.“, dazu gegebenenfalls ein Link zum Nachsehen. Zahlen, die der Code rechnet, tragen den Hinweis nicht. In jeder Gruppe lässt sich auch selbst schreiben, die Karte braucht also weder die KI noch eine Quelle.
+
+Weihnachten nutzt diese Auswahl nicht.
+
+### Die Effekte
 
 | Effekt | Familie | Was passiert |
 |---|---|---|
@@ -213,10 +226,13 @@ Jede Karte hat eine Schrift für alle Plakate. Zur Wahl stehen 13: Bricolage Gro
 | Schwerkraft | Physik | Die Buchstaben des Namens purzeln in einen Kreis. Schütteln oder ein Finger wirbelt sie auf. |
 | Zusammenfinden | Physik | Kleine Buchstaben des Namens finden sich zu „Frohe Weihnachten“ |
 | Textbaum | Layout | Name, Gruß und Stichworte laufen als Zeilen durch einen Baum |
+| Zahlen | Layout | Eine große Zahl und bis zu vier Zeilen. Jede Ziffer zählt einmal weiter, bis sie wieder steht. |
+
+„Zahlen“ steht nur zur Wahl, wenn unter „Inhalte auswählen“ eine Zahl angehakt ist. In neuen Karten ist der Effekt aus.
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl.
 
 `/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist.
 
@@ -326,14 +342,14 @@ Die Plakate zeichnen keine Schriftdateien, sondern vorab berechnete Umrisse. Die
 ### Neuer Anlass
 
 1. In `lib/anlass.ts` die ID in den Typ `Anlass` aufnehmen.
-2. Eine Datei in `lib/anlaesse/` anlegen, am besten als Kopie von `probe.ts`: Texte je Sprache, Sprüche mit eigenen IDs, der vorbelegte Spruch je Effekt, Schnee ja oder nein.
+2. Eine Datei in `lib/anlaesse/` anlegen, am besten als Kopie von `probe.ts`: Texte je Sprache, Sprüche mit eigenen IDs, der vorbelegte Spruch je Effekt, Schnee ja oder nein. Mit `stoff` bekommt der Anlass die Auswahl der Inhalte, einen eigenen Text im Auftakt und gerechnete Zahlen.
 3. In `ANLAESSE` eintragen. Mit `nurMuster: true` ist der Anlass nur im Musterbogen zu sehen, ohne steht er auch beim Anlegen zur Wahl.
 4. Im Musterbogen und in der Fußkantenprüfung ansehen, in allen drei Sprachen.
 
 ### Neuer Effekt
 
 1. In `lib/karte.ts` unter `BAUSTEINE` eintragen: `id`, `name`, `familie` und `text`. Dazu je Anlass in `lib/anlaesse/` unter `standardSpruch` die ID des vorbelegten Spruchs und in `HINWEISE` der Schlüssel eines Satzes unter dem Plakat, falls man etwas tun kann. Der Satz selbst steht je Sprache im Wörterbuch.
-2. Eine Datei in `components/effekte/` anlegen, nach dem Vertrag in `components/effekte/vertrag.ts`. `baue` rechnet einmal vor, `zeichne` malt nur. Die Schleife dauert neun Sekunden und endet, wie sie beginnt. In der Ruhezeit steht der Name lesbar.
+2. Eine Datei in `components/effekte/` anlegen, nach dem Vertrag in `components/effekte/vertrag.ts`. `baue` rechnet einmal vor, `zeichne` malt nur. Die Schleife dauert neun Sekunden und endet, wie sie beginnt. In der Ruhezeit steht der Name lesbar, bei „Zahlen“ die große Zahl.
 3. In `components/szenen.ts` im `REGISTER` eintragen. Fehlt der Eintrag, schlägt der Build fehl.
 4. Im Musterbogen in mehreren Schriften, hoch und quer, ansehen.
 

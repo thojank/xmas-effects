@@ -58,7 +58,7 @@ export type Zeiger = { x: number; y: number; vx: number; vy: number; aktiv: bool
 /**
  * Was `baue` bekommt. `name` hat mindestens ein sichtbares Zeichen, und jeder Teil aus `teileName(name)` ist mit
  * `umriss` zeichenbar. `worte` sind die Stichworte der Karte und dürfen fehlen, dann stehen in `ersatzworte` die des
- * Anlasses. Auch `grusswort` kommt vom Anlass. Kein Effekt trägt einen eigenen Text, der zum Empfänger geht.
+ * Anlasses. Auch `grusswort` kommt vom Anlass oder vom Stoff der Karte, in ein oder zwei Zeilen. Kein Effekt trägt einen eigenen Text, der zum Empfänger geht.
  * `sprache` ist die Sprache der Karte, `versalien()` braucht sie für das ẞ.
  */
 export type Vorgabe = {
@@ -70,6 +70,8 @@ export type Vorgabe = {
   sprache: Sprache;
   grusswort: Grusswort;
   ersatzworte: readonly string[];
+  /** Texte für den Baustein „Zahlen“, der große zuerst. Alle anderen Effekte lassen sie liegen. */
+  zahlen: readonly string[];
 };
 
 /** Was sich je Bild ändert. `stoss` kommt vom Schütteln. Nur lesen: `szenen.ts` setzt ihn nach `rechne` zurück. */

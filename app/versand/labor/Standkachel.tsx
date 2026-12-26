@@ -6,7 +6,7 @@ import type { Sprache } from '@/components/labor/texte';
 import { STANDARD_WEG } from '@/components/labor/unschaerfe/vertrag';
 import type { Experiment, Werte } from '@/components/labor/vertrag';
 import type { Farben } from '@/lib/farben';
-import type { Vorlage } from '../muster/Kartenbild';
+import type { Vorlage } from './useLaborstand';
 import type { Format } from '../muster/stand';
 import Laborbild from './Laborbild';
 

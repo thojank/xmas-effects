@@ -6,7 +6,7 @@ import type { Weg } from '@/components/labor/unschaerfe/vertrag';
 import { WEGE } from '@/components/labor/unschaerfe/wege';
 import type { Experiment, Werte } from '@/components/labor/vertrag';
 import type { Farben } from '@/lib/farben';
-import type { Vorlage } from '../../muster/Kartenbild';
+import type { Vorlage } from '../useLaborstand';
 import type { Format, Zeitwahl } from '../../muster/stand';
 import Laborbild from '../Laborbild';
 
