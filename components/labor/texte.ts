@@ -1,9 +1,10 @@
 // Die eine Stelle für Texte, die ein Experiment zeigt, ohne dass sie vom Empfänger kommen: Gruß und Stichworte.
-// Kein Experiment schreibt den Gruß selbst hin. Mit Stufe 2 kommen hier Englisch und Spanisch dazu, sonst nirgends.
+// Kein Experiment schreibt den Gruß selbst hin. Alles kommt aus dem Wörterbuch der Karte, hier wird nichts übersetzt.
 
-import { STANDARD_WORTE } from '@/lib/karte';
+import { STANDARD_SPRACHE, type Sprache } from '@/lib/sprache';
+import { WOERTERBUCH } from '@/lib/woerterbuch';
 
-export type Sprache = 'de';
+export { STANDARD_SPRACHE, leseSprache, type Sprache } from '@/lib/sprache';
 
 export type Labortexte = {
   /** Der Gruß in zwei Zeilen, wie ihn ein Plakat setzt. */
@@ -14,17 +15,9 @@ export type Labortexte = {
   fuss: string;
 };
 
-const TEXTE: Readonly<Record<Sprache, Labortexte>> = {
-  de: { gruss: ['Frohe', 'Weihnachten'], worte: STANDARD_WORTE, fuss: 'Frohe Weihnachten und ruhige Tage.' },
-};
-
-export const STANDARD_SPRACHE: Sprache = 'de';
-
-/** Unbekanntes ergibt Deutsch. */
-export function leseSprache(wert: unknown): Sprache {
-  return typeof wert === 'string' && Object.hasOwn(TEXTE, wert) ? (wert as Sprache) : STANDARD_SPRACHE;
-}
-
 export function laborTexte(sprache: Sprache = STANDARD_SPRACHE): Labortexte {
-  return TEXTE[sprache];
+  const { gruss, worte, sprueche } = WOERTERBUCH[sprache];
+  // Deutsch behält seinen Satz, damit die Belege gleich bleiben. Sonst steht ein einzeiliger Spruch der Sprache da.
+  const fuss = sprache === 'de' ? 'Frohe Weihnachten und ruhige Tage.' : sprueche.zeit ?? gruss.ganz;
+  return { gruss: [gruss.zeile1, gruss.zeile2], worte, fuss };
 }

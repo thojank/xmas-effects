@@ -16,5 +16,5 @@ export function baueLaborplakat(experiment: Experiment, werte: Werte, hilfen: Hi
   const name = umriss ? nurZeichenbares(umriss, v.name) : '';
   if (!umriss || !name) return { feld, ...zeiten, ...baueErsatz(v.name, feld) };
   const worte = v.worte.map((wort) => nurZeichenbares(umriss, wort)).filter(Boolean);
-  return { feld, ...zeiten, ...baue({ feld, umriss, name, worte, absender: nurZeichenbares(umriss, v.absender) }) };
+  return { feld, ...zeiten, ...baue({ feld, umriss, name, worte, absender: nurZeichenbares(umriss, v.absender), sprache: v.sprache }) };
 }

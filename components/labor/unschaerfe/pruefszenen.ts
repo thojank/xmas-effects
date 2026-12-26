@@ -40,9 +40,9 @@ export const schaerfeprobe: Experiment = {
       periode: 5 * schritt + RUHE,
       ruhe: { von: (4 + FAHRT) * schritt, bis: 5 * schritt + RUHE },
       standbild: (4 + FAHRT) * schritt + RUHE / 2,
-      baue: ({ feld, umriss, name, worte }) => {
-        const namen = namenszeilen(versalien(umriss, name));
-        const texte = [...gruss.map((zeile) => versalien(umriss, zeile)), ...namen, ...worte.slice(0, 2).map((wort) => versalien(umriss, wort))];
+      baue: ({ feld, umriss, name, worte, sprache }) => {
+        const namen = namenszeilen(versalien(umriss, name, sprache));
+        const texte = [...gruss.map((zeile) => versalien(umriss, zeile, sprache)), ...namen, ...worte.slice(0, 2).map((wort) => versalien(umriss, wort, sprache))];
         // Unten bleibt Platz für den weichen Rand der letzten Zeile, damit die Fußkante nichts anschneidet.
         const zeilen = setzeZeilen(umriss, texte, { ...feld, h: feld.h - 2.2 * radius }, STAERKE);
         const erster = gruss.length;
@@ -107,10 +107,10 @@ export const schmelzprobe: Experiment = {
       periode,
       ruhe,
       standbild: (ruhe.von + ruhe.bis) / 2,
-      baue: ({ feld, umriss, name }) => {
+      baue: ({ feld, umriss, name, sprache }) => {
         const raum = { x: 0, y: 0, w: feld.w, h: feld.h };
-        const a = setzeZeilen(umriss, gruss.map((zeile) => versalien(umriss, zeile)), raum, STAERKE);
-        const b = setzeZeilen(umriss, namenszeilen(versalien(umriss, name)), raum, STAERKE);
+        const a = setzeZeilen(umriss, gruss.map((zeile) => versalien(umriss, zeile, sprache)), raum, STAERKE);
+        const b = setzeZeilen(umriss, namenszeilen(versalien(umriss, name, sprache)), raum, STAERKE);
         const unten = (zeilen: typeof a) => Math.max(0, ...zeilen.map((zeile) => zeile.y + zeile.hoehe));
         const hoehe = Math.max(1, unten(a), unten(b));
         // Beide Formen stehen mittig in derselben Fläche, die kleinere rückt nach unten.

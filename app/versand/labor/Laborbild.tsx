@@ -10,7 +10,7 @@ import { ladeWeg, wegName } from '@/components/labor/unschaerfe/wege';
 import type { Experiment, Hilfen, Werte } from '@/components/labor/vertrag';
 import { plakatFeld, richteLeinwand, spuleVor, zeichneBild, type Augenblick } from '@/components/szenen';
 import type { Farben } from '@/lib/farben';
-import { absenderTeile } from '@/lib/text';
+import { absenderIn, absenderTeile } from '@/lib/text';
 import { PRUEFBILDER, zaehleUnterFuss, type Befund } from '../muster/fusskante';
 import type { Vorlage } from '../muster/Kartenbild';
 import { meldeAn } from '../muster/schleife';
@@ -147,7 +147,7 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
       const baue = () => {
         fertig.leere();
         return baueLaborplakat(experiment, werte, hilfen, {
-          feld, umriss: vorlage.umriss, name: vorlage.name, worte: texte.worte, absender: absenderTeile().gross,
+          feld, umriss: vorlage.umriss, name: vorlage.name, worte: texte.worte, absender: absenderTeile(absenderIn(sprache)).gross, sprache,
         });
       };
       try {
@@ -174,7 +174,7 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
     const feld = plakatFeld(BREITE, HOEHE, masse.fuss);
     const werk = baueStufenwerk({ dichte: 1, breite: BREITE, hoehe: feld.y + feld.h, buehne: null });
     const baue = () => baueLaborplakat(experiment, werte, { gruss: texte.gruss, sprache, weich: werk }, {
-      feld, umriss: vorlage.umriss, name: vorlage.name, worte: texte.worte, absender: absenderTeile().gross,
+      feld, umriss: vorlage.umriss, name: vorlage.name, worte: texte.worte, absender: absenderTeile(absenderIn(sprache)).gross, sprache,
     });
     return zaehleUnterFuss(baue, BREITE, HOEHE, aktuelleFarben.current, PRUEFBILDER);
   }, [masse, vorlage, experiment, werte, texte, sprache, BREITE, HOEHE]);

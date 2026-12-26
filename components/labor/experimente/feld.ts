@@ -135,11 +135,11 @@ export const feld: Experiment = {
       periode,
       ruhe,
       standbild: (ruhe.von + ruhe.bis) / 2,
-      baue: ({ feld: f, umriss, name }) => {
+      baue: ({ feld: f, umriss, name, sprache }) => {
         const W = f.w + 2 * f.x;
         const kante = f.y + f.h;
         const { versal } = umriss.masse;
-        const ganz = versalien(umriss, name);
+        const ganz = versalien(umriss, name, sprache);
 
         // Größe aus der Dichte. Muss der Name dafür schmaler werden, hilft zuerst die Breitenachse, dann erst die Größe.
         const wunsch = (1000 * W) / (dichte * ZEILE * versal);
