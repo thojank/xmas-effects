@@ -4,12 +4,12 @@ import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { ladeErsatzschrift } from '@/components/szenen';
 import { ladeUmriss } from '@/components/umriss';
-import { BAUSTEINE, STANDARD, fuerKarte, type KartenDaten } from '@/lib/karte';
+import { fuerKarte, type KartenDaten } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
 import { SPRACHEN, sprachName } from '@/lib/sprache';
 import type { Befund } from '../fusskante';
 import Kartenbild, { type Vorlage } from '../Kartenbild';
-import { FORMATE, STATIONEN, alsAdresse, formatName, gezeigterName, type Format, type Stand } from '../stand';
+import { FORMATE, STATIONEN, alsAdresse, formatName, gezeigterName, musterkarte, type Format, type Stand } from '../stand';
 
 /** Die vier Größen der Abnahme, ohne die Vorgabe des Musterbogens. */
 const GROESSEN = FORMATE.slice(1);
@@ -21,13 +21,11 @@ type Melde = (schluessel: string, befund: Befund) => void;
  * eine ganze Runde unter die Fußkante gezeichnet hätte. Verlangt ist überall 0.
  */
 export default function Pruefung({ stand }: { stand: Stand }) {
-  const { schrift, sprache, farben } = stand;
+  const { schrift, anlass, sprache, farben } = stand;
   const name = gezeigterName(stand.name);
   const [vorlage, setVorlage] = useState<Vorlage | null>(null);
   const [befunde, setBefunde] = useState<Record<string, Befund>>({});
-  const karte = useMemo(() => fuerKarte({
-    name, typ: '', sprache, anschreiben: '', gruss: '', einstellung: { ...STANDARD, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id) },
-  }), [name, sprache, farben, schrift]);
+  const karte = useMemo(() => fuerKarte(musterkarte({ name, anlass, sprache, farben, schrift })), [name, anlass, sprache, farben, schrift]);
   const absender = karte.absender.gross;
 
   useEffect(() => {

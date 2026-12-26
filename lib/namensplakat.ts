@@ -9,6 +9,7 @@ import { join } from 'node:path';
 import { auftakt } from '@/components/effekte/quergelesen';
 import { nurZeichenbares, type Ctx } from '@/components/effekte/vertrag';
 import { ladeUmriss, type Feld, type Holer } from '@/components/umriss';
+import type { Grusswort } from './anlass';
 import type { Look } from './karte';
 import type { Sprache } from './sprache';
 
@@ -49,6 +50,9 @@ function schreiber(stellen: number) {
   return { ctx: ctx as unknown as Ctx, pfade };
 }
 
+/** Der Auftakt setzt nur den Namen. */
+const OHNE_GRUSS: Grusswort = { ganz: '', zeilen: [], jahr: '' };
+
 /**
  * Der Name als Auftakt im Standbild, eingepasst in `feld`. `null` heißt: Die Schrift kennt kein Zeichen des Namens.
  * Der Auftakt setzt den Namen, wie er geschrieben ist. Die Sprache reist nur mit, weil jeder Effekt sie bekommt.
@@ -58,7 +62,7 @@ export async function namensplakat(name: string, look: Look, a: { feld: Feld; st
   const sichtbar = umriss ? nurZeichenbares(umriss, name) : '';
   if (!umriss || !sichtbar) return null;
   const { ctx, pfade } = schreiber(a.stellen);
-  const plakat = auftakt.baue({ feld: a.feld, umriss, name: sichtbar, worte: [], absender: '', sprache: a.sprache });
+  const plakat = auftakt.baue({ feld: a.feld, umriss, name: sichtbar, worte: [], absender: '', sprache: a.sprache, grusswort: OHNE_GRUSS, ersatzworte: [] });
   plakat.zeichne(ctx, {
     t: auftakt.standbild,
     dt: 0,

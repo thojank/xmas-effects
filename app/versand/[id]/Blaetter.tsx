@@ -1,5 +1,6 @@
 'use client';
 
+import { anlassZu } from '@/lib/anlass';
 import {
   BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, standardSpruch, szenenMitSpruch, type Einstellung, type Spruchwahl,
 } from '@/lib/karte';
@@ -55,19 +56,21 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, aendere, 
           <p className="unter" id="kursiv-hinweis">Setzt den Spruch jeder Szene und die Grußzeile am Schluss kursiv. Alles andere bleibt aufrecht.</p>
         </div>
       )}
-      <div>
-        <label className="schalter">
-          <input
-            type="checkbox"
-            role="switch"
-            checked={einstellung.schnee}
-            aria-describedby="schnee-hinweis"
-            onChange={(ev) => stelleEin({ schnee: ev.target.checked })}
-          />
-          Schnee
-        </label>
-        <p className="unter" id="schnee-hinweis">Fällt über alle Bilder, nur nicht über das Anschreiben.</p>
-      </div>
+      {anlassZu(einstellung.anlass).schnee && (
+        <div>
+          <label className="schalter">
+            <input
+              type="checkbox"
+              role="switch"
+              checked={einstellung.schnee}
+              aria-describedby="schnee-hinweis"
+              onChange={(ev) => stelleEin({ schnee: ev.target.checked })}
+            />
+            Schnee
+          </label>
+          <p className="unter" id="schnee-hinweis">Fällt über alle Bilder, nur nicht über das Anschreiben.</p>
+        </div>
+      )}
       <fieldset>
         <legend>Eigenschaften</legend>
         <div className="chips">
@@ -188,13 +191,13 @@ export function BlattSzenen({ einstellung, sprache, station, stelleEin, melde }:
 }) {
   const { szenen } = einstellung;
   const ablauf = szenenMitSpruch(einstellung, sprache);
-  const sprueche = spruecheIn(sprache);
+  const sprueche = spruecheIn(einstellung.anlass, sprache);
   const nameVon = (id: string) => BAUSTEINE.find((b) => b.id === id)?.name ?? id;
 
   // Hier steht die Wahl, wie sie getippt wurde. Gekürzt und geordnet wird erst in `alsEingaben`.
   const wahl = einstellung.spruch[station];
   const art = !wahl || 'id' in wahl ? 'liste' : 'text' in wahl ? 'eigen' : 'kein';
-  const vorgabe = standardSpruch(station);
+  const vorgabe = standardSpruch(einstellung.anlass, station);
   // Gibt es den gewählten Spruch in dieser Sprache nicht, zeigt die Karte die Vorgabe. Dann ist auch sie markiert.
   const gewaehlt = wahl && 'id' in wahl && sprueche.some((s) => s.id === wahl.id) ? wahl.id : vorgabe;
   const eigenerText = wahl && 'text' in wahl ? wahl.text : '';

@@ -23,17 +23,17 @@ export type Formular = {
 export function alsFormular({ name, typ, sprache, anschreiben, gruss, einstellung }: Kartenstand, link: string, telefon: string): Formular {
   return {
     name, typ, sprache, gruss, telefon, einstellung,
-    anschreiben: anschreiben || standardAnschreiben(typ, sprache),
+    anschreiben: anschreiben || standardAnschreiben(einstellung.anlass, typ, sprache),
     link: link || (einstellung.insta && `https://www.instagram.com/${einstellung.insta}`),
     worte: einstellung.worte.join(', '),
   };
 }
 
 /** Die Sprüche in der Form, in der sie gespeichert werden. Ein leerer eigener Text heißt Vorgabe. */
-function geordneteSprueche(spruch: Einstellung['spruch']): Einstellung['spruch'] {
+function geordneteSprueche({ anlass, spruch }: Einstellung): Einstellung['spruch'] {
   const geordnet: Record<string, Spruchwahl> = {};
   for (const [effekt, wahl] of Object.entries(spruch)) {
-    const fest = ordneSpruch(effekt, wahl);
+    const fest = ordneSpruch(anlass, effekt, wahl);
     if (fest) geordnet[effekt] = fest;
   }
   return geordnet;
@@ -45,9 +45,9 @@ export function alsEingaben(f: Formular): Eingaben {
     name: f.name.trim().replace(/\s+/g, ' '),
     typ: f.typ,
     sprache: f.sprache,
-    anschreiben: anschreiben === standardAnschreiben(f.typ, f.sprache) ? '' : anschreiben,
+    anschreiben: anschreiben === standardAnschreiben(f.einstellung.anlass, f.typ, f.sprache) ? '' : anschreiben,
     gruss: f.gruss.trim(),
-    einstellung: { ...f.einstellung, worte: leseWorte(f.worte), spruch: geordneteSprueche(f.einstellung.spruch) },
+    einstellung: { ...f.einstellung, worte: leseWorte(f.worte), spruch: geordneteSprueche(f.einstellung) },
     link: f.link.trim(),
     telefon: f.telefon.trim(),
   };
@@ -56,8 +56,9 @@ export function alsEingaben(f: Formular): Eingaben {
 /** Der Standardtext wechselt mit Typ und Sprache, ein eigener Text bleibt, wie er getippt ist. */
 export function mitAnsprache(f: Formular, neu: { typ?: Typ; sprache?: Sprache }): Formular {
   const { typ, sprache } = { typ: f.typ, sprache: f.sprache, ...neu };
-  const istStandard = f.anschreiben.trim() === standardAnschreiben(f.typ, f.sprache);
-  return { ...f, typ, sprache, anschreiben: istStandard ? standardAnschreiben(typ, sprache) : f.anschreiben };
+  const { anlass } = f.einstellung;
+  const istStandard = f.anschreiben.trim() === standardAnschreiben(anlass, f.typ, f.sprache);
+  return { ...f, typ, sprache, anschreiben: istStandard ? standardAnschreiben(anlass, typ, sprache) : f.anschreiben };
 }
 
 /**

@@ -1,8 +1,9 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
+import { KARTENANLAESSE, leseAnlass } from '@/lib/anlass';
 import { aendereEmpfaenger, empfaengerPerId, ladeTabelle, legeEmpfaengerAn } from '@/lib/baserow';
-import { LAENGEN } from '@/lib/karte';
+import { LAENGEN, neueKarte } from '@/lib/karte';
 import { STANDARD_SPRACHE, leseSprache } from '@/lib/sprache';
 import { jetztInBerlin, neuerCode } from '@/lib/text';
 import { ZUSTAENDE, zustand, type Typ } from '@/lib/typen';
@@ -25,6 +26,7 @@ export async function neuerEmpfaenger(_vorher: AnlegeStand, daten: FormData): Pr
   const wahl = daten.get('typ');
   const typ: Typ = wahl === 'person' || wahl === 'familie' ? wahl : '';
   const sprache = leseSprache(daten.get('sprache'));
+  const karte = neueKarte(leseAnlass(daten.get('anlass')));
   const link = feld('link', LAENGEN.link);
   const telefon = feld('telefon', LAENGEN.telefon);
   try {
@@ -38,6 +40,8 @@ export async function neuerEmpfaenger(_vorher: AnlegeStand, daten: FormData): Pr
       ...(sprache !== STANDARD_SPRACHE && { sprache }),
       ...(link && { link }),
       ...(telefon && { telefon }),
+      // Weihnachten ist die leere Karte. Geschrieben wird nur ein anderer Anlass.
+      ...(karte && { karte }),
     });
   } catch (fehler) {
     // Fehlt nur ein Feld, ist die Zeile trotzdem entstanden. Die Liste soll sie zeigen, sonst legt man sie doppelt an.
@@ -46,6 +50,48 @@ export async function neuerEmpfaenger(_vorher: AnlegeStand, daten: FormData): Pr
   }
   revalidatePath('/versand');
   return { fehler: '', angelegt: name };
+}
+
+/** So viele Zeilen entstehen höchstens auf einmal. Jede ist eine eigene Anfrage an Baserow. */
+const HOECHSTENS_UEBERNEHMEN = 100;
+
+export type UebernahmeStand = { fehler: string; angelegt: number };
+
+/**
+ * Legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Übernommen wird nur, wer die Person ist und
+ * wie man sie erreicht. Die vorhandenen Zeilen werden gelesen und nie geschrieben. Das Kürzel vergibt die Übersicht
+ * beim nächsten Laden, wie bei jeder Zeile ohne Kürzel.
+ */
+export async function uebernimmEmpfaenger(ids: number[], anlass: string): Promise<UebernahmeStand> {
+  if (!(await istAngemeldet())) return { fehler: NICHT_ANGEMELDET, angelegt: 0 };
+  if (!KARTENANLAESSE.some(({ id }) => id === anlass)) return { fehler: 'Diesen Anlass gibt es nicht.', angelegt: 0 };
+  const gewaehlt = new Set(Array.isArray(ids) ? ids : []);
+  if (gewaehlt.size === 0) return { fehler: 'Bitte mindestens eine Person auswählen.', angelegt: 0 };
+  if (gewaehlt.size > HOECHSTENS_UEBERNEHMEN) return { fehler: `Höchstens ${HOECHSTENS_UEBERNEHMEN} Personen auf einmal.`, angelegt: 0 };
+  const karte = neueKarte(leseAnlass(anlass));
+  let angelegt = 0;
+  try {
+    const { liste } = await ladeTabelle();
+    const quellen = liste.filter(({ id }) => gewaehlt.has(id));
+    // Nacheinander: Baserow begrenzt gleichzeitige Anfragen, und so bleibt die Reihenfolge der Liste.
+    for (const { name, typ, sprache, telefon, link, notiz } of quellen) {
+      await legeEmpfaengerAn({
+        name,
+        ...(typ && { typ }),
+        ...(sprache && sprache !== STANDARD_SPRACHE && { sprache }),
+        ...(telefon && { telefon }),
+        ...(link && { link }),
+        ...(notiz && { notiz }),
+        ...(karte && { karte }),
+      });
+      angelegt += 1;
+    }
+    revalidatePath('/versand');
+    return { fehler: angelegt < gewaehlt.size ? UNBEKANNT : '', angelegt };
+  } catch (fehler) {
+    revalidatePath('/versand');
+    return { fehler: `${alsText(fehler)} Bitte vor einem zweiten Versuch in der Liste nachsehen, wer schon angelegt ist.`, angelegt };
+  }
 }
 
 export async function merkeKopiert(id: number): Promise<string> {

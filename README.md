@@ -43,16 +43,30 @@ Jede Karte gibt es auf Deutsch, Englisch und Spanisch. Die Sprache gehört zum E
 - Übersetzt ist alles, was der Empfänger sieht oder hört: Gruß, Standard-Anschreiben, Sprüche, Standard-Stichworte, Hinweise, Knöpfe, Antwortformular, Absenderzeile, Titel und Beschreibung des Links, die Zeile im Vorschaubild und `lang`.
 - Was du selbst tippst, bleibt, wie es ist: eigenes Anschreiben, eigener Spruch, Gruß am Schluss und Stichworte.
 - Spanisch spricht mit „tú“ und „vosotros“ an, nie mit „usted“. Das große ẞ gibt es nur auf deutschen Karten.
-- Die Texte stehen in `lib/woerterbuch.ts`, je Sprache mit denselben Schlüsseln. Vorlage ist `docs/texte-v2.md`.
+- Die Texte stehen je Sprache mit denselben Schlüsseln: was zu jedem Anlass gleich ist in `lib/woerterbuch.ts`, der Rest in `lib/anlaesse/`. Vorlage ist `docs/texte-v2.md`.
 - Voraussetzung ist das Feld `Sprache` in Baserow. Ohne das Feld bleiben alle Karten deutsch, die Wahl ist gesperrt, und die Versandseite nennt das fehlende Feld.
 - `NEXT_PUBLIC_ABSENDER` gilt nur für deutsche Karten. Englisch und Spanisch nehmen die Namenszeile aus dem Wörterbuch.
 - Die Versandseite selbst bleibt deutsch.
+
+## Anlässe
+
+Jede Karte hat einen Anlass. Er bestimmt Gruß, Sprüche, Standard-Stichworte, Standard-Anschreiben, Seitentitel, Vorschaubild und Beschreibung des Links, den Auftrag an die KI, die Szenen neuer Karten und ob es Schnee gibt.
+
+- Gespeichert ist er als `anlass` in der Gestaltung, also im Feld `Karte`. Fehlt er, ist es eine Weihnachtskarte. Karten von vor den Anlässen ändern sich nicht.
+- Er steht beim Anlegen fest. Für einen anderen Anlass bekommt dieselbe Person eine eigene Zeile mit eigenem Kurzlink.
+- Alles zu einem Anlass steht in einer Datei in `lib/anlaesse/`. `lib/anlass.ts` ist die eine Stelle, die der Code danach fragt.
+- „Probe“ gibt es nur im Musterbogen (`anlass=probe`). Statt Texten stehen dort die Schlüssel. So fällt auf, wo noch ein Weihnachtstext fest im Code steht.
+
+Solange nur ein Anlass wählbar ist, zeigt die Übersicht nichts davon. Mit dem zweiten erscheinen:
+
+- **Anlass** beim Anlegen, vorbelegt mit dem zuletzt gewählten (Browser-Schlüssel `versand-anlass`), dazu eine Spalte und ein Filter. Die sechs Zahlen zählen dann, was der Filter zeigt.
+- **Empfänger übernehmen** legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Mit kommen Name, Ansprache, Telefon, Sprache, Link und Notiz. Alles andere beginnt leer. Vor dem Anlegen steht die Zahl der neuen Zeilen da. Vorhandene Zeilen ändert das nie.
 
 ## Übersicht
 
 Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Liste. Kopf, Filter, Suche und Kurzlinks sind in beiden gleich. Die Liste nennt die Sprache nur, wenn sie nicht Deutsch ist.
 
-- **Filter**: Die sechs Zahlen im Kopf filtern nach Status. Sie zählen immer alle Empfänger, auch während einer Suche.
+- **Filter**: Die sechs Zahlen im Kopf filtern nach Status. Sie zählen immer alle Empfänger des gewählten Anlasses, auch während einer Suche.
 - **Suche**: findet Teile von Name, Notiz und Antwort, dazu die Sprache ab drei Buchstaben vom Wortanfang, also „eng“ oder „Spanisch“. Groß- und Kleinschreibung zählt nicht. Suche und Filter wirken zusammen.
 - **Startordnung**: Karten mit Antwort stehen oben, die jüngste zuerst, danach gilt die Reihenfolge aus Baserow.
 - **Halten**: Nach „Kopieren“ oder „Verschickt“ bleibt die Zeile an ihrem Platz, auch wenn sie nicht mehr zum Filter passt. Erst ein neuer Filter, eine neue Suche oder eine neue Sortierung ordnet neu. Ein erneuter Klick auf denselben Filter genügt.
@@ -202,7 +216,7 @@ Jede Karte hat eine Schrift für alle Plakate. Zur Wahl stehen 13: Bricolage Gro
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen.
 
 `/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist.
 
@@ -234,7 +248,7 @@ Beide Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 - Das Ergebnis ist erst nach „Speichern“ fest. Unbrauchbare Antworten werden verworfen, dann bleibt alles, wie es war. Ist nur eine einzelne Farbe oder die Schrift ungültig, bleibt dort der bisherige Wert.
 - Den Schalter für Schnee ändert die KI nicht.
 - Texte kommen in der Sprache der Karte zurück. Zur Wahl stehen der KI nur Sprüche, die es in dieser Sprache gibt.
-- `npm run ki:check -- --sprache=es` (auch `de`, `en`, `alle`) schickt die echten Aufträge mit erfundenen Namen los und gibt die Antworten zum Lesen aus.
+- `npm run ki:check -- --sprache=es` (auch `de`, `en`, `alle`) schickt die echten Aufträge mit erfundenen Namen los und gibt die Antworten zum Lesen aus. `--anlass=<id>` wählt den Anlass.
 
 ## Mit Beispieldaten prüfen
 
@@ -287,7 +301,8 @@ Karten, bei denen nie Szenen gespeichert wurden, zeigen danach sechs statt drei 
 
 ## Anpassen
 
-- Sprüche und alle anderen festen Texte: `lib/woerterbuch.ts`. Texte lassen sich ändern, die IDs nicht, weil gespeicherte Karten darauf verweisen.
+- Gruß, Sprüche, Standard-Anschreiben und Linktexte: je Anlass in `lib/anlaesse/`. Texte lassen sich ändern, die IDs nicht, weil gespeicherte Karten darauf verweisen.
+- Alle anderen festen Texte: `lib/woerterbuch.ts`
 - Farbvorlagen und Kontrastgrenze: `lib/farben.ts`
 - Liste der Schriften: `lib/schriften.ts`
 - Eigenschaften, Liste der Effekte und Umrechnung alter Karten: `lib/karte.ts`
@@ -308,9 +323,16 @@ Die Plakate zeichnen keine Schriftdateien, sondern vorab berechnete Umrisse. Die
 6. In `components/kartenschriften.css` die beiden Schriftarten für `latin` und `latin-ext` eintragen. In dieser Schrift steht der Text des Anschreibens.
 7. Im Musterbogen mit kurzem und langem Namen, Umlauten und ß ansehen. Die Ergebnisse aus Schritt 3 mit einchecken, der Build rechnet sie nicht neu.
 
+### Neuer Anlass
+
+1. In `lib/anlass.ts` die ID in den Typ `Anlass` aufnehmen.
+2. Eine Datei in `lib/anlaesse/` anlegen, am besten als Kopie von `probe.ts`: Texte je Sprache, Sprüche mit eigenen IDs, der vorbelegte Spruch je Effekt, Schnee ja oder nein.
+3. In `ANLAESSE` eintragen. Mit `nurMuster: true` ist der Anlass nur im Musterbogen zu sehen, ohne steht er auch beim Anlegen zur Wahl.
+4. Im Musterbogen und in der Fußkantenprüfung ansehen, in allen drei Sprachen.
+
 ### Neuer Effekt
 
-1. In `lib/karte.ts` unter `BAUSTEINE` eintragen: `id`, `name`, `familie`, `spruch` und `text`. Dazu in `HINWEISE` der Schlüssel eines Satzes unter dem Plakat, falls man etwas tun kann. Der Satz selbst steht je Sprache im Wörterbuch.
+1. In `lib/karte.ts` unter `BAUSTEINE` eintragen: `id`, `name`, `familie` und `text`. Dazu je Anlass in `lib/anlaesse/` unter `standardSpruch` die ID des vorbelegten Spruchs und in `HINWEISE` der Schlüssel eines Satzes unter dem Plakat, falls man etwas tun kann. Der Satz selbst steht je Sprache im Wörterbuch.
 2. Eine Datei in `components/effekte/` anlegen, nach dem Vertrag in `components/effekte/vertrag.ts`. `baue` rechnet einmal vor, `zeichne` malt nur. Die Schleife dauert neun Sekunden und endet, wie sie beginnt. In der Ruhezeit steht der Name lesbar.
 3. In `components/szenen.ts` im `REGISTER` eintragen. Fehlt der Eintrag, schlägt der Build fehl.
 4. Im Musterbogen in mehreren Schriften, hoch und quer, ansehen.

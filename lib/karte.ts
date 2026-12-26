@@ -1,21 +1,24 @@
 // Einstellungen einer Karte: was pro Empfänger wählbar ist und was daraus für die Darstellung folgt.
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete und ohne Serverzugriff.
 
+import { STANDARD_ANLASS, anlassZu, grusswort, leseAnlass, texteZu, type Anlass, type Grusswort } from './anlass';
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { SCHRIFTEN, STANDARD_SCHRIFT, hatKursive, schriftZu } from './schriften';
 import { SPRACHEN, STANDARD_SPRACHE, anspracheVon, type Ansprache, type Sprache } from './sprache';
-import { SPRUECHE, kenntSpruch, spruchText, spruecheIn } from './sprueche';
+import { alteSprueche, kenntSpruch, spruchText, spruecheIn } from './sprueche';
 import { absenderIn, absenderTeile, rueckfrage, standardAnschreiben, type Absender } from './text';
 import type { Empfaenger, Typ } from './typen';
-import { WOERTERBUCH, type Woerterbuch } from './woerterbuch';
+import { WOERTERBUCH, fuelle, type Woerterbuch } from './woerterbuch';
 
 /** Höchstlängen der freien Texte. Formulare und Prüfung nutzen dieselben Werte. */
 export const LAENGEN = { name: 80, anschreiben: 400, gruss: 400, notiz: 800, link: 300, telefon: 40, spruch: 90 } as const;
 
-/** Der Spruch einer Szene: eine ID aus `SPRUCH_IDS`, ein eigener Text oder ausdrücklich keiner. */
+/** Der Spruch einer Szene: eine ID aus der Liste des Anlasses, ein eigener Text oder ausdrücklich keiner. */
 export type Spruchwahl = { id: string } | { text: string } | { kein: true };
 
 export type Einstellung = {
+  /** Steht beim Anlegen fest. Fehlt die Angabe, ist es eine Weihnachtskarte. */
+  anlass: Anlass;
   eigenschaften: string[];
   /** Immer gültige Hex-Werte. Nur `akzent` darf leer sein, dann gilt die Schriftfarbe. */
   farben: Farben;
@@ -62,7 +65,7 @@ export type KartenSzene = { effekt: string; spruch: string; hinweis: string };
  */
 export type KartenDaten = {
   name: string;
-  /** Mit Sprache und Ansprache holt die Karte Knöpfe, Meldungen und Gruß aus dem Wörterbuch. */
+  /** Mit Sprache und Ansprache holt die Karte Knöpfe und Meldungen aus dem Wörterbuch. */
   sprache: Sprache;
   ansprache: Ansprache;
   anschreiben: string;
@@ -72,6 +75,10 @@ export type KartenDaten = {
   rueckfrage: string;
   szenen: KartenSzene[];
   worte: string[];
+  /** Der Gruß des Anlasses für die Plakate. */
+  grusswort: Grusswort;
+  /** Stichworte des Anlasses für Plakate, die ohne eigene Stichworte leer blieben. */
+  ersatzworte: readonly string[];
   look: Look;
 };
 
@@ -83,15 +90,17 @@ export const FAMILIEN = [
 ] as const;
 
 // Gespeicherte Karten verweisen auf die IDs, deshalb ändern sich nur die Anzeigenamen.
-// `spruch` ist die ID des Spruchs, der am besten zum Effekt passt.
+// Welcher Spruch die Vorgabe ist, hängt am Anlass.
 export const BAUSTEINE = [
-  { id: 'kranz', name: 'Kreis', familie: 'bahnen', spruch: 'alle-jahre', text: 'gegenläufige Kreisbahnen' },
-  { id: 'worte', name: 'Kugel', familie: 'bahnen', spruch: 'zaehlt', text: 'Wörter auf einer Kugel' },
-  { id: 'echo', name: 'Echo', familie: 'verzerrung', spruch: 'nachhall', text: 'gestaffelte Stärken' },
-  { id: 'kugel', name: 'Schwerkraft', familie: 'physik', spruch: 'schuetteln', text: 'purzeln, Schütteln wirbelt' },
-  { id: 'finden', name: 'Zusammenfinden', familie: 'physik', spruch: 'tannenbaum', text: 'Buchstaben finden zu Wörtern' },
-  { id: 'baum', name: 'Textbaum', familie: 'layout', spruch: 'lametta', text: 'Laufschrift als Dreieck' },
+  { id: 'kranz', name: 'Kreis', familie: 'bahnen', text: 'gegenläufige Kreisbahnen' },
+  { id: 'worte', name: 'Kugel', familie: 'bahnen', text: 'Wörter auf einer Kugel' },
+  { id: 'echo', name: 'Echo', familie: 'verzerrung', text: 'gestaffelte Stärken' },
+  { id: 'kugel', name: 'Schwerkraft', familie: 'physik', text: 'purzeln, Schütteln wirbelt' },
+  { id: 'finden', name: 'Zusammenfinden', familie: 'physik', text: 'Buchstaben finden zu Wörtern' },
+  { id: 'baum', name: 'Textbaum', familie: 'layout', text: 'Laufschrift als Dreieck' },
 ] as const;
+
+export type BausteinId = (typeof BAUSTEINE)[number]['id'];
 
 export const EIGENSCHAFTEN = [
   { id: 'ruhig', name: 'ruhig', text: 'langsamer, weniger Bewegung' },
@@ -113,20 +122,30 @@ const ALTE_PALETTEN: Record<string, Pick<Farben, 'grund' | 'schrift'>> = {
   bonbon: { grund: '#1b1035', schrift: '#fff4e6' },
 };
 
+/** Vorgabe einer neuen Weihnachtskarte. Für jeden Anlass: `standardFuer`. */
 export const STANDARD: Einstellung = {
+  anlass: STANDARD_ANLASS,
   eigenschaften: [],
   farben: { ...ALTE_PALETTEN.nacht, akzent: '' },
   schrift: STANDARD_SCHRIFT,
   kursiv: false,
   schnee: false,
-  // Alle sechs Stile, abwählen lässt sich jeder. Die Folge endet bei „Frohe Weihnachten“, direkt vor dem Schluss.
-  szenen: ['baum', 'kranz', 'echo', 'worte', 'kugel', 'finden'],
+  szenen: [...anlassZu(STANDARD_ANLASS).szenen],
   spruch: {},
   worte: [],
   insta: '',
   saat: 1,
   notiz: '',
 };
+
+export function standardFuer(anlass: Anlass): Einstellung {
+  return { ...STANDARD, anlass, szenen: [...anlassZu(anlass).szenen] };
+}
+
+/** Inhalt des Felds „Karte“ für eine neue Zeile. Leer heißt wie bisher: Weihnachten, noch nicht gestaltet. */
+export function neueKarte(anlass: Anlass): string {
+  return anlass === STANDARD_ANLASS ? '' : JSON.stringify({ anlass });
+}
 
 /** Welcher Baustein welchen Hinweis aus dem Wörterbuch trägt. */
 const HINWEISE: Record<string, keyof Woerterbuch['hinweis']> = {
@@ -176,22 +195,25 @@ export function leseEinstellung(roh: unknown): Einstellung {
   }
   const kennt = <T extends { id: string }>(liste: readonly T[], werte: unknown) =>
     Array.isArray(werte) ? [...new Set(werte)].filter((w): w is string => liste.some((l) => l.id === w)) : [];
+  const anlass = leseAnlass(d.anlass);
   const szenen = kennt(BAUSTEINE, d.szenen);
   const eigenschaften = kennt(EIGENSCHAFTEN, d.eigenschaften);
   // Number() und String() werfen bei Objekten mit eigenem `toString`, deshalb zählen nur einfache Werte.
   const roheSaat = typeof d.saat === 'number' || typeof d.saat === 'string' ? Number(d.saat) : 1;
   const saat = Number.isFinite(roheSaat) ? Math.abs(Math.floor(roheSaat)) % 100000 : 1;
-  const gewaehlt = szenen.length ? szenen : [...STANDARD.szenen];
+  const gewaehlt = szenen.length ? szenen : [...anlassZu(anlass).szenen];
+  const alteKarte = anlass === STANDARD_ANLASS && !istObjekt(d.spruch);
   return {
-    // Karten aus der Zeit vor dem Spruch je Szene haben das Feld nicht und werden umgerechnet.
-    spruch: istObjekt(d.spruch) ? leseSprueche(d.spruch) : ausAltenSpruechen(d, gewaehlt, saat, kennt(SPRUECHE, d.spruchwahl)),
+    anlass,
+    // Karten aus der Zeit vor dem Spruch je Szene haben das Feld nicht und werden umgerechnet. Damals gab es nur Weihnachten.
+    spruch: alteKarte ? ausAltenSpruechen(d, gewaehlt, saat, kennt(alteSprueche(), d.spruchwahl)) : leseSprueche(anlass, d.spruch),
     notiz: typeof d.notiz === 'string' ? d.notiz.slice(0, LAENGEN.notiz) : '',
     eigenschaften,
     farben: leseFarben(d, eigenschaften),
     schrift: schriftZu(d.schrift).id,
     // Karten von vor dem Schalter haben das Feld nicht und bleiben aufrecht.
     kursiv: d.kursiv === true,
-    schnee: d.schnee === true,
+    schnee: d.schnee === true && anlassZu(anlass).schnee,
     szenen: gewaehlt,
     worte: leseWorte(Array.isArray(d.worte) ? d.worte.filter((w) => typeof w === 'string' || typeof w === 'number').map(String) : []),
     insta: instaName(typeof d.insta === 'string' ? d.insta : ''),
@@ -201,27 +223,29 @@ export function leseEinstellung(roh: unknown): Einstellung {
 
 const einzeilig = (text: string) => text.trim().replace(/\s+/g, ' ').slice(0, LAENGEN.spruch);
 
-/** ID des Standardspruchs eines Bausteins. */
-export function standardSpruch(effekt: string): string {
-  return BAUSTEINE.find((b) => b.id === effekt)?.spruch ?? '';
+/** ID des Standardspruchs eines Bausteins bei diesem Anlass. */
+export function standardSpruch(anlass: Anlass, effekt: string): string {
+  const { standardSpruch: vorgaben } = anlassZu(anlass);
+  return Object.hasOwn(vorgaben, effekt) ? vorgaben[effekt as BausteinId] : '';
 }
 
 /**
  * Bringt eine Wahl in ihre gespeicherte Form: Text gekürzt und einzeilig, unbekannte IDs und leere Texte fallen weg.
  * `null` heißt Standardspruch, auch wenn er ausdrücklich gewählt wurde. So gibt es je Stand nur eine Schreibweise.
  */
-export function ordneSpruch(effekt: string, wahl: unknown): Spruchwahl | null {
+export function ordneSpruch(anlass: Anlass, effekt: string, wahl: unknown): Spruchwahl | null {
   if (!istObjekt(wahl)) return null;
   if (wahl.kein === true) return { kein: true };
   if (typeof wahl.text === 'string') return einzeilig(wahl.text) ? { text: einzeilig(wahl.text) } : null;
   const { id } = wahl;
-  return id !== standardSpruch(effekt) && kenntSpruch(id) ? { id } : null;
+  return id !== standardSpruch(anlass, effekt) && kenntSpruch(anlass, id) ? { id } : null;
 }
 
-function leseSprueche(roh: Record<string, unknown>): Record<string, Spruchwahl> {
+function leseSprueche(anlass: Anlass, roh: unknown): Record<string, Spruchwahl> {
   const spruch: Record<string, Spruchwahl> = {};
+  if (!istObjekt(roh)) return spruch;
   for (const { id } of BAUSTEINE) {
-    const wahl = ordneSpruch(id, roh[id]);
+    const wahl = ordneSpruch(anlass, id, roh[id]);
     if (wahl) spruch[id] = wahl;
   }
   return spruch;
@@ -233,8 +257,9 @@ function leseSprueche(roh: Record<string, unknown>): Record<string, Spruchwahl> 
  * (`sprueche`). Lücken füllte der Standardspruch des Bausteins oder, war der vergeben, der nächste freie ab `saat`.
  */
 function ausAltenSpruechen(d: Record<string, unknown>, szenen: readonly string[], saat: number, liste: readonly string[]): Record<string, Spruchwahl> {
+  const alle = alteSprueche();
   const eigene = istObjekt(d.sprueche) ? d.sprueche : {};
-  const textZu = (id: string | undefined) => SPRUECHE.find((s) => s.id === id)?.text;
+  const textZu = (id: string | undefined) => alle.find((s) => s.id === id)?.text;
   const eigener = (effekt: string) => {
     const wert = eigene[effekt];
     return typeof wert === 'string' ? einzeilig(wert) : '';
@@ -243,8 +268,8 @@ function ausAltenSpruechen(d: Record<string, unknown>, szenen: readonly string[]
   // Feste Sprüche späterer Szenen galten von Anfang an als vergeben, sonst nähme eine Lücke davor sie weg.
   const vergeben = new Set(fest.filter(Boolean));
   const naechsterFreier = () => {
-    for (let i = 0; i < SPRUECHE.length; i++) {
-      const { text } = SPRUECHE[(saat + i) % SPRUECHE.length];
+    for (let i = 0; i < alle.length; i++) {
+      const { text } = alle[(saat + i) % alle.length];
       if (!vergeben.has(text)) return text;
     }
     return '';
@@ -253,13 +278,13 @@ function ausAltenSpruechen(d: Record<string, unknown>, szenen: readonly string[]
   szenen.forEach((effekt, i) => {
     let text = fest[i];
     if (!text) {
-      const wunsch = textZu(standardSpruch(effekt));
+      const wunsch = textZu(standardSpruch(STANDARD_ANLASS, effekt));
       text = wunsch && !vergeben.has(wunsch) ? wunsch : naechsterFreier();
       vergeben.add(text);
     }
-    const id = SPRUECHE.find((s) => s.text === text)?.id;
+    const id = alle.find((s) => s.text === text)?.id;
     // Ein eigener Text, der wörtlich in der Liste steht, wird zum Listeneintrag. Zu sehen ist dasselbe.
-    const wahl = ordneSpruch(effekt, id ? { id } : text ? { text } : { kein: true });
+    const wahl = ordneSpruch(STANDARD_ANLASS, effekt, id ? { id } : text ? { text } : { kein: true });
     if (wahl) spruch[effekt] = wahl;
   });
   return spruch;
@@ -312,11 +337,11 @@ export type SzeneMitSpruch = { effekt: string; spruch: string; art: 'standard' |
 export function szenenMitSpruch(e: Einstellung, sprache: Sprache): SzeneMitSpruch[] {
   return e.szenen.map((effekt): SzeneMitSpruch => {
     const wahl = e.spruch[effekt];
-    const standard: SzeneMitSpruch = { effekt, spruch: spruchText(standardSpruch(effekt), sprache), art: 'standard' };
+    const standard: SzeneMitSpruch = { effekt, spruch: spruchText(e.anlass, standardSpruch(e.anlass, effekt), sprache), art: 'standard' };
     if (!wahl) return standard;
     if ('kein' in wahl) return { effekt, spruch: '', art: 'kein' };
     if ('text' in wahl) return { effekt, spruch: wahl.text, art: 'eigen' };
-    const spruch = spruchText(wahl.id, sprache);
+    const spruch = spruchText(e.anlass, wahl.id, sprache);
     return spruch ? { effekt, spruch, art: 'liste' } : standard;
   });
 }
@@ -341,12 +366,13 @@ export function standVon(e: Empfaenger): Kartenstand {
 /** Baut das Objekt für die öffentliche Karte, Feld für Feld, damit nichts Privates mitrutscht. */
 export function fuerKarte(stand: Kartenstand): KartenDaten {
   const { sprache, typ } = stand;
+  const { anlass } = stand.einstellung;
   const { hinweis } = WOERTERBUCH[sprache];
   return {
     name: stand.name,
     sprache,
     ansprache: anspracheVon(typ),
-    anschreiben: stand.anschreiben.trim() || standardAnschreiben(typ, sprache),
+    anschreiben: stand.anschreiben.trim() || standardAnschreiben(anlass, typ, sprache),
     absender: absenderTeile(absenderIn(sprache)),
     gruss: stand.gruss.trim(),
     rueckfrage: rueckfrage(typ, sprache),
@@ -354,8 +380,27 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
       effekt, spruch, hinweis: Object.hasOwn(HINWEISE, effekt) ? hinweis[HINWEISE[effekt]] : '',
     })),
     worte: stand.einstellung.worte,
+    grusswort: grusswort(anlass, sprache),
+    ersatzworte: texteZu(anlass, sprache).worte,
     look: ableiten(stand.einstellung),
   };
+}
+
+/** Was Messenger und Browser über den Link erfahren: Titel, Beschreibung und die kleine Zeile im Vorschaubild. */
+export type Linktexte = { titel: string; beschreibung: string; bildzeile: string };
+
+export function linktexte({ name, sprache, einstellung: { anlass } }: Kartenstand): Linktexte {
+  const w = texteZu(anlass, sprache);
+  return {
+    titel: fuelle(w.titel, { name }),
+    beschreibung: w.linkBeschreibung,
+    bildzeile: fuelle(w.linkBild, { gruss: w.gruss.ganz, absender: absenderTeile(absenderIn(sprache)).gross }),
+  };
+}
+
+/** Stand der allgemeinen Karte ohne Empfänger. */
+export function allgemeineKarte(sprache: Sprache): Kartenstand {
+  return { name: WOERTERBUCH[sprache].allgemeinName, typ: 'person', sprache, anschreiben: '', gruss: '', einstellung: STANDARD };
 }
 
 /** Prüft einen Stand aus dem Browser oder von der KI. Fehlendes und Ungültiges kommt aus `bisher`. */
@@ -413,7 +458,7 @@ export function zufallsVorschlag(bisher: Einstellung, sprache: Sprache): Einstel
   const stimmungen = [['ruhig'], ['gediegen'], ['festlich'], ['verspielt'], ['progressiv'], ['minimalistisch'], ['ruhig', 'gediegen'], ['verspielt', 'festlich'], ['ruhig', 'minimalistisch'], []];
   const { grund, schrift } = mische(FARBVORLAGEN)[0];
   const szenen = mische(bisher.szenen);
-  const sprueche = mische(spruecheIn(sprache));
+  const sprueche = mische(spruecheIn(bisher.anlass, sprache));
   const neueSchrift = mische(SCHRIFTEN)[0].id;
   return {
     ...bisher,

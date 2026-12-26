@@ -35,6 +35,7 @@
 .muster-vorschau { max-width: 30rem; margin: 0 0 1.5rem; }
 .muster-vorschau img { display: block; width: 100%; height: auto; border-radius: 0.5rem; box-shadow: 0 0 0 1px var(--rand); }
 .muster-vorschau figcaption { padding: 0.6rem 0 0.25rem; font-weight: 700; line-height: 1.2; }
+.muster-vorschau small { display: block; margin-top: 0.2rem; font-size: 0.85rem; font-weight: 400; color: var(--leise); }
 .muster-bogen { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.5rem 0.75rem; margin: 0; padding: 0; list-style: none; }
 .muster-kachel { display: block; width: 100%; padding: 0; border: 0; border-radius: 0.5rem; background: none; text-align: left; cursor: pointer; }
 .muster-name { display: block; padding: 0.6rem 0 0.25rem; font-weight: 700; line-height: 1.2; }

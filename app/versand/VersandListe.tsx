@@ -3,6 +3,7 @@
 import { startTransition, useActionState, useCallback, useEffect, useEffectEvent, useMemo, useRef, useState, useSyncExternalStore } from 'react';
 import type { FormEvent } from 'react';
 import dynamic from 'next/dynamic';
+import { KARTENANLAESSE, STANDARD_ANLASS, leseAnlass, type Anlass } from '@/lib/anlass';
 import { LAENGEN } from '@/lib/karte';
 import type { Miniaturbild } from '@/lib/miniatur';
 import { SPRACHEN } from '@/lib/sprache';
@@ -10,6 +11,7 @@ import type { Empfaenger } from '@/lib/typen';
 import { neuerEmpfaenger, type AnlegeStand } from './aktionen';
 import AntwortDialog from './AntwortDialog';
 import Kompaktliste from './Kompaktliste';
+import Uebernehmen from './Uebernehmen';
 import {
   FILTER, fuehreFort, liesZeilen, nimmAuf, startordnung, zaehle,
   type Auswahl, type Filter, type Grundzeile, type Momentaufnahme, type Zeile,
@@ -33,7 +35,10 @@ function beobachteBreite(melde: () => void) {
 }
 
 const LEER: AnlegeStand = { fehler: '', angelegt: '' };
-const ALLES: Auswahl = { filter: 'alle', suche: '' };
+const ALLES: Auswahl = { filter: 'alle', suche: '', anlass: 'alle' };
+
+/** Mit nur einem Anlass gibt es nichts zu wählen. Filter, Spalte und Übernehmen bleiben dann weg. */
+const MEHRERE_ANLAESSE = KARTENANLAESSE.length > 1;
 
 /** So lange bleibt eine neue Zeile hervorgehoben, in ms. Etwas länger als die Bewegung `neu-da` im Stylesheet. */
 const HERVORGEHOBEN = 3000;
@@ -95,7 +100,7 @@ type Props = {
 
 export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld }: Props) {
   const [ansicht, setAnsicht] = useState(() => beginne(empfaenger));
-  const [offen, setOffen] = useState(false);
+  const [offen, setOffen] = useState<'' | 'neu' | 'uebernehmen'>('');
   const [gelesen, setGelesen] = useState<number | null>(null);
   const [spaltenplatz, setSpaltenplatz] = useState<HTMLDivElement | null>(null);
   const { zeilen, auswahl, aufnahme, erwartet, neueId } = ansicht;
@@ -125,12 +130,12 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
     return () => clearTimeout(warte);
   }, [erwartet]);
 
-  const zahlen = useMemo(() => zaehle(zeilen), [zeilen]);
+  const zahlen = useMemo(() => zaehle(zeilen, auswahl.anlass), [zeilen, auswahl.anlass]);
   const sichtbar = useMemo(
     () => zeilen
       .filter(({ e }) => aufnahme.gehalten.has(e.id))
-      .map(({ e, stand, antwort, werte }): Zeile => ({
-        e, stand, antwort, bild: miniaturen[e.id], link: e.kuerzel && `${basis}/${e.kuerzel}`,
+      .map(({ e, anlass, stand, antwort, werte }): Zeile => ({
+        e, anlass, stand, antwort, bild: miniaturen[e.id], link: e.kuerzel && `${basis}/${e.kuerzel}`,
         halt: aufnahme.halt.get(e.id) ?? werte, neu: e.id === neueId,
       }))
       .sort(startordnung),
@@ -139,11 +144,19 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
 
   return (
     <>
-      <button type="button" className="taste haupt" aria-expanded={offen} aria-controls="anlegen" onClick={() => setOffen(!offen)}>
-        + Neue Person/Familie
-      </button>
+      <div className="tasten anfang">
+        {MEHRERE_ANLAESSE && (
+          <button type="button" className="taste" aria-expanded={offen === 'uebernehmen'} aria-controls="anlegen" onClick={() => setOffen(offen === 'uebernehmen' ? '' : 'uebernehmen')}>
+            Empfänger übernehmen
+          </button>
+        )}
+        <button type="button" className="taste haupt" aria-expanded={offen === 'neu'} aria-controls="anlegen" onClick={() => setOffen(offen === 'neu' ? '' : 'neu')}>
+          + Neue Person/Familie
+        </button>
+      </div>
       <div id="anlegen" hidden={!offen}>
-        {offen && (
+        {offen === 'uebernehmen' && <Uebernehmen zeilen={zeilen} />}
+        {offen === 'neu' && (
           <Anlegen
             sprachfeld={sprachfeld}
             onSenden={(name) => setAnsicht((a) => ({ ...a, erwartet: { name, bekannt: new Set(a.zeilen.map(({ e }) => e.id)), zurueck: false } }))}
@@ -160,6 +173,14 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
             </button>
           ))}
         </div>
+        {MEHRERE_ANLAESSE && (
+          <label className="anlassfilter">Anlass
+            <select className="feld" value={auswahl.anlass} onChange={(ev) => ordneNeu({ anlass: ev.target.value === 'alle' ? 'alle' : leseAnlass(ev.target.value) })}>
+              <option value="alle">Alle</option>
+              {KARTENANLAESSE.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </select>
+          </label>
+        )}
         <div className="suchen">
           <input
             className="feld"
@@ -183,8 +204,29 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
   );
 }
 
+const SCHLUESSEL_ANLASS = 'versand-anlass';
+
+/** Der zuletzt beim Anlegen gewählte Anlass. Wer zwanzig Geburtstage anlegt, soll ihn nicht zwanzigmal wählen. */
+function letzterAnlass(): Anlass {
+  try {
+    return leseAnlass(localStorage.getItem(SCHLUESSEL_ANLASS));
+  } catch {
+    return STANDARD_ANLASS;
+  }
+}
+
+function merkeAnlass(anlass: Anlass) {
+  try {
+    localStorage.setItem(SCHLUESSEL_ANLASS, anlass);
+  } catch {
+    // Gesperrter Speicher. Die Wahl gilt dann nur, solange das Formular offen ist.
+  }
+}
+
 function Anlegen({ sprachfeld, onSenden, onZurueck }: { sprachfeld: boolean; onSenden: (name: string) => void; onZurueck: () => void }) {
   const [stand, aktion, speichert] = useActionState(neuerEmpfaenger, LEER);
+  // Das Formular entsteht erst nach einem Klick, also immer im Browser.
+  const [anlass, setAnlass] = useState(letzterAnlass);
   const formular = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
@@ -222,6 +264,13 @@ function Anlegen({ sprachfeld, onSenden, onZurueck }: { sprachfeld: boolean; onS
         </select>
         {!sprachfeld && <small id="sprache-gesperrt">Gesperrt: In Baserow fehlt das Feld „Sprache“. Bis dahin sind alle Karten deutsch.</small>}
       </label>
+      {MEHRERE_ANLAESSE && (
+        <label>Anlass
+          <select className="feld" name="anlass" value={anlass} onChange={(ev) => { const wahl = leseAnlass(ev.target.value); setAnlass(wahl); merkeAnlass(wahl); }}>
+            {KARTENANLAESSE.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+          </select>
+        </label>
+      )}
       <button className="taste haupt" aria-disabled={speichert}>Anlegen</button>
       <span className="rueckmeldung breit" role="status">{speichert ? 'Wird angelegt …' : stand.angelegt && `Angelegt: ${stand.angelegt}`}</span>
       {stand.fehler && <p className="meldung breit" role="alert">{stand.fehler}</p>}

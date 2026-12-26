@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { STANDARD_ANLASS, anlassZu } from '@/lib/anlass';
 import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, istVerschickt } from '@/lib/typen';
 import Antwort from './Antwort';
@@ -20,7 +21,7 @@ export default function Kompaktliste({ zeilen, onLies }: { zeilen: readonly Zeil
 }
 
 function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void }) {
-  const { e, stand, antwort, bild, link, neu } = zeile;
+  const { e, anlass, stand, antwort, bild, link, neu } = zeile;
   const eintrag = useRef<HTMLLIElement>(null);
 
   // Rollt nur. Der Fokus bleibt im Formular, damit gleich der nächste Name folgen kann.
@@ -32,7 +33,8 @@ function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void
   const aufrufe = e.aufrufe > 0 && `(${e.aufrufe === 1 ? '1\u00a0Aufruf' : `${e.aufrufe}\u00a0Aufrufe`})`;
   const sprache = e.sprache ?? STANDARD_SPRACHE;
   const zeiten = [
-    // Deutsch ist der Normalfall und bleibt ungenannt, sonst stünde es in fast jedem Eintrag.
+    // Weihnachten und Deutsch sind der Normalfall und bleiben ungenannt, sonst stünden sie in fast jedem Eintrag.
+    anlass !== STANDARD_ANLASS && anlassZu(anlass).name,
     sprache !== STANDARD_SPRACHE && sprachName(sprache),
     verschickt && `verschickt ${verschickt}`,
     (geoeffnet || aufrufe) && ['geöffnet', geoeffnet, aufrufe].filter(Boolean).join(' '),

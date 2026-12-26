@@ -4,8 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { aendereEmpfaenger, empfaengerPerId } from '@/lib/baserow';
 import { LAENGEN, STANDARD, alsKartenJson, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
 import { kiAnschreiben, kiAnweisung } from '@/lib/ki';
-import { STANDARD_SPRACHE, type Sprache } from '@/lib/sprache';
-import type { Typ } from '@/lib/typen';
+import { STANDARD_SPRACHE } from '@/lib/sprache';
 import { istAngemeldet } from '@/lib/zugang';
 import { ANWEISUNG_LAENGE } from './formular';
 
@@ -63,9 +62,9 @@ export async function frageKi(roh: Eingaben, anweisung: string): Promise<{ fehle
   }
 }
 
-export async function verbessereAnschreiben(text: string, typ: Typ, sprache: Sprache): Promise<{ fehler: string; anschreiben?: string }> {
+export async function verbessereAnschreiben(roh: Eingaben): Promise<{ fehler: string; anschreiben?: string }> {
   if (!(await istAngemeldet())) return { fehler: NICHT_ANGEMELDET };
-  const stand = pruefeStand({ anschreiben: text, typ, sprache }, LEERER_STAND);
+  const stand = pruefeStand(roh, LEERER_STAND);
   if (!stand.anschreiben) return { fehler: 'Es gibt noch kein Anschreiben zum Verbessern.' };
   try {
     return { fehler: '', anschreiben: await kiAnschreiben(stand) };
