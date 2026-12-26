@@ -8,6 +8,7 @@
 // An der Fußkante schmilzt, was fällt.
 
 import { schriftZu } from '@/lib/schriften';
+import { WOERTERBUCH } from '@/lib/woerterbuch';
 import {
   kaestenVon, kantenVon, mischeZeichen, pfad, setzeText, versalien, zeichneAufBahn,
   type Feld, type Form, type Umriss, type Umrisszeichen,
@@ -55,6 +56,8 @@ const GRUSS_FUELLUNG = 0.52;
 const QUERSTRICH = 0.02;
 /** Geringste Breite eines Strichs im Verhältnis zur Höhe eines Teilchens. */
 const HAARSTRICH = 0.45;
+/** Stärken des fallenden Namens, an denen sein Kasten gemessen wird: 1 ist fett, 0 die normale Stärke. Fett zuerst. */
+const NAMENSSTAERKEN = [1, 0.75, 0.5, 0.25, 0];
 /** Rasterpunkte je px beim Abtasten der großen Buchstaben, auf breiten Feldern weniger. */
 const RASTER = 2;
 const RASTER_BREITE = 800;
@@ -331,7 +334,7 @@ export const zusammenfinden: Effekt = {
   periode: PERIODE,
   standbild: (RUHE.von + RUHE.bis) / 2,
   ruhe: RUHE,
-  baue: ({ feld, umriss, name }) => {
+  baue: ({ feld, umriss, name, sprache }) => {
     const z = zufall(99);
     const gedreht = feld.w <= feld.h;
     const lang = gedreht ? feld.h : feld.w;
@@ -349,7 +352,7 @@ export const zusammenfinden: Effekt = {
     const luft = LUFT * quer;
     const grussPlatz = quer - luft - (kanten.oben - kanten.unten) * massstabBei((gedreht ? NAME_HOCH.hoch : NAME_HOCH.quer) * quer);
 
-    const worte = ['Frohe', 'Weihnachten'].map((wort) => versalien(umriss, wort));
+    const worte = [WOERTERBUCH[sprache].gruss.zeile1, WOERTERBUCH[sprache].gruss.zeile2].map((wort) => versalien(umriss, wort, sprache));
     // Hochformat: jedes Wort in seiner Bahn. Querformat: ein Wort je Zeile oder beide in einer, es gilt, was die
     // Buchstaben weniger verzerrt.
     const gruss = gedreht
@@ -361,9 +364,18 @@ export const zusammenfinden: Effekt = {
     const massstab = massstabBei(quer - luft - gruss.hoch);
     const grundlinie = quer + kanten.unten * massstab;
     const nameAb = -kanten.links * massstab;
-    const kaesten = kaestenVon(namenssatz, () => breite, () => 1);
+    // Im Fallen wechselt die Stärke des Namens zwischen normal und fett. Der Kasten, um den ein Zeichen an der
+    // Fußkante schmilzt, umschließt deshalb alle diese Stärken: Nicht in jeder Schrift ist das fette Zeichen das
+    // größte, in einer Pixelschrift springen die Kanten mit der Stärke.
+    const kaesten = NAMENSSTAERKEN
+      .map((anteil) => kaestenVon(namenssatz, () => breite, () => normal + (1 - normal) * anteil))
+      .reduce((fett, leichter) => fett.map((kasten, i) => ({
+        mitte: kasten.mitte,
+        x0: Math.min(kasten.x0, leichter[i].x0), x1: Math.max(kasten.x1, leichter[i].x1),
+        y0: Math.min(kasten.y0, leichter[i].y0), y1: Math.max(kasten.y1, leichter[i].y1),
+      })));
 
-    const buchstaben = setzeText(umriss, versalien(umriss, name)).zeichen
+    const buchstaben = setzeText(umriss, versalien(umriss, name, sprache)).zeichen
       .filter((zeichen) => {
         const form = mischeZeichen(zeichen, breite, normal);
         // Ein Bindestrich, auf eine ganze Zelle gestreckt, wäre ein Klotz und kein Buchstabe.

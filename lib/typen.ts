@@ -1,4 +1,5 @@
 import { leseAntwort } from './antwort';
+import type { Sprache } from './sprache';
 
 /** Leer heißt „noch nicht gewählt“ und zählt überall als Familie. */
 export type Typ = 'person' | 'familie' | '';
@@ -13,6 +14,11 @@ export type Empfaenger = {
   kuerzel: string;
   /** Kürzel aus der Zeit vor den Kurzlinks. Verschickte Links verweisen noch darauf. */
   kuerzelAlt: string;
+  /**
+   * Sprache der Karte aus dem Feld `Sprache`, leer heißt Deutsch. `null` heißt: Das Feld fehlt in der Tabelle.
+   * Dann bleibt jede Karte deutsch, und die Sprache lässt sich nicht wählen.
+   */
+  sprache: Sprache | null;
   /** Eigener Intro-Text der Karte. Leer bedeutet Standardtext. */
   anschreiben: string;
   gruss: string;

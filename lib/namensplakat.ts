@@ -10,6 +10,7 @@ import { auftakt } from '@/components/effekte/quergelesen';
 import { nurZeichenbares, type Ctx } from '@/components/effekte/vertrag';
 import { ladeUmriss, type Feld, type Holer } from '@/components/umriss';
 import type { Look } from './karte';
+import type { Sprache } from './sprache';
 
 export type Pfad = { d: string; deckkraft: number };
 
@@ -48,13 +49,16 @@ function schreiber(stellen: number) {
   return { ctx: ctx as unknown as Ctx, pfade };
 }
 
-/** Der Name als Auftakt im Standbild, eingepasst in `feld`. `null` heißt: Die Schrift kennt kein Zeichen des Namens. */
-export async function namensplakat(name: string, look: Look, a: { feld: Feld; stellen: number }): Promise<Pfad[] | null> {
+/**
+ * Der Name als Auftakt im Standbild, eingepasst in `feld`. `null` heißt: Die Schrift kennt kein Zeichen des Namens.
+ * Der Auftakt setzt den Namen, wie er geschrieben ist. Die Sprache reist nur mit, weil jeder Effekt sie bekommt.
+ */
+export async function namensplakat(name: string, look: Look, a: { feld: Feld; stellen: number; sprache: Sprache }): Promise<Pfad[] | null> {
   const umriss = await ladeUmriss(look.schrift, [name], ausPublic);
   const sichtbar = umriss ? nurZeichenbares(umriss, name) : '';
   if (!umriss || !sichtbar) return null;
   const { ctx, pfade } = schreiber(a.stellen);
-  const plakat = auftakt.baue({ feld: a.feld, umriss, name: sichtbar, worte: [], absender: '' });
+  const plakat = auftakt.baue({ feld: a.feld, umriss, name: sichtbar, worte: [], absender: '', sprache: a.sprache });
   plakat.zeichne(ctx, {
     t: auftakt.standbild,
     dt: 0,

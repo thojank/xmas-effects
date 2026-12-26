@@ -3,6 +3,7 @@
 import { FARBVORLAGEN, leseHex, type Farben } from '@/lib/farben';
 import { BAUSTEINE, LAENGEN } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
+import { STANDARD_SPRACHE, leseSprache, type Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
 
 /** Fester Zeitpunkt für alle Kacheln, `ruhe` für das Standbild je Effekt, `null` für die laufende Schleife. */
@@ -12,6 +13,8 @@ export type Stand = {
   /** Wie getippt. Leer ist erlaubt, siehe `gezeigterName`. */
   name: string;
   schrift: string;
+  /** Sprache von Gruß, Sprüchen, Stichworten und Bedienung in den Kacheln. */
+  sprache: Sprache;
   /** `akzent` darf leer sein. */
   farben: Farben;
   t: Zeitwahl;
@@ -40,9 +43,12 @@ export const FORMATE: readonly (Format & { name: string })[] = [
 export const formatName = ({ b, h }: Format) => `${b}x${h}`;
 const leseFormat = (wert: string | undefined): Format => FORMATE.find((format) => formatName(format) === wert) ?? FORMATE[0];
 
-/** Drei Längen für die Kachel „Anschreiben“: der Standardtext, ein üblicher eigener Text und die volle Länge. */
+/**
+ * Drei Längen für die Kachel „Anschreiben“: der Standardtext, ein üblicher eigener Text und die volle Länge.
+ * Es sind Prüftexte für das Einpassen und bleiben deutsch, auch wenn der Bogen eine andere Sprache zeigt.
+ */
 export const BRIEFTEXTE = {
-  kurz: { name: 'kurz', text: standardAnschreiben('familie') },
+  kurz: { name: 'kurz', text: standardAnschreiben('familie', STANDARD_SPRACHE) },
   mittel: {
     name: 'mittel',
     text: 'Ihr Lieben, was für ein Jahr! Danke für die Abende am Küchentisch, für euren Übermut und für jedes Stück Kuchen. '
@@ -98,6 +104,7 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
   return {
     name: (wert('name') ?? ANFANGSNAME).replace(/\s+/g, ' ').slice(0, LAENGEN.name),
     schrift: schriftZu(wert('schrift')).id,
+    sprache: leseSprache(wert('sprache')),
     farben: {
       grund: leseFarbe(wert('grund')) ?? NACHT.grund,
       schrift: leseFarbe(wert('farbe')) ?? NACHT.schrift,
@@ -111,9 +118,10 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
 }
 
 /** Gegenstück zu `leseStand`, mit führendem Fragezeichen. */
-export function alsAdresse({ name, schrift, farben, t, gross, brief, format }: Stand): string {
+export function alsAdresse({ name, schrift, sprache, farben, t, gross, brief, format }: Stand): string {
   const angaben = new URLSearchParams({ name, schrift, grund: farben.grund.slice(1), farbe: farben.schrift.slice(1) });
   if (farben.akzent) angaben.set('akzent', farben.akzent.slice(1));
+  if (sprache !== STANDARD_SPRACHE) angaben.set('sprache', sprache);
   if (t !== null) angaben.set('t', String(t));
   if (gross) angaben.set('gross', gross);
   if (brief !== 'kurz') angaben.set('brief', brief);

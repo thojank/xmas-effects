@@ -44,6 +44,7 @@ export default async function Seite({ params }: { params: Promise<{ id: string }
       link={e.link}
       telefon={e.telefon}
       kiAktiv={kiAktiv}
+      sprachfeld={e.sprache !== null}
     />
   );
 }

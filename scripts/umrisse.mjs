@@ -32,11 +32,16 @@ const SCHRIFTEN = [
       { breite: [0, 10, 16], staerke: [0, 2, 10, 13, 16] },
     ],
   },
+  { id: 'schibsted-grotesk', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 5, 16] }] },
   { id: 'big-shoulders-display', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 4, 6, 10, 16] }] },
   { id: 'unbounded', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 5, 7, 11, 16] }] },
   { id: 'fraunces', paketdatei: 'standard', stuetzen: [{ breite: [0], staerke: [0, 4, 6, 10, 12, 16] }] },
   { id: 'playfair', paketdatei: 'standard', stuetzen: [{ breite: [0, 8, 16], staerke: [0, 9, 16] }] },
-  { id: 'martian-mono', paketdatei: 'wdth', stuetzen: [{ breite: [0, 16], staerke: [0, 5, 7, 16] }] },
+  { id: 'newsreader', paketdatei: 'opsz', stuetzen: [{ breite: [0], staerke: [0, 3, 5, 6, 13, 16] }] },
+  { id: 'cinzel', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 16] }] },
+  { id: 'roboto-slab', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 4, 6, 8, 16] }] },
+  { id: 'hepta-slab', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 2, 4, 9, 12, 14, 16] }] },
+  { id: 'pixelify-sans', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 16] }] },
 ];
 
 const bereich = (von, bis) => Array.from({ length: bis - von + 1 }, (_, i) => String.fromCodePoint(von + i));
@@ -44,9 +49,10 @@ const GRUNDSATZ = [
   ...bereich(0x41, 0x5a),
   ...bereich(0x61, 0x7a),
   ...bereich(0xc0, 0xff).filter((z) => z !== '×' && z !== '÷'),
-  ...'Œœ0123456789 &-–—.,:;!?()\'"„“”‚‘’…·ẞ',
+  ...'Œœ0123456789 &-–—.,:;!?¡¿()\'"„“”‚‘’…·ẞ',
 ];
-const ERWEITERT = [...bereich(0x100, 0x17f), ...bereich(0x218, 0x21b)].filter((z) => !GRUNDSATZ.includes(z));
+// « » braucht nur ein spanischer Spruch, und Sprüche stehen im Kleintext. Im Grundsatz kosteten sie jede Karte Platz.
+const ERWEITERT = [...bereich(0x100, 0x17f), ...bereich(0x218, 0x21b), ...'«»'].filter((z) => !GRUNDSATZ.includes(z));
 const PFLICHT = [...bereich(0x41, 0x5a), ...bereich(0x61, 0x7a), ...'ÄÖÜäöüß'];
 /** Wandern in die erweiterte Datei, wenn der Grundsatz sonst zu groß wird. */
 const SELTEN = [...'ÃÌÒÕÙÚÛÝÐÞðýþÿŒ\'"„“”‚‘():;—'];

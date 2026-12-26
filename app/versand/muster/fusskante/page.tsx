@@ -12,5 +12,7 @@ export const metadata: Metadata = { title: 'Fußkante prüfen', robots: { index:
 // Höhenprüfung zum Musterbogen. Angemeldet wird dort.
 export default async function Seite({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   if (!(await istAngemeldet())) notFound();
-  return <Pruefung stand={leseStand(await searchParams)} />;
+  const stand = leseStand(await searchParams);
+  // Je Sprache eine neue Prüfung, sonst blieben die Ergebnisse der vorigen stehen.
+  return <Pruefung key={stand.sprache} stand={stand} />;
 }

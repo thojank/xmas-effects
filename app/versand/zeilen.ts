@@ -5,6 +5,7 @@
 
 import { antwortStand, leseAntwort, type Antwort } from '@/lib/antwort';
 import type { Miniaturbild } from '@/lib/miniatur';
+import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, zustand, type Empfaenger, type Zustand } from '@/lib/typen';
 
 /** Leer sind `''` und bei `aufrufe` und `antwort` die 0. `status` ist nie leer. */
@@ -14,6 +15,8 @@ export type Sortierwerte = {
   name: string;
   /** Stelle in `ZUSTAENDE`. */
   status: number;
+  /** Anzeigename, also „Deutsch“, „Englisch“ oder „Spanisch“. */
+  sprache: string;
   verschickt: string;
   geoeffnet: string;
   aufrufe: number;
@@ -97,7 +100,15 @@ export const FILTER: Record<Filter, string> = { alle: 'Alle', ...ZUSTAENDE };
 export type Auswahl = { filter: Filter; suche: string };
 
 /** Ein Empfänger mit allem, was sich daraus einmal ausrechnen lässt. */
-export type Grundzeile = Pick<Zeile, 'e' | 'stand' | 'antwort'> & { werte: Sortierwerte; suchtexte: readonly string[] };
+export type Grundzeile = Pick<Zeile, 'e' | 'stand' | 'antwort'> & {
+  werte: Sortierwerte;
+  suchtexte: readonly string[];
+  /** Name der Sprache in Suchform. Er zählt nur als Wortanfang, siehe `pruefung`. */
+  sprache: string;
+};
+
+/** Ab so vielen Zeichen findet die Suche auch die Sprache. */
+const SPRACHE_AB = 3;
 
 const STAENDE = Object.keys(ZUSTAENDE) as Zustand[];
 
@@ -108,16 +119,18 @@ export function liesZeilen(empfaenger: readonly Empfaenger[]): Grundzeile[] {
   return empfaenger.map((e, platz) => {
     const stand = zustand(e);
     const antwort = leseAntwort(e.antwort);
+    const sprache = sprachName(e.sprache ?? STANDARD_SPRACHE);
     return {
       e,
       stand,
       antwort,
       werte: {
-        platz, name: e.name, status: STAENDE.indexOf(stand), verschickt: e.angeschrieben, geoeffnet: e.geoeffnet,
+        platz, name: e.name, status: STAENDE.indexOf(stand), sprache, verschickt: e.angeschrieben, geoeffnet: e.geoeffnet,
         aufrufe: e.aufrufe, antwort: antwortStand(antwort), notiz: e.notiz,
       },
       // Der gelesene Text, nicht das Rohfeld: Dessen Zeitstempel ist kein Treffer.
       suchtexte: [e.name, e.notiz, antwort.text].map(suchform),
+      sprache: suchform(sprache),
     };
   });
 }
@@ -131,7 +144,11 @@ export function zaehle(zeilen: readonly Grundzeile[]): Record<Filter, number> {
 /** Eine Prüfung für viele Zeilen, damit die Suche nur einmal in ihre Form gebracht wird. */
 function pruefung({ filter, suche }: Auswahl): (z: Grundzeile) => boolean {
   const gesucht = suchform(suche);
-  return (z) => (filter === 'alle' || z.stand === filter) && z.suchtexte.some((text) => text.includes(gesucht));
+  // Die Sprache zählt nur als Wortanfang und erst ab drei Zeichen: „sch“ steckt in allen drei Namen, und wer
+  // „Fischer“ sucht, soll unterwegs nicht jede englische und spanische Karte sehen.
+  const nachSprache = gesucht.length >= SPRACHE_AB;
+  return (z) => (filter === 'alle' || z.stand === filter)
+    && (z.suchtexte.some((text) => text.includes(gesucht)) || (nachSprache && z.sprache.startsWith(gesucht)));
 }
 
 /* ---------- Halten ---------- */

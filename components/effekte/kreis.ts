@@ -4,6 +4,8 @@
 // Zum Fuß hin ist nichts angeschnitten: Im Hochformat steht ein ganzer Ring genau auf der Fußkante, größere Ringe
 // zeigen nur ihren oberen Bogen und verlassen das Bild an den Seiten.
 
+import type { Sprache } from '@/lib/sprache';
+import { WOERTERBUCH, fuelle } from '@/lib/woerterbuch';
 import { kantenVon, laengeVon, setzeText, versalien, zeichneAufBahn, type Feld, type Satz, type Umriss } from '../umriss';
 import { PERIODE, weich, type Ctx, type Effekt } from './vertrag';
 
@@ -188,8 +190,8 @@ function stehtFrei(groesse: number, halb: number): boolean {
  * Der Namensring in der größten Schrift, bei der ein Name ganz in den oberen Bogen passt. `breit` und `hoch` begrenzen
  * den Bogen von der Mitte aus. Schriften mit Breitenachse dürfen dafür schmaler werden.
  */
-function baueNamensring(u: Umriss, name: string, breit: number, hoch: number, art: 'ganz' | 'halb'): Namensring {
-  const text = versalien(u, name);
+function baueNamensring(u: Umriss, name: string, sprache: Sprache, breit: number, hoch: number, art: 'ganz' | 'halb'): Namensring {
+  const text = versalien(u, name, sprache);
   const satz = setzeText(u, text);
   const anzahl = satz.zeichen.length;
   const setze = (breite: number, wiederholt: number, fein: number) => {
@@ -215,15 +217,15 @@ function baueNamensring(u: Umriss, name: string, breit: number, hoch: number, ar
 }
 
 /** Alle Ringe, dazu die Höhe ihrer gemeinsamen Mitte. */
-function baueRinge(u: Umriss, name: string, texte: readonly [string, string], feld: Feld): { cy: number; ringe: Lage[] } {
+function baueRinge(u: Umriss, name: string, texte: readonly [string, string], feld: Feld, sprache: Sprache): { cy: number; ringe: Lage[] } {
   const quer = feld.w > feld.h;
   const unten = feld.y + feld.h;
-  const mitte = baueNamensring(u, name, feld.w / 2, quer ? feld.h : feld.h / 2, quer ? 'halb' : 'ganz');
+  const mitte = baueNamensring(u, name, sprache, feld.w / 2, quer ? feld.h : feld.h / 2, quer ? 'halb' : 'ganz');
   const ringe: Lage[] = [{ ...mitte, akzent: true }];
   const schmal = u.hatBreite ? u.normal.breite * 0.5 : 0;
   const weit = (1 + u.normal.breite) / 2;
   const nachbar = (nummer: number, radius: number): Ring => {
-    const text = `${versalien(u, texte[nummer % 2])} · `;
+    const text = `${versalien(u, texte[nummer % 2], sprache)} · `;
     const breite: Verlauf = (hoehe) => weit + (schmal - weit) * hoehe;
     // Gegenphase zum Namensring: oben fein, unten kräftig.
     const setze = (wieOft: number, fein: number) => baueRing(u, text, wieOft, breite, (hoehe) => 1 + (fein - 1) * hoehe);
@@ -276,20 +278,21 @@ function baueRinge(u: Umriss, name: string, texte: readonly [string, string], fe
   }
 }
 
-/** Ersatz ohne Stichworte. Ab Juli zählt das kommende Jahr. */
-function jahreszeile(): string {
+/** Ersatz ohne Stichworte, `vorlage` trägt den Platzhalter `{jahr}`. Ab Juli zählt das kommende Jahr. */
+function jahreszeile(vorlage: string): string {
   const heute = new Date();
-  return `${heute.getFullYear() + (heute.getMonth() >= 6 ? 1 : 0)} kann kommen`;
+  return fuelle(vorlage, { jahr: heute.getFullYear() + (heute.getMonth() >= 6 ? 1 : 0) });
 }
 
 export const kreis: Effekt = {
   periode: PERIODE,
   standbild: (RUHE.von + RUHE.bis) / 2,
   ruhe: RUHE,
-  baue: ({ feld, umriss, name, worte }) => {
+  baue: ({ feld, umriss, name, worte, sprache }) => {
     const cx = feld.x + feld.w / 2;
     const quer = feld.w > feld.h;
-    const { cy, ringe } = baueRinge(umriss, name, ['Frohe Weihnachten', worte.join(' · ') || jahreszeile()], feld);
+    const { gruss } = WOERTERBUCH[sprache];
+    const { cy, ringe } = baueRinge(umriss, name, [gruss.ganz, worte.join(' · ') || jahreszeile(gruss.jahr)], feld, sprache);
     return {
       zeichne: (ctx, a) => {
         // Vom Ende des Ruhepunkts bis zu seinem nächsten Anfang, über die Naht der Schleife hinweg.

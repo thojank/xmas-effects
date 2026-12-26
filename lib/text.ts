@@ -1,4 +1,6 @@
+import { STANDARD_SPRACHE, anspracheVon, type Sprache } from './sprache';
 import { CODE_MUSTER, CODE_ZEICHEN, type Empfaenger, type Typ } from './typen';
+import { WOERTERBUCH } from './woerterbuch';
 
 /** Sechs Zufallszeichen ohne Namen. Würfelt neu, solange der Code schon vergeben ist. */
 export function neuerCode(vergeben: ReadonlySet<string>): string {
@@ -31,27 +33,28 @@ export function jetztInBerlin(): string {
   }).format(new Date());
 }
 
-/** Beide Fassungen sind ausgeschrieben, damit niemand „euch“ per Ersetzung in „dir“ verwandelt. */
-export function standardAnschreiben(typ: Typ): string {
-  return typ === 'person'
-    ? 'Wir wünschen dir frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.'
-    : 'Wir wünschen euch frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.';
+/** Je Sprache und Ansprache ausgeschrieben, damit niemand „euch“ per Ersetzung in „dir“ verwandelt. */
+export function standardAnschreiben(typ: Typ, sprache: Sprache): string {
+  return WOERTERBUCH[sprache].anschreiben[anspracheVon(typ)];
 }
 
-/** Frage nach dem Tipp auf „Danke“. Wie beim Anschreiben sind beide Fassungen ausgeschrieben. */
-export function rueckfrage(typ: Typ): string {
-  return typ === 'person' ? 'Magst du uns etwas zurückschreiben?' : 'Mögt ihr uns etwas zurückschreiben?';
+/** Frage nach dem Tipp auf „Danke“. Wie beim Anschreiben sind alle Fassungen ausgeschrieben. */
+export function rueckfrage(typ: Typ, sprache: Sprache): string {
+  return WOERTERBUCH[sprache].rueckfrage[anspracheVon(typ)];
 }
 
-export const ABSENDER = process.env.NEXT_PUBLIC_ABSENDER?.trim() || 'Die Jankowskis: Claudia, Thorsten, Arthur, Richard';
+/** Die deutsche Namenszeile. `NEXT_PUBLIC_ABSENDER` bleibt die Vorgabe für Deutsch, wie vor den Sprachen. */
+export const ABSENDER = process.env.NEXT_PUBLIC_ABSENDER?.trim() || WOERTERBUCH[STANDARD_SPRACHE].absender;
 
-/** Beschreibung des Links im Messenger, unter dem Titel „Für {Name}“. */
-export const LINKTEXT = 'Frohe Weihnachten von den Jankowskis';
+/** Namenszeile einer Karte. Englisch und Spanisch kommen immer aus dem Wörterbuch: Die Variable kennt nur eine Sprache. */
+export function absenderIn(sprache: Sprache): string {
+  return sprache === STANDARD_SPRACHE ? ABSENDER : WOERTERBUCH[sprache].absender;
+}
 
 export type Absender = { gross: string; klein: string };
 
 /** Trennt am ersten Doppelpunkt: „Die Jankowskis“ steht groß, die einzelnen Namen stehen klein. */
-export function absenderTeile(text: string = ABSENDER): Absender {
+export function absenderTeile(text: string): Absender {
   const stelle = text.indexOf(':');
   if (stelle < 0) return { gross: text.trim(), klein: '' };
   return { gross: text.slice(0, stelle).trim(), klein: text.slice(stelle + 1).trim() };

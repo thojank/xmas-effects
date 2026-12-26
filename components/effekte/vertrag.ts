@@ -32,7 +32,11 @@
 // - Abstufungen entstehen nur über `ctx.globalAlpha`, das danach wieder 1 ist.
 // - Einpassen: `kantenVon` misst einen Satz in Einheiten des Gevierts (1000 je Schriftgröße). Auf die Breite w passt
 //   er mit der Schriftgröße `1000 * w / (rechts - links)`. Gemessen wird in `baue`.
-// - Versalien nur über `versalien()`. Unter 24 px mindestens die Stärke `umriss.normal.staerke`. Keine Konturen.
+// - Versalien nur über `versalien()`, mit `v.sprache`. Unter 24 px mindestens die Stärke `umriss.normal.staerke`. Keine Konturen.
+// - Stärke 0 ist das leichte Ende der Achse, bei Schibsted Grotesk, Cinzel und Pixelify Sans also schon die normale
+//   Stärke 400. Reicht eine Achse tiefer, als ein Strich trägt (Hepta Slab ab 1), hebt der Zeichenkern alles unter
+//   `Schrift.feinste` selbst an. Ein Effekt staffelt deshalb über 0 bis 1. Eine feste Stärke rechnet er mit
+//   `lageAufAchse` um, nie von Hand.
 //
 // Ausweichen
 // - Nur der Schluss: Nach „Danke“ braucht der Rückkanal Platz über dem Fuß. `weiche(hoehe, anteil)` lässt das Plakat
@@ -42,6 +46,7 @@
 // - Ohne Aufruf gilt das ganze Feld. Wer `weiche` nicht kennt, wird von `szenen.ts` als Ganzes verkleinert.
 
 import type { Farben } from '@/lib/farben';
+import type { Sprache } from '@/lib/sprache';
 import { setzeText, type Feld, type Form, type Umriss } from '../umriss';
 
 export type Ctx = CanvasRenderingContext2D;
@@ -52,8 +57,10 @@ export type Zeiger = { x: number; y: number; vx: number; vy: number; aktiv: bool
 /**
  * Was `baue` bekommt. `name` hat mindestens ein sichtbares Zeichen, und jeder Teil aus `teileName(name)` ist mit
  * `umriss` zeichenbar. `worte` sind die Stichworte der Karte und dürfen fehlen, den Ersatz wählt der Effekt.
+ * `sprache` ist die Sprache der Karte: Gruß und Ersatz-Stichworte kommen aus `WOERTERBUCH[v.sprache]`, und
+ * `versalien()` braucht sie für das ẞ. Kein Effekt trägt einen eigenen Text, der zum Empfänger geht.
  */
-export type Vorgabe = { feld: Feld; umriss: Umriss; name: string; worte: readonly string[]; absender: string };
+export type Vorgabe = { feld: Feld; umriss: Umriss; name: string; worte: readonly string[]; absender: string; sprache: Sprache };
 
 /** Was sich je Bild ändert. `stoss` kommt vom Schütteln. Nur lesen: `szenen.ts` setzt ihn nach `rechne` zurück. */
 export type Augenblick = {

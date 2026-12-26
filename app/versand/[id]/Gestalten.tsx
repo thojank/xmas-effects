@@ -4,12 +4,13 @@ import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { BAUSTEINE, alsEntwurf, zufallsVorschlag, type Einstellung, type Kartenstand } from '@/lib/karte';
+import type { Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
 import { ZUSTAENDE, type Typ, type Zustand } from '@/lib/typen';
 import KurzLink from '../KurzLink';
 import { frageKi, speichereKarte, verbessereAnschreiben, type Eingaben } from './aktionen';
 import { BlattAnschreiben, BlattAuftakt, BlattSchluss, BlattSzenen } from './Blaetter';
-import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitTyp, mitVorschlag, type Formular } from './formular';
+import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitAnsprache, mitVorschlag, type Formular } from './formular';
 import Vorschau from './Vorschau';
 
 type Props = {
@@ -22,6 +23,8 @@ type Props = {
   link: string;
   telefon: string;
   kiAktiv: boolean;
+  /** Die Tabelle hat das Feld `Sprache`. Ohne es ist die Wahl gesperrt. */
+  sprachfeld: boolean;
 };
 
 type Station = { id: string; art: string; name: string };
@@ -39,7 +42,7 @@ function stationenAus(szenen: string[]): Station[] {
 
 const nichtErreichbar = 'Der Server ist nicht erreichbar.';
 
-export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, stand, link, telefon, kiAktiv }: Props) {
+export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, stand, link, telefon, kiAktiv, sprachfeld }: Props) {
   const [{ form, vorher }, setBlatt] = useState<{ form: Formular; vorher: Formular | null }>(() => ({
     form: alsFormular(stand, link, telefon),
     vorher: null,
@@ -96,8 +99,11 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   const waehleTyp = (typ: Typ) => {
     // Das Auswahlfeld verschwindet mit dem Wechsel zum Anschreiben. Der Fokus geht mit auf dessen Reiter.
     fokusFolgt.current = true;
-    aendere((f) => mitTyp(f, typ), 'anschreiben');
+    aendere((f) => mitAnsprache(f, { typ }), 'anschreiben');
   };
+
+  // Bleibt am Auftakt: Dort wechselt die Zeile unter dem Namen sofort, und das Auswahlfeld behält den Fokus.
+  const waehleSprache = (sprache: Sprache) => aendere((f) => mitAnsprache(f, { sprache }));
 
   const speichere = async () => {
     if (arbeitet || !offen) return;
@@ -138,9 +144,9 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
     setArbeitet('verbessern');
     setFehler('');
     setMeldung('Das Modell denkt nach …');
-    const text = form.anschreiben.trim() || standardAnschreiben(form.typ);
+    const text = form.anschreiben.trim() || standardAnschreiben(form.typ, form.sprache);
     const antwort: Awaited<ReturnType<typeof verbessereAnschreiben>> =
-      await verbessereAnschreiben(text, form.typ).catch(() => ({ fehler: nichtErreichbar }));
+      await verbessereAnschreiben(text, form.typ, form.sprache).catch(() => ({ fehler: nichtErreichbar }));
     setArbeitet('');
     setMeldung('');
     const { anschreiben } = antwort;
@@ -153,7 +159,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
 
   const wuerfle = () => {
     if (arbeitet) return;
-    const einstellung = zufallsVorschlag(form.einstellung);
+    const einstellung = zufallsVorschlag(form.einstellung, form.sprache);
     uebernimm((f) => ({ ...f, einstellung }), einstellung.szenen[0], '');
   };
 
@@ -225,7 +231,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         </div>
         <div className="pult" id="blatt" role="tabpanel" aria-labelledby={`reiter-${station.id}`}>
           {station.id === 'auftakt' && (
-            <BlattAuftakt form={form} kartenname={kartenname} typOffen={gespeichert.typ === ''} aendere={(teil) => aendere((f) => ({ ...f, ...teil }))} stelleEin={stelleEin} waehleTyp={waehleTyp} />
+            <BlattAuftakt form={form} kartenname={kartenname} typOffen={gespeichert.typ === ''} aendere={(teil) => aendere((f) => ({ ...f, ...teil }))} stelleEin={stelleEin} waehleTyp={waehleTyp} sprachfeld={sprachfeld} waehleSprache={waehleSprache} />
           )}
           {station.id === 'anschreiben' && (
             <BlattAnschreiben
@@ -239,7 +245,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
           )}
           {station.id === 'schluss' && <BlattSchluss gruss={form.gruss} aendere={(gruss) => aendere((f) => ({ ...f, gruss }))} />}
           {!['auftakt', 'anschreiben', 'schluss'].includes(station.id) && (
-            <BlattSzenen einstellung={form.einstellung} station={station.id} stelleEin={stelleEin} melde={setMeldung} />
+            <BlattSzenen einstellung={form.einstellung} sprache={form.sprache} station={station.id} stelleEin={stelleEin} melde={setMeldung} />
           )}
         </div>
       </div>

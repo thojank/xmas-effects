@@ -15,6 +15,7 @@ import {
   type SuppressNavigableCallbackParams,
 } from 'ag-grid-community';
 import { AgGridReact, type CustomCellRendererProps } from 'ag-grid-react';
+import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, istVerschickt, type Typ } from '@/lib/typen';
 import Antwort from './Antwort';
 import KurzLink from './KurzLink';
@@ -110,6 +111,8 @@ const Kurzlink = ({ data }: Zelle) => data && (data.link
   ? <KurzLink id={data.e.id} link={data.link} verschickt={istVerschickt(data.e)} />
   : <small>Noch kein Kurzlink. Er entsteht beim nächsten Laden dieser Seite.</small>);
 
+const Sprache = ({ data }: Zelle) => data && sprachName(data.e.sprache ?? STANDARD_SPRACHE);
+
 const Notiz = ({ data }: Zelle) => data && <span className="notiz" title={data.e.notiz}>{data.e.notiz}</span>;
 const Telefon = ({ data }: Zelle) => data && data.e.telefon;
 
@@ -134,7 +137,7 @@ const ohneKnopf = ({ node }: SuppressNavigableCallbackParams<Zeile>) =>
 
 /* ---------- Spalten ---------- */
 
-type Spalte = 'karte' | 'name' | 'status' | 'verschickt' | 'geoeffnet' | 'aufrufe' | 'antwort' | 'kurzlink' | 'notiz' | 'telefon';
+type Spalte = 'karte' | 'name' | 'status' | 'verschickt' | 'geoeffnet' | 'aufrufe' | 'antwort' | 'kurzlink' | 'sprache' | 'notiz' | 'telefon';
 
 /** AG Grid sortiert bei neuen Daten von selbst neu. Verglichen wird deshalb der gehaltene Stand, siehe zeilen.ts. */
 const nach = (spalte: Sortierspalte): Pick<ColDef<Zeile>, 'sortable' | 'comparator'> => ({
@@ -160,6 +163,8 @@ const SPALTEN: (ColDef<Zeile> & { colId: Spalte; headerName: string })[] = [
     colId: 'kurzlink', headerName: 'Kurzlink', width: 264, minWidth: 264, maxWidth: 360, cellRenderer: Kurzlink, cellClass: 'zelle-kurzlink',
     suppressNavigable: ({ data }) => !data?.link,
   },
+  // Gleich nach dem Kurzlink und nie davor: Bis dorthin reicht, was ab 720 px ohne Rollen zu sehen sein muss.
+  { colId: 'sprache', headerName: 'Sprache', width: 104, minWidth: 96, cellRenderer: Sprache, ...nach('sprache') },
   { colId: 'verschickt', headerName: 'Verschickt', width: 124, minWidth: 104, cellRenderer: Verschickt, cellClass: 'zahl', ...nach('verschickt') },
   { colId: 'geoeffnet', headerName: 'Geöffnet', width: 124, minWidth: 104, cellRenderer: Geoeffnet, cellClass: 'zahl', ...nach('geoeffnet') },
   {
@@ -188,6 +193,10 @@ const STANDARD: Spaltenstand = { versteckt: ['notiz', 'telefon'], breiten: [] };
 /**
  * Standardbreiten vor Fassung 2. Gespeichert werden immer alle Breiten, auch wenn man nur eine Spalte ausblendet. Diese
  * Werte hat also meist niemand gewählt, und mit ihnen ragte der Kurzlink bei 720 px wieder aus der Tabelle.
+ *
+ * Die Spalte „Sprache“ kam später dazu und braucht keine neue Fassung: Gemerkt sind nur Breiten und Ausgeblendetes,
+ * nie die Reihenfolge. Eine Spalte, die der Speicher nicht kennt, steht deshalb an ihrem Platz, sichtbar und in
+ * Standardbreite.
  */
 const FASSUNG = 2;
 const FRUEHER: Partial<Record<Spalte, number>> = { name: 208, status: 128, kurzlink: 288 };

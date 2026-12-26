@@ -1,9 +1,11 @@
 import type { Metadata } from 'next';
+import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import Karte from '@/components/Karte';
 import { empfaengerPerKuerzel } from '@/lib/baserow';
 import { fuerKarte, leseEntwurf, standVon } from '@/lib/karte';
-import { LINKTEXT } from '@/lib/text';
+import { STANDARD_SPRACHE, spracheDesBrowsers } from '@/lib/sprache';
+import { WOERTERBUCH, fuelle } from '@/lib/woerterbuch';
 import { istAngemeldet } from '@/lib/zugang';
 
 export const dynamic = 'force-dynamic';
@@ -19,9 +21,16 @@ const einzeln = (wert: string | string[] | undefined) => (typeof wert === 'strin
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
   const e = await empfaengerPerKuerzel(code).catch(() => null);
-  if (!e) return { title: 'Frohe Weihnachten' };
-  const titel = `Für ${e.name}`;
-  return { title: titel, description: LINKTEXT, openGraph: { title: titel, description: LINKTEXT, type: 'website' } };
+  if (!e) {
+    // Ohne Karte gibt es keinen Empfänger, also zählt die Sprache des Browsers, wie auf der Seite „Nicht gefunden“.
+    // Browser bekommen den Titel von hier, nicht aus `not-found.tsx`.
+    const { fehlt } = WOERTERBUCH[spracheDesBrowsers((await headers()).get('accept-language'))];
+    return { title: fehlt.titel, description: fehlt.text };
+  }
+  // Titel und Beschreibung des Links in der Sprache des Empfängers.
+  const w = WOERTERBUCH[e.sprache ?? STANDARD_SPRACHE];
+  const titel = fuelle(w.titel.fuer, { name: e.name });
+  return { title: titel, description: w.linkBeschreibung, openGraph: { title: titel, description: w.linkBeschreibung, type: 'website' } };
 }
 
 export default async function Seite({ params, searchParams }: Props) {

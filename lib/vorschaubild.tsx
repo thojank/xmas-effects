@@ -8,10 +8,16 @@ import { ImageResponse } from 'next/og';
 import type { Feld } from '@/components/umriss';
 import type { Look } from './karte';
 import { namensplakat } from './namensplakat';
-import { absenderTeile } from './text';
+import { STANDARD_SPRACHE, type Sprache } from './sprache';
+import { absenderIn, absenderTeile } from './text';
+import { WOERTERBUCH } from './woerterbuch';
 
 export const BILDGROESSE = { width: 1200, height: 630 };
-export const BILDTEXT = 'Frohe Weihnachten';
+/**
+ * Alt-Text des Bildes, für jede Karte der deutsche Gruß. Einen Alt-Text je Sprache gäbe es in Next nur über
+ * `generateImageMetadata`, und das änderte die Bildadresse schon verschickter Karten.
+ */
+export const BILDTEXT = WOERTERBUCH[STANDARD_SPRACHE].gruss.ganz;
 
 const RAND = 48;
 /** Größe der kleinen Zeile in px. WhatsApp zeigt das Bild etwa 300 bis 500 px breit, dann bleiben 10 bis 17 px. */
@@ -26,10 +32,13 @@ const kleinschrift = Promise.all(
   ['latin', 'latin-ext'].map((satz) => readFile(join(SCHRIFTORDNER, `instrument-serif-${satz}-400-normal.woff`))),
 );
 
-/** Das Bild für eine Karte. Ohne Umrisse steht der Name in der Kleinschrift, damit nie ein leeres Bild entsteht. */
-export async function vorschaubild(name: string, look: Look): Promise<ImageResponse> {
+/**
+ * Das Bild für eine Karte, die kleine Zeile in ihrer Sprache. Ohne Umrisse steht der Name in der Kleinschrift,
+ * damit nie ein leeres Bild entsteht.
+ */
+export async function vorschaubild(name: string, look: Look, sprache: Sprache): Promise<ImageResponse> {
   const { grund, schrift } = look.farben;
-  const [pfade, [latin, erweitert]] = await Promise.all([namensplakat(name, look, { feld: PLAKAT, stellen: 1 }).catch(() => null), kleinschrift]);
+  const [pfade, [latin, erweitert]] = await Promise.all([namensplakat(name, look, { feld: PLAKAT, stellen: 1, sprache }).catch(() => null), kleinschrift]);
   const { width, height } = BILDGROESSE;
   return new ImageResponse(
     (
@@ -44,7 +53,7 @@ export async function vorschaubild(name: string, look: Look): Promise<ImageRespo
           <div style={{ position: 'absolute', left: RAND, top: RAND, width: PLAKAT.w, fontSize: 200, lineHeight: 1 }}>{name}</div>
         )}
         <div style={{ position: 'absolute', left: RAND, bottom: RAND - 8, fontSize: KLEIN, lineHeight: 1.2 }}>
-          {`${BILDTEXT} · ${absenderTeile().gross}`}
+          {`${WOERTERBUCH[sprache].gruss.ganz} · ${absenderTeile(absenderIn(sprache)).gross}`}
         </div>
       </div>
     ),

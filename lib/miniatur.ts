@@ -7,6 +7,7 @@ import { teileBahnen } from '@/components/effekte/quergelesen';
 import { stelleQuer, type Feld, type Kanten } from '@/components/umriss';
 import { fuerKarte, standVon, type Look } from './karte';
 import { namensplakat } from './namensplakat';
+import type { Sprache } from './sprache';
 import type { Empfaenger } from './typen';
 import { UMRISSDATEIEN } from './umrissdateien';
 
@@ -24,11 +25,12 @@ const FLAECHE = { w: 390, h: 780 };
 const RAND = 20;
 const FELD: Feld = { x: RAND, y: RAND, w: FLAECHE.w - 2 * RAND, h: FLAECHE.h - 2 * RAND };
 
-function ansicht(e: Empfaenger): { name: string; look: Look } {
-  const { name, look } = fuerKarte(standVon(e));
-  return { name, look };
+function ansicht(e: Empfaenger): { name: string; look: Look; sprache: Sprache } {
+  const { name, look, sprache } = fuerKarte(standVon(e));
+  return { name, look, sprache };
 }
 
+// Ohne die Sprache: Der Auftakt zeigt nur den Namen, und die Adressen der Miniaturen sollen bleiben, wie sie sind.
 function schluesselZu({ name, look }: { name: string; look: Look }): string {
   const { grund, schrift, akzent } = look.farben;
   const { grundsatz, erweitert } = UMRISSDATEIEN[look.schrift];
@@ -82,10 +84,10 @@ function ersatz(name: string): string {
 
 /** Das vollständige SVG. Ohne Umrisse steht der Name in einer Serifenschrift da, damit nie ein leeres Bild entsteht. */
 export async function zeichneMiniatur(e: Empfaenger): Promise<string> {
-  const { name, look } = ansicht(e);
+  const { name, look, sprache } = ansicht(e);
   const { grund, schrift } = look.farben;
   // Ein Fehler beim Zeichnen zählt wie fehlende Umrisse, wie bei der Linkvorschau.
-  const pfade = await namensplakat(name, look, { feld: FELD, stellen: 0 }).catch(() => null);
+  const pfade = await namensplakat(name, look, { feld: FELD, stellen: 0, sprache }).catch(() => null);
   const inhalt = pfade
     ? pfade.map(({ d, deckkraft }) => `<path d="${d}"${deckkraft < 1 ? ` fill-opacity="${deckkraft}"` : ''}/>`).join('')
     : `<g font-family="Georgia, 'Times New Roman', serif">${ersatz(name)}</g>`;

@@ -4,18 +4,18 @@ import type { Empfaenger } from '@/lib/typen';
 // Private Felder tragen „merktext“, damit ein Leck im Quelltext der Karte auffällt.
 const ANFANG: Empfaenger[] = [
   {
-    id: 1, name: 'Mara', typ: 'person', telefon: '0171 0000001', link: 'https://www.instagram.com/merktext.link.mara',
+    id: 1, name: 'Mara', typ: 'person', sprache: 'de', telefon: '0171 0000001', link: 'https://www.instagram.com/merktext.link.mara',
     kuerzel: 'k7m3xq', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
     aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-mara', karte: '',
   },
   {
-    id: 2, name: 'Familie Müller', typ: '', telefon: '', link: '',
+    id: 2, name: 'Familie Müller', typ: '', sprache: 'de', telefon: '', link: '',
     kuerzel: 'mueller-h4tz', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
     aufrufe: 0, danke: '', antwort: '', notiz: '', karte: '',
   },
   {
     // Karte aus der Zeit vor den Kurzlinks: ohne Palette, mit eigenen Sprüchen und Instagram-Namen.
-    id: 3, name: 'Jonas Beispiel', typ: 'person', telefon: '+49 171 0000003', link: '',
+    id: 3, name: 'Jonas Beispiel', typ: 'person', sprache: 'de', telefon: '+49 171 0000003', link: '',
     kuerzel: 'jonas-p7wd', kuerzelAlt: '', anschreiben: '', gruss: 'Danke für die gemeinsamen Touren in diesem Jahr.',
     status: '', angeschrieben: '', geoeffnet: '', aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-jonas',
     karte: JSON.stringify({
@@ -26,6 +26,27 @@ const ANFANG: Empfaenger[] = [
       insta: 'merktext.insta.jonas',
       notiz: 'merktext-kartennotiz-jonas',
     }),
+  },
+  // Je Sprache eine Person und mehrere, für alles, was Englisch und Spanisch anders machen als Deutsch.
+  {
+    id: 4, name: 'Emily Carter', typ: 'person', sprache: 'en', telefon: '+44 7700 900004', link: 'https://www.instagram.com/merktext.link.emily',
+    kuerzel: 'emc4rt', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-emily', karte: '',
+  },
+  {
+    id: 5, name: 'The Hartley Family', typ: 'familie', sprache: 'en', telefon: '', link: '',
+    kuerzel: 'hrt7fy', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-hartley', karte: '',
+  },
+  {
+    id: 6, name: 'Lucía Romero', typ: 'person', sprache: 'es', telefon: '+34 000 000 006', link: 'https://www.instagram.com/merktext.link.lucia',
+    kuerzel: 'ucm8ra', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-lucia', karte: '',
+  },
+  {
+    id: 7, name: 'Familia Ortega', typ: 'familie', sprache: 'es', telefon: '', link: '',
+    kuerzel: 'rtg9fa', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-ortega', karte: '',
   },
 ];
 
