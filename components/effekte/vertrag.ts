@@ -33,6 +33,13 @@
 // - Einpassen: `kantenVon` misst einen Satz in Einheiten des Gevierts (1000 je Schriftgröße). Auf die Breite w passt
 //   er mit der Schriftgröße `1000 * w / (rechts - links)`. Gemessen wird in `baue`.
 // - Versalien nur über `versalien()`. Unter 24 px mindestens die Stärke `umriss.normal.staerke`. Keine Konturen.
+//
+// Ausweichen
+// - Nur der Schluss: Nach „Danke“ braucht der Rückkanal Platz über dem Fuß. `weiche(hoehe, anteil)` lässt das Plakat
+//   dann schon `hoehe` px unter `feld.y` enden statt bei `feld.h`. Es bleibt dabei ganz sichtbar.
+// - Die Karte ruft `weiche` vor `zeichne` auf, solange sich etwas ändert. `anteil` läuft von 0 bis 1 und ist schon
+//   geglättet. Eine neue `hoehe` beginnt bei dem Stand, der gerade zu sehen ist, auch mitten im Übergang.
+// - Ohne Aufruf gilt das ganze Feld. Wer `weiche` nicht kennt, wird von `szenen.ts` als Ganzes verkleinert.
 
 import type { Farben } from '@/lib/farben';
 import { setzeText, type Feld, type Form, type Umriss } from '../umriss';
@@ -60,7 +67,12 @@ export type Augenblick = {
   stoss: { x: number; y: number };
 };
 
-export type Zeichner = { rechne?: (a: Augenblick) => void; zeichne: (ctx: Ctx, a: Augenblick) => void };
+export type Zeichner = {
+  rechne?: (a: Augenblick) => void;
+  zeichne: (ctx: Ctx, a: Augenblick) => void;
+  /** Siehe „Ausweichen“. Der Übergang ist der einzige Zustand, den ein Plakat ohne Physik hat. */
+  weiche?: (hoehe: number, anteil: number) => void;
+};
 
 export type Effekt = {
   /** Länge der Schleife in Einheiten von `t`, `null` nur bei Physik. */

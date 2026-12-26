@@ -9,9 +9,13 @@
 //   über den Bildrand. Anschnitt gibt es dabei nur oben oder rechts, nie am Fuß.
 // - Bringt das Hochformat quer gelesen zu wenig, stehen die Bahnen waagerecht.
 // Mit Wiederholung ist genau eine Bahn die kräftigste, alle anderen sind sichtbar feiner (Entscheidung E4).
+//
+// Am Schluss macht das Plakat dem Rückkanal Platz (`weiche`): Es wird für das niedrigere Feld neu aufgebaut, in
+// derselben Richtung und Schriftbreite. Der Name wird dabei kleiner, und was frei wird, füllen weitere feine Bahnen.
+// Dazwischen wandern alle Bahnen von ihrem alten Platz an den neuen.
 
 import { kantenVon, setzeText, stelleQuer, zeichneQuer, type Bahnlage, type Feld, type Kanten, type Satz, type Umriss } from '../umriss';
-import { PERIODE, phase, teileName, verbindeTeile, type Effekt, type Zeichner } from './vertrag';
+import { PERIODE, phase, teileName, verbindeTeile, type Ctx, type Effekt, type Zeichner } from './vertrag';
 
 const HOECHSTENS_BAHNEN = 4;
 /** Versatz der Welle von Zeichen zu Zeichen, über alle Bahnen fortgezählt. */
@@ -357,22 +361,149 @@ function entscheide(v: Vorgabe): Aufbau {
   return waagerecht.flaeche > VORTEIL_WAAGERECHT * quer.flaeche ? waagerecht.aufbau : quer.aufbau;
 }
 
+// ---------------------------------------------------------------- Ausweichen
+
+/** Eine Bahn, wie sie in einem Bild steht. Mitten im Übergang mischt sich ihre Stärke aus zwei Wellen. */
+type Spur = {
+  satz: Satz;
+  lage: Bahnlage;
+  staerken: { welle: Welle; ab: number; gewicht: number }[];
+  deckkraft: number;
+};
+/** Alle Bahnen eines Bildes samt der Feldhöhe, zu der ihre Lagen gehören. Der Schlüssel nennt die Rolle der Bahn. */
+type Stand = { hoehe: number; spuren: Map<string, Spur> };
+/** Ein Aufbau und das Feld, für das er entworfen ist. */
+type Fassung = { aufbau: Aufbau; feld: Feld };
+
+const zwischen = (a: number, b: number, anteil: number) => a + (b - a) * anteil;
+
+/** Wo die Bahnen einer Fassung in diesem Augenblick stehen. */
+function standVon({ aufbau, feld }: Fassung, breite: number, p: number): Stand {
+  const { saetze, wellen, haupt: n, hinter, baender } = aufbau;
+  let anfang = 0;
+  const ab = saetze.map((satz) => {
+    anfang += satz.zeichen.length;
+    return anfang - satz.zeichen.length;
+  });
+  const kanten = saetze.map((satz, bahn) => kantenVon(satz, () => breite, (i) => staerke(wellen[bahn], p, ab[bahn] + i)));
+  const lagen = ordne(aufbau, feld, kanten);
+  // Hauptbahn, Wiederholung hinter einer Hauptbahn, Band, Artikel: So finden sich die Bahnen zweier Fassungen.
+  const rolle = (bahn: number) => {
+    if (bahn < n) return `haupt ${bahn}`;
+    if (bahn < n + hinter.length) return `hinter ${hinter[bahn - n]}`;
+    return bahn < n + hinter.length + baender ? `band ${bahn - n - hinter.length}` : 'artikel';
+  };
+  const spuren = new Map<string, Spur>();
+  saetze.forEach((satz, bahn) => {
+    spuren.set(rolle(bahn), { satz, lage: lagen[bahn], staerken: [{ welle: wellen[bahn], ab: ab[bahn], gewicht: 1 }], deckkraft: 1 });
+  });
+  return { hoehe: feld.h, spuren };
+}
+
+/**
+ * Der Stand auf dem Weg von `von` nach `nach`. Bahnen, die es auf beiden Seiten gibt, wandern. Eine Bahn, die nur
+ * eine Seite kennt, steht auf der anderen dort, wo sie stünde, wenn das ganze Plakat maßstäblich größer oder kleiner
+ * wäre, und ist dort unsichtbar: So rücken neue feine Bahnen vom Rand herein, statt aufzutauchen.
+ */
+function mische(von: Stand, nach: Stand, anteil: number, feld: Feld, gedreht: boolean): Stand {
+  const ecke = gedreht ? feld.x : feld.y;
+  const massstaeblich = ({ s, an, ab = 0 }: Bahnlage, f: number): Bahnlage => ({ s: s * f, an: ecke + (an - ecke) * f, ab: ab * f });
+  const spuren = new Map<string, Spur>();
+  for (const rolle of new Set([...von.spuren.keys(), ...nach.spuren.keys()])) {
+    const [a, b] = [von.spuren.get(rolle), nach.spuren.get(rolle)];
+    const eine = (a ?? b) as Spur;
+    const alt = a?.lage ?? massstaeblich(eine.lage, von.hoehe / nach.hoehe);
+    const neu = b?.lage ?? massstaeblich(eine.lage, nach.hoehe / von.hoehe);
+    spuren.set(rolle, {
+      // Die Wiederholungen beider Seiten beginnen gleich, die längere reicht für beide.
+      satz: a && b && b.satz.zeichen.length > a.satz.zeichen.length ? b.satz : eine.satz,
+      lage: { s: zwischen(alt.s, neu.s, anteil), an: zwischen(alt.an, neu.an, anteil), ab: zwischen(alt.ab ?? 0, neu.ab ?? 0, anteil) },
+      staerken: [
+        ...(a ?? eine).staerken.map((teil) => ({ ...teil, gewicht: teil.gewicht * (1 - anteil) })),
+        ...(b ?? eine).staerken.map((teil) => ({ ...teil, gewicht: teil.gewicht * anteil })),
+      ].filter((teil) => teil.gewicht > 0.001),
+      deckkraft: zwischen(a?.deckkraft ?? 0, b?.deckkraft ?? 0, anteil),
+    });
+  }
+  return { hoehe: zwischen(von.hoehe, nach.hoehe, anteil), spuren };
+}
+
+function zeichneStand(ctx: Ctx, stand: Stand, feld: Feld, a: { gedreht: boolean; breite: number; p: number }): void {
+  const zeichneSpuren = (spuren: readonly Spur[]) => {
+    if (!spuren.length) return;
+    let anfang = 0;
+    const ab = spuren.map(({ satz }) => {
+      anfang += satz.zeichen.length;
+      return anfang - satz.zeichen.length;
+    });
+    zeichneQuer(ctx, spuren.map((spur) => spur.satz), { ...feld, h: stand.hoehe }, {
+      staerke: (bahn, lfd) => summe(spuren[bahn].staerken.map((teil) => teil.gewicht * staerke(teil.welle, a.p, teil.ab + lfd - ab[bahn]))),
+      gedreht: a.gedreht,
+      breite: a.breite,
+      stelle: () => spuren.map((spur) => spur.lage),
+    });
+  };
+  const alle = [...stand.spuren.values()];
+  zeichneSpuren(alle.filter((spur) => spur.deckkraft >= 0.999));
+  for (const spur of alle) {
+    if (spur.deckkraft >= 0.999 || spur.deckkraft <= 0.001) continue;
+    ctx.globalAlpha = spur.deckkraft;
+    zeichneSpuren([spur]);
+  }
+  ctx.globalAlpha = 1;
+}
+
 function baueQuer(u: Umriss, feld: Feld, text: string, a: { ganz: string; artikel: string | null; ruhig: (bahn: number, bahnen: number) => Welle }): Zeichner {
   const messe = (bahn: string) => kantenVon(setzeText(u, bahn), () => u.normal.breite, () => 0.5);
   const teile = teileBahnen(text, feld, messe);
   const ruhig = teile.map((_, i) => a.ruhig(i, teile.length));
   const breite = waehleBreite(u, teile.map((teil) => setzeText(u, teil)), feld, ruhig[ruhig.length - 1]);
-  const aufbau = entscheide({ u, feld, teile, ganz: a.ganz, artikel: a.artikel, breite, ruhig });
-  const { saetze, wellen, gedreht } = aufbau;
+  const vorgabe: Vorgabe = { u, feld, teile, ganz: a.ganz, artikel: a.artikel, breite, ruhig };
+  const aufbau = entscheide(vorgabe);
+  const { gedreht } = aufbau;
+
+  // Je Feldhöhe eine Fassung. Richtung und Schriftbreite bleiben die des ganzen Feldes: Sonst kippte ein Plakat
+  // auf kleinen Telefonen in die Waagerechte, sobald das Feld niedriger wird.
+  const fassungen = new Map<number, Fassung>([[feld.h, { aufbau, feld }]]);
+  const fassungFuer = (hoehe: number): Fassung => {
+    const enger = { ...feld, h: hoehe };
+    const fassung = fassungen.get(hoehe) ?? { aufbau: entwirf({ ...vorgabe, feld: enger }, gedreht).aufbau, feld: enger };
+    fassungen.set(hoehe, fassung);
+    return fassung;
+  };
+  // Was gerade gilt, und der Weg dorthin. `von` ist der Stand, der beim Aufbruch zu sehen war: Er entsteht erst
+  // beim nächsten Bild, weil erst dort die Zeit bekannt ist.
+  let jetzt = fassungFuer(feld.h);
+  let wandel: { von: Stand | null; anteil: number } | null = null;
+  let zuletzt: Stand | null = null;
+  let bisher = jetzt;
+
   return {
+    weiche: (hoehe, anteil) => {
+      if (hoehe !== jetzt.feld.h) {
+        // Mitten im Übergang geht es von dem Bild aus weiter, das zuletzt zu sehen war.
+        if (!wandel) bisher = jetzt;
+        wandel = { von: wandel ? zuletzt : null, anteil };
+        jetzt = fassungFuer(hoehe);
+      }
+      if (wandel) wandel.anteil = anteil;
+      if (anteil >= 1) [wandel, zuletzt] = [null, null];
+    },
     zeichne: (ctx, augenblick) => {
       const p = phase(augenblick.t);
       ctx.fillStyle = augenblick.farben.schrift;
-      zeichneQuer(ctx, saetze, feld, {
+      if (wandel) {
+        wandel.von ??= standVon(bisher, breite, p);
+        zuletzt = mische(wandel.von, standVon(jetzt, breite, p), wandel.anteil, feld, gedreht);
+        zeichneStand(ctx, zuletzt, feld, { gedreht, breite, p });
+        return;
+      }
+      const { saetze, wellen } = jetzt.aufbau;
+      zeichneQuer(ctx, saetze, jetzt.feld, {
         staerke: (bahn, lfd) => staerke(wellen[bahn], p, lfd),
         gedreht,
         breite,
-        stelle: (kanten) => ordne(aufbau, feld, kanten),
+        stelle: (kanten) => ordne(jetzt.aufbau, jetzt.feld, kanten),
       });
     },
   };
