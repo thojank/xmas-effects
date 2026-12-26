@@ -21,7 +21,10 @@ type Props = Bildangaben & {
   titel?: string;
 };
 
-/** Ein Experiment in voller Kartengröße, daneben seine Regler. Die Bildrate zählt hier, nicht in der Kachel. */
+/**
+ * Eine Szene der Prüfseite in voller Kartengröße, daneben ihre Regler. Die Bildrate zählt hier, nicht in der Kachel.
+ * Die Experimente des Labors haben stattdessen je eine eigene Seite, siehe `Einzelseite`.
+ */
 export default function Laborgross({ experiment, werte, aendere, weg, waehleWeg, geschlossen, titel: ueberschrift, ...bild }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const rate = useRef<HTMLSpanElement>(null);

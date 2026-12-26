@@ -4,19 +4,20 @@ import Link from 'next/link';
 import { EXPERIMENTE } from '@/components/labor/experimente';
 import type { Sprache } from '@/components/labor/texte';
 import { schriftZu } from '@/lib/schriften';
-import Laborgross from './Laborgross';
-import Laborkachel, { kachelId } from './Laborkachel';
 import Pult from './Pult';
-import type { Laborstand } from './stand';
+import { laborlink, leseUebersicht, type Laborstand } from './stand';
+import Standkachel from './Standkachel';
 import { useLaborstand } from './useLaborstand';
 import Zeitleiste from './Zeitleiste';
 
-/** `sprache` kommt aus der Adresse (`sprache=en`). Eine Auswahl im Pult gibt es noch nicht. */
+/**
+ * Die Übersicht: je Experiment ein Standbild am Ruhepunkt. Hier bewegt sich nichts, damit sechs Experimente den
+ * Browser nicht gemeinsam auslasten. `sprache` kommt aus der Adresse (`sprache=en`), eine Auswahl im Pult gibt es
+ * noch nicht.
+ */
 export default function Labor({ anfang, sprache }: { anfang: Laborstand; sprache: Sprache }) {
-  const { stand, vorlage, ruhig, laedt, aendereBogen, aendereWerte, waehleWeg, zeigeGross } = useLaborstand(anfang, EXPERIMENTE, sprache);
-  const { bogen, gross } = stand;
-  const offen = EXPERIMENTE.find(({ id }) => id === gross);
-  const bild = { vorlage, farben: bogen.farben, sprache, t: bogen.t, ruhig, format: bogen.format };
+  const { stand, vorlage, laedt, aendereBogen } = useLaborstand(anfang, EXPERIMENTE, sprache, leseUebersicht);
+  const { bogen } = stand;
 
   return (
     <div className="versand muster labor">
@@ -25,15 +26,16 @@ export default function Labor({ anfang, sprache }: { anfang: Laborstand; sprache
         <Link href="/versand" prefetch={false}>← Übersicht</Link>
         <h1>Typo-Labor</h1>
         <p>
-          Schriftexperimente neben der Karte. Keines ist in einer Karte wählbar. Hier wird nichts gespeichert,
-          Auswahl und Regler stehen in der Adresse: Dieselbe Adresse zeigt dasselbe Bild.
+          Schriftexperimente neben der Karte. Keines ist in einer Karte wählbar. Hier steht jedes an seinem Ruhepunkt,
+          ein Tipp öffnet es mit Bewegung und Reglern. Gespeichert wird nichts, Auswahl und Regler stehen in der
+          Adresse: Dieselbe Adresse zeigt dasselbe Bild.
         </p>
       </header>
 
       <Pult bogen={bogen} aendere={aendereBogen} />
 
       <main>
-        <Zeitleiste bogen={bogen} ruhig={ruhig} aendere={aendereBogen}>
+        <Zeitleiste bogen={bogen} aendere={aendereBogen} nurFormat>
           <Link href="/versand/labor/unschaerfe" prefetch={false}>Unschärfe prüfen: vier Wege im Vergleich</Link>
         </Zeitleiste>
         <div role="status">
@@ -43,36 +45,19 @@ export default function Labor({ anfang, sprache }: { anfang: Laborstand; sprache
         </div>
         <ul className="labor-bogen" aria-busy={laedt}>
           {EXPERIMENTE.map((experiment) => (
-            <Laborkachel
+            <Standkachel
               key={experiment.id}
-              {...bild}
               experiment={experiment}
               werte={stand.werte[experiment.id]}
-              aendere={(werte) => aendereWerte(experiment, werte)}
-              weg={stand.wege[experiment.id]}
-              waehleWeg={(weg) => waehleWeg(experiment, weg)}
-              verdeckt={gross !== null}
-              oeffne={() => zeigeGross(experiment.id)}
+              href={laborlink(experiment.id, stand, EXPERIMENTE)}
+              vorlage={vorlage}
+              farben={bogen.farben}
+              sprache={sprache}
+              format={bogen.format}
             />
           ))}
         </ul>
       </main>
-
-      {offen && (
-        <Laborgross
-          key={offen.id}
-          {...bild}
-          experiment={offen}
-          werte={stand.werte[offen.id]}
-          aendere={(werte) => aendereWerte(offen, werte)}
-          weg={stand.wege[offen.id]}
-          waehleWeg={(weg) => waehleWeg(offen, weg)}
-          geschlossen={() => {
-            zeigeGross(null);
-            document.getElementById(kachelId(offen.id))?.focus();
-          }}
-        />
-      )}
     </div>
   );
 }

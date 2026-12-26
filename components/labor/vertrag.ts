@@ -7,7 +7,8 @@
 //    Sie importiert nur aus `../vertrag`, `../satz`, `../../effekte/vertrag`, `../../umriss` und `@/lib/*`,
 //    nie aus `szenen.ts`, aus einem Effekt der Karte oder aus einem anderen Experiment.
 // 2. Ein Eintrag in `components/labor/experimente.ts`. Die Reihenfolge dort ist die der Kacheln.
-// 3. Ansehen unter `/versand/labor?gross=<id>&t=ruhe`, dann mit `t=0`, `t=<periode>` und zwei Zeiten dazwischen.
+// 3. Ansehen unter `/versand/labor/<id>?t=ruhe`, dann mit `t=0`, `t=<periode>` und zwei Zeiten dazwischen.
+//    Die Übersicht `/versand/labor` zeigt jedes Experiment nur als Standbild am Ruhepunkt.
 //
 // Was `effekt(werte, hilfen)` liefert
 // - Einen `Effekt` wie in der Karte: `periode`, `standbild`, `ruhe`, `baue`. Es gilt alles aus dem Kopf von
@@ -26,7 +27,7 @@
 // - Ruhepunkt: Zwischen `ruhe.von` und `ruhe.bis` steht der Name ganz, aufrecht, scharf und unverdeckt, mindestens
 //   2,1 Sekunden je Runde. `standbild` liegt in diesem Fenster. Reduzierte Bewegung zeigt genau dieses Bild.
 // - Schleife: Das Bild bei `t` gleicht dem bei `t + periode`, Punkt für Punkt.
-// - Fußkante: Unter `feld.y + feld.h` steht nichts. Der Knopf „Fußkante prüfen“ in der Großansicht zählt nach.
+// - Fußkante: Unter `feld.y + feld.h` steht nichts. Der Knopf „Fußkante prüfen“ auf der Einzelseite zählt nach.
 // - Mindestens eine Bewegung hat einen Anschlag: Schnappen, Überschwingen, Stufen oder Versatz, nicht nur Sinus.
 // - Nur die Schriften aus `lib/schriften.ts` (über `v.umriss`), nur `a.farben` und ihre Mischungen (`mischeFarbe`).
 //   Keine Fotos, keine Symbole, kein Schnee.
@@ -34,7 +35,7 @@
 // Erlaubt, anders als in der Karte
 // - Eine eigene `periode`, auch kürzer als neun. Weiche Übergänge zwischen Grund, Schrift und Akzent.
 // - Unschärfe und Schmelzen über `hilfen.weich`, siehe den Kopf von `unschaerfe/vertrag.ts`. Wer es benutzt,
-//   setzt `weich: true`, dann bietet die Kachel die vier Wege an (`<id>.weg=stufen` in der Adresse).
+//   setzt `weich: true`, dann bietet die Einzelseite die vier Wege an (`<id>.weg=stufen` in der Adresse).
 //   Zeilen für eine Fläche setzt `setzeZeilen` aus `satz.ts`.
 //
 // Regler
