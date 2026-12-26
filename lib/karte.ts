@@ -124,6 +124,8 @@ export type KartenDaten = {
   /** Zeilen der freien Seiten, die die Karte zeigt. */
   freitext: Freitext;
   look: Look;
+  /** Ausschnitt und Behandlung für die Seite „Fenster“, nie die ID. Fehlt ganz, wenn die Karte diese Seite nicht zeigt. */
+  bild?: Pick<Kartenbild, 'punkt' | 'art'>;
 };
 
 export const FAMILIEN = [
@@ -146,6 +148,7 @@ export const BAUSTEINE = [
   { id: 'text1', name: 'Freitext', familie: 'layout', text: 'eigene Zeilen als Plakat' },
   { id: 'text2', name: 'Freitext', familie: 'layout', text: 'eigene Zeilen als Plakat' },
   { id: 'text3', name: 'Freitext', familie: 'layout', text: 'eigene Zeilen als Plakat' },
+  { id: 'fenster', name: 'Fenster', familie: 'bahnen', text: 'das Bild der Karte in den Buchstaben' },
 ] as const;
 
 export type BausteinId = (typeof BAUSTEINE)[number]['id'];
@@ -211,12 +214,13 @@ export function neueKarte(anlass: Anlass, geburtstag: string, heute: Required<Ta
 /**
  * Inhalt des Felds „Karte“ für die Geburtstagskarte eines neuen Jahres. Die Gestaltung ist der Ausgangspunkt: Absender,
  * Schrift, Farben, Seiten und Sprüche aus der Liste. Der Stoff vom letzten Mal bleibt zurück, auch eigene Texte, und
- * „Alter zeigen“ ist wieder aus. Auch das Bild bleibt zurück: Es gehört zu dem einen Jahr.
+ * „Alter zeigen“ ist wieder aus. Auch das Bild und seine Seite bleiben zurück: Es gehört zu dem einen Jahr.
  */
 export function folgekarte(alt: Einstellung, fuerJahr: number): string {
   const { anlass, absender, farben, schrift, kursiv, eigenschaften, saat, notiz, sternzeichen } = alt;
+  const ohneFenster = alt.szenen.filter((id) => id !== 'fenster');
   // Zahlen und freie Seiten sind ohne Stoff leer. Blieben nur sie übrig, hätte die Karte nichts zu zeigen.
-  const szenen = alt.szenen.some((id) => id !== 'zahlen' && !istFreitext(id)) ? alt.szenen : [...anlassZu(anlass).szenen];
+  const szenen = ohneFenster.some((id) => id !== 'zahlen' && !istFreitext(id)) ? ohneFenster : [...anlassZu(anlass).szenen];
   const spruch = Object.fromEntries(Object.entries(alt.spruch).filter(([, wahl]) => !('text' in wahl)));
   return JSON.stringify({ anlass, fuerJahr, absender, farben, schrift, kursiv, eigenschaften, szenen, spruch, saat, notiz, sternzeichen });
 }
@@ -464,11 +468,25 @@ export function gerechneteZahlen(stand: Kartenstand): Zahl[] {
 
 const zahlenVon = (stand: Kartenstand) => zahltexte(stand.einstellung.zahlen, gerechneteZahlen(stand));
 
-/** Die Bausteine, die diese Karte zeigen kann. „Zahlen“ und „Freitext“ gibt es erst, wenn etwas darin steht. */
+/** Die Bausteine, die diese Karte zeigen kann. „Zahlen“ und „Freitext“ gibt es erst, wenn etwas darin steht, „Fenster“ nur mit Bild. */
 export function bausteineFuer(stand: Kartenstand): readonly (typeof BAUSTEINE)[number][] {
-  const ohneZahlen = zahlenVon(stand).length === 0;
+  const mitZahlen = zahlenVon(stand).length > 0;
   const freitext = leseFreitext(stand.einstellung.freitext);
-  return BAUSTEINE.filter(({ id }) => (istFreitext(id) ? freitext[id] !== undefined : !(id === 'zahlen' && ohneZahlen)));
+  return BAUSTEINE.filter(({ id }) => {
+    if (istFreitext(id)) return freitext[id] !== undefined;
+    if (id === 'fenster') return stand.einstellung.bild !== null;
+    return id !== 'zahlen' || mitZahlen;
+  });
+}
+
+/** Das Bild, das auf der Karte zu sehen ist. `null` auch dann, wenn die Karte eines hat, aber „Fenster“ abgewählt ist. */
+export function gezeigtesBild({ bild, szenen }: Pick<Einstellung, 'bild' | 'szenen'>): Kartenbild | null {
+  return szenen.includes('fenster') ? bild : null;
+}
+
+/** Derselbe Stand ohne Bild, für Umgebungen ohne Bildspeicher. Die Seite „Fenster“ entfällt damit, alles andere bleibt. */
+export function ohneBild(stand: Kartenstand): Kartenstand {
+  return { ...stand, einstellung: { ...stand.einstellung, bild: null } };
 }
 
 /** Der eigene Gruß der Karte, sonst der aus ihrem Stoff, sonst der des Anlasses. */
@@ -500,6 +518,7 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
   // Was auf keiner Seite steht, soll auch nicht im Quelltext stehen.
   const zeigt = (id: string) => szenen.some(({ effekt }) => effekt === id);
   const freitext = leseFreitext(stand.einstellung.freitext);
+  const bild = gezeigtesBild(stand.einstellung);
   return {
     name: stand.name,
     auftakt: auftaktVon(stand),
@@ -520,6 +539,8 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
     zahlen: zeigt('zahlen') ? zahlenVon(stand) : [],
     freitext: Object.fromEntries(FREITEXT_IDS.filter(zeigt).map((id) => [id, freitext[id]])),
     look: ableiten(stand.einstellung),
+    // Ohne Bild fehlt das Feld ganz, damit der Quelltext aller anderen Karten bleibt, wie er war.
+    ...(bild && { bild: { punkt: bild.punkt, art: bild.art } }),
   };
 }
 

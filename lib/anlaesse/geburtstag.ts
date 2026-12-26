@@ -115,7 +115,7 @@ export const geburtstag: AnlassEintrag = {
   // Der Textbaum ist wählbar, steht aber für Weihnachten und fehlt deshalb in neuen Karten.
   szenen: ['kranz', 'echo', 'worte', 'kugel', 'finden'],
   spruchIds: SPRUCH_IDS,
-  standardSpruch: { kranz: 'g-runde', worte: 'g-zaehlt', echo: 'g-nachhall', kugel: 'g-konfetti', finden: 'g-findet-sich', baum: 'g-dazu' },
+  standardSpruch: { kranz: 'g-runde', worte: 'g-zaehlt', echo: 'g-nachhall', kugel: 'g-konfetti', finden: 'g-findet-sich', baum: 'g-dazu', fenster: 'g-geschenk' },
   braucht: 'geburtstag',
   ki: { karte: 'Geburtstagskarte' },
   stoff: { zahlen: geburtstagszahlen },

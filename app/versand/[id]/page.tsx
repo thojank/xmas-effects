@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { basisAdresse } from '@/lib/adresse';
 import { empfaengerPerId } from '@/lib/baserow';
+import { bildspeicher } from '@/lib/bildspeicher';
 import { jahrDerKarte, standVon } from '@/lib/karte';
 import { kiAktiv } from '@/lib/ki';
 import { heuteInBerlin } from '@/lib/text';
@@ -53,6 +54,8 @@ export default async function Seite({ params }: { params: Promise<{ id: string }
       kiAktiv={kiAktiv}
       sprachfeld={e.sprache !== null}
       geburtstagsfeld={e.geburtstag !== null}
+      // Nur ob es einen Vorrat gibt. Gelesen wird er erst, wenn jemand ein Bild wählen will.
+      bilder={bildspeicher() !== null}
     />
   );
 }

@@ -4,9 +4,10 @@
 // Name, Stichworten und Schrift) → je Bild `zeichneBild`. Neue Farben brauchen kein neues Plakat.
 
 import { istFreitext, type Freitext } from '@/lib/freitext';
-import type { BAUSTEINE, KartenDaten } from '@/lib/karte';
+import type { BausteinId, KartenDaten } from '@/lib/karte';
 import { baueErsatz } from './effekte/ersatz';
 import { echo } from './effekte/echo';
+import type { Bildwahl, FensterZeichner, Foto } from './effekte/fenster';
 import { freitext } from './effekte/freitext';
 import { kreis } from './effekte/kreis';
 import { kugel } from './effekte/kugel';
@@ -17,6 +18,7 @@ import { textbaum } from './effekte/textbaum';
 import { nurZeichenbares, type Augenblick, type Ctx, type Effekt, type Vorgabe, type Zeichner } from './effekte/vertrag';
 import { zahlen } from './effekte/zahlen';
 import { zusammenfinden } from './effekte/zusammenfinden';
+import type { Fensterkern } from './fensterplatz';
 import type { Feld, Umriss } from './umriss';
 
 export { ladeErsatzschrift } from './effekte/ersatz';
@@ -31,8 +33,9 @@ const SCHRITT = 1 / 60;
 
 // Achtung, Verwechslungsgefahr: Gespeicherte Karten verweisen auf die IDs aus Runde 1, Dateien und Anzeigenamen sind
 // neu. `kugel` war die Schneekugel und ist heute die Schwerkraft. Die heutige Kugel hat die ID `worte`.
-// Der Typ verlangt jede ID aus BAUSTEINE, ein neuer Baustein ohne Effekt fällt also beim Bauen auf.
-const REGISTER: Readonly<Record<'auftakt' | 'schluss' | (typeof BAUSTEINE)[number]['id'], Effekt>> = {
+// Der Typ verlangt jede ID aus BAUSTEINE, ein neuer Baustein ohne Effekt fällt also beim Bauen auf. Nur `fenster` fehlt
+// mit Absicht: Stünde es hier, lüde jede Karte seinen Code, auch ohne Bild. Es kommt über `fensterplatz.ts`.
+const REGISTER: Readonly<Record<'auftakt' | 'schluss' | Exclude<BausteinId, 'fenster'>, Effekt>> = {
   auftakt,
   schluss,
   kugel: schwerkraft,
@@ -47,7 +50,7 @@ const REGISTER: Readonly<Record<'auftakt' | 'schluss' | (typeof BAUSTEINE)[numbe
   text3: freitext,
 };
 
-/** Alle Stationen mit Plakat. `anschreiben` hat keines. */
+/** Alle Stationen mit Plakat außer „Fenster“, siehe `effektZu`. `anschreiben` hat keines. */
 export const EFFEKTE: Readonly<Record<string, Effekt>> = REGISTER;
 
 /** So viel seiner Höhe behält das Schlussplakat mindestens, wenn es dem Rückkanal Platz macht. */
@@ -73,7 +76,9 @@ export function richteLeinwand(cv: HTMLCanvasElement, W: number, H: number, mass
   return ctx;
 }
 
-export type Plakat = { feld: Feld } & Omit<Effekt, 'baue'> & Zeichner;
+/** Nur „Fenster“ kennt `zeige`, siehe „Spätes Bild“ in `vertrag.ts`. */
+type Plakatzeichner = Zeichner & Partial<Pick<FensterZeichner, 'zeige'>>;
+export type Plakat = { feld: Feld } & Omit<Effekt, 'baue'> & Plakatzeichner;
 
 /**
  * Ausweichen für ein Schlussplakat, das es nicht selbst kann, etwa das Ersatzplakat: Es wird als Ganzes kleiner,
@@ -104,9 +109,11 @@ function weicheImGanzen(z: Zeichner, feld: Feld): Zeichner {
   };
 }
 
-/** Alles, was die Plakate einer Karte an Text zeigen können. `auftakt` steht im Auftakt groß, sonst überall `name`. */
+/** Alles, was die Plakate einer Karte an Text zeigen können. `auftakt` steht groß im Auftakt und im Fenster, sonst überall `name`. */
 export type Plakattexte = Omit<Vorgabe, 'feld' | 'umriss' | 'zeilen'> & { auftakt: string; freitext: Freitext };
 export type PlakatVorgabe = Plakattexte & { feld: Feld; umriss: Umriss | null };
+/** Was nur „Fenster“ braucht. Ohne `kern` oder `foto` stehen die Buchstaben voll. */
+export type Fenstervorgabe = { kern: Fensterkern | null; wahl: Bildwahl; foto: Foto | null };
 
 export function plakattexte({ name, auftakt, worte, absender, sprache, grusswort, ersatzworte, zahlen: ziffern, freitext: seiten }: KartenDaten): Plakattexte {
   return {
@@ -121,21 +128,41 @@ export function texteZumLaden({ name, auftakt, absender, worte, grusswort, zahle
   return [name, auftakt, absender, ...worte, grusswort.ganz, ...ziffern, ...Object.values(seiten).flat()];
 }
 
+/** Im Fenster steht dasselbe wie im Auftakt, beim Urlaub also der Ort. */
+const zeigtAuftakt = (station: string) => station === 'auftakt' || station === 'fenster';
+
 /** Der Text, ohne den eine Station nichts zu zeigen hat. */
 function haupttext(station: string, v: Plakattexte): string {
   if (station === 'schluss') return v.absender;
-  if (station === 'auftakt') return v.auftakt;
+  if (zeigtAuftakt(station)) return v.auftakt;
   if (istFreitext(station)) return v.freitext[station]?.join(' ') ?? '';
   return station === 'zahlen' ? v.zahlen[0] ?? '' : v.name;
+}
+
+/** Der Effekt einer Station. Ohne seinen Zeichenkern leiht sich „Fenster“ den Auftakt, der ist immer schon geladen. */
+function effektZu(station: string, fenster: Fenstervorgabe | null): Effekt | null {
+  if (station !== 'fenster') return Object.hasOwn(EFFEKTE, station) ? EFFEKTE[station] : null;
+  if (!fenster?.kern) return auftakt;
+  const { kern: { FENSTER, baueFenster }, wahl, foto } = fenster;
+  return {
+    ...FENSTER,
+    baue: (v) => {
+      const zeichner = baueFenster(v, wahl);
+      if (foto) zeichner.zeige(foto, true);
+      return zeichner;
+    },
+  };
 }
 
 /**
  * Baut das Plakat einer Station, `null` für `anschreiben` und Unbekanntes. Ohne Umrisse, oder wenn die Schrift kein
  * Zeichen des Textes kennt, entsteht das Ersatzplakat. Es bleibt leer, bis seine Schrift da ist, siehe `ladeErsatzschrift`.
+ * `fenster` zählt nur an der Station „Fenster“.
  */
-export function bauePlakat(station: string, v: PlakatVorgabe): Plakat | null {
-  if (!Object.hasOwn(EFFEKTE, station)) return null;
-  const { baue, ...zeiten } = EFFEKTE[station];
+export function bauePlakat(station: string, v: PlakatVorgabe, fenster: Fenstervorgabe | null = null): Plakat | null {
+  const effekt = effektZu(station, fenster);
+  if (!effekt) return null;
+  const { baue, ...zeiten } = effekt;
   const { feld, umriss, auftakt: gross, freitext: seiten, ...texte } = v;
   const text = haupttext(station, v);
   const sichtbar = umriss ? nurZeichenbares(umriss, text) : '';
@@ -144,11 +171,11 @@ export function bauePlakat(station: string, v: PlakatVorgabe): Plakat | null {
     return { feld, ...zeiten, ...(station === 'schluss' ? weicheImGanzen(ersatz, feld) : ersatz) };
   }
   const zeichenbar = (teile: readonly string[]) => teile.map((teil) => nurZeichenbares(umriss, teil)).filter(Boolean);
-  const zeichner = baue({
+  const zeichner: Plakatzeichner = baue({
     ...texte,
     feld,
     umriss,
-    name: nurZeichenbares(umriss, station === 'auftakt' ? gross : v.name),
+    name: nurZeichenbares(umriss, zeigtAuftakt(station) ? gross : v.name),
     absender: nurZeichenbares(umriss, v.absender),
     worte: zeichenbar(v.worte),
     zahlen: zeichenbar(v.zahlen),

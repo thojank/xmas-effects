@@ -20,6 +20,9 @@ import { fuelle } from './woerterbuch';
 
 export const kiAktiv = Boolean(process.env.OPENROUTER_API_KEY);
 
+/** Von der Seite mit dem eigenen Bild erfährt das Modell nichts. Es kann sie deshalb weder ändern noch weglassen. */
+const VERSCHWIEGEN = 'fenster';
+
 /** Neue Grüße sind kurz, im Eingabefeld wie hier. Nur alte, gespeicherte dürfen länger sein. */
 const GRUSS_LAENGE = 120;
 
@@ -296,7 +299,7 @@ export async function kiAnweisung(e: { stand: Kartenstand; link: string; anweisu
   const { stand, link, anweisung } = e;
   const { einstellung, sprache } = stand;
   const { anlass, absender } = einstellung;
-  const bausteine = bausteineFuer(stand);
+  const bausteine = bausteineFuer(stand).filter(({ id }) => id !== VERSCHWIEGEN);
   const anschreiben = stand.anschreiben || standardAnschreiben(einstellung, stand.typ, sprache);
   const woher = herkunft(stand);
   const tag = anlassZu(anlass).braucht === 'geburtstag' ? leseGeburtstag(stand.geburtstag) : null;
@@ -310,7 +313,7 @@ export async function kiAnweisung(e: { stand: Kartenstand; link: string; anweisu
     ...(tag && { geburtstag: schreibeGeburtstag({ tag: tag.tag, monat: tag.monat }), ...(woher.alter !== null && { alter: woher.alter }) }),
     bisher: {
       // `spruchId` fehlt bei eigenen Texten und bei Szenen ohne Spruch.
-      szenen: szenenMitSpruch(einstellung, sprache).map(({ effekt, spruch, art }) => {
+      szenen: szenenMitSpruch(einstellung, sprache).filter(({ effekt }) => effekt !== VERSCHWIEGEN).map(({ effekt, spruch, art }) => {
         const wahl = einstellung.spruch[effekt];
         const spruchId = art === 'standard' ? standardSpruch(anlass, effekt) : wahl && 'id' in wahl ? wahl.id : undefined;
         return { id: effekt, spruch, ...(spruchId && { spruchId }), ...(istFreitext(effekt) && { zeilen: einstellung.freitext[effekt] ?? [] }) };
@@ -362,7 +365,7 @@ function brauchbareSprueche(roh: unknown, { anlass, absender, spruch: bisher }: 
   let geaendert = false;
   for (const { id: effekt } of BAUSTEINE) {
     const wert = roh[effekt];
-    if (typeof wert !== 'string') continue;
+    if (typeof wert !== 'string' || effekt === VERSCHWIEGEN) continue;
     const id = wert.trim();
     if (id && !spruecheIn(anlass, sprache, schreiberVon(absender)).some((s) => s.id === id)) continue;
     const wahl = ordneSpruch(anlass, effekt, id ? { id } : { kein: true });
@@ -371,6 +374,12 @@ function brauchbareSprueche(roh: unknown, { anlass, absender, spruch: bisher }: 
     geaendert = true;
   }
   return geaendert ? spruch : null;
+}
+
+/** Setzt die verschwiegene Seite in der neuen Reihenfolge dorthin zurück, wo sie war, höchstens ans Ende. */
+function mitVerschwiegener(neu: readonly string[], bisher: readonly string[]): string[] {
+  const stelle = bisher.indexOf(VERSCHWIEGEN);
+  return stelle < 0 ? [...neu] : neu.toSpliced(stelle, 0, VERSCHWIEGEN);
 }
 
 /** Nimmt aus der Antwort nur Felder mit, in denen etwas Gültiges steht. `leseEinstellung` wirft Unbekanntes hinaus. */
@@ -390,7 +399,7 @@ function brauchbareEinstellung(roh: Record<string, unknown>, bisher: Einstellung
   const spruch = brauchbareSprueche(roh.sprueche, bisher, sprache);
   return {
     // Ohne bekannte Szene setzt `leseEinstellung` den Standard ein, der hier nicht gemeint war.
-    ...(szenen?.some((id) => gelesen.szenen.includes(id)) && { szenen: gelesen.szenen }),
+    ...(szenen?.some((id) => gelesen.szenen.includes(id)) && { szenen: mitVerschwiegener(gelesen.szenen, bisher.szenen) }),
     ...(spruch && { spruch }),
     ...(farben && { farben }),
     ...(typeof roh.schrift === 'string' && schriftZu(roh.schrift).id === roh.schrift && { schrift: roh.schrift }),

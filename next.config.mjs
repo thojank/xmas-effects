@@ -4,6 +4,9 @@ const VORSCHAU_DATEIEN = [UMRISSE, './node_modules/@fontsource/instrument-serif/
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   poweredByHeader: false,
+  // Schaltet den Bilddienst `/_next/image` ab. Er holt auch Kartenbilder, behält sie öffentlich und zeigt sie noch, wenn
+  // das Bild von der Karte genommen ist. Die App nutzt kein next/image.
+  images: { unoptimized: true },
   // Das Vorschaubild liest Umrisse und die Kleinschrift zur Laufzeit von der Platte (lib/vorschaubild.tsx).
   // Ohne diese Angabe fehlen die Dateien in der Funktion auf Vercel.
   outputFileTracingIncludes: {

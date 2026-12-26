@@ -8,6 +8,7 @@ import { STANDARD_SPRACHE } from '@/lib/sprache';
 import { saetze } from '@/lib/text';
 import { WOERTERBUCH, fuelle } from '@/lib/woerterbuch';
 import Brief, { ladeKartenschrift } from './Brief';
+import { neuesFensterlager } from './fensterplatz';
 import {
   KLEINSTES_PLAKAT, bauePlakat, baueSchnee, ladeErsatzschrift, plakatFeld, richteLeinwand, spuleVor, zeichneBild,
   plakattexte, texteZumLaden, type Augenblick, type Plakat, type Plakattexte, type Schnee, type Zeiger,
@@ -24,6 +25,8 @@ type Props = {
   rueckkanal?: boolean;
   /** Startstation, nur mit `vorschau`. */
   ab?: string;
+  /** Woher das Bild für „Fenster“ kommt. Fehlt ohne Bild und bei einem Entwurf, dann schickt es die Versandseite. */
+  bildadresse?: string;
 };
 
 /** Als Wisch zählt nur eine kurze, klar waagerechte Bewegung. Langsames Rühren gehört den Effekten. */
@@ -32,7 +35,10 @@ const WISCH = { weg: 48, verhaeltnis: 2, dauer: 600 } as const;
 const TIPP_WEG = 10;
 /** So lange nach einem Wisch, in Millisekunden, gehört ein Klick noch zu derselben Berührung. */
 const KLICK_NACH_WISCH = 400;
-/** So lange in Millisekunden wartet das Plakat auf seine Umrisse, dann erscheint das Ersatzplakat. */
+/**
+ * So lange in Millisekunden wartet das Plakat auf seine Umrisse, dann erscheint das Ersatzplakat. Ebenso lange wartet
+ * „Fenster“ auf seinen Zeichenkern, dann stehen volle Buchstaben da.
+ */
 const WARTEZEIT = 4000;
 /** So lange in Millisekunden bewegen sich die Buchstaben bei reduzierter Bewegung nach dem Rühren weiter. */
 const NACHLAUF = 4000;
@@ -108,7 +114,7 @@ function stationenVon(karte: KartenDaten) {
   return ['auftakt', 'anschreiben', ...karte.szenen.map((s) => s.effekt), 'schluss'];
 }
 
-export default function Karte({ karte: geladen, code, vorschau = false, rueckkanal = false, ab }: Props) {
+export default function Karte({ karte: geladen, code, vorschau = false, rueckkanal = false, ab, bildadresse }: Props) {
   // Ungespeicherter Stand der Versandseite, nur in der Vorschau.
   const [entwurf, setEntwurf] = useState<KartenDaten | null>(null);
   const karte = entwurf ?? geladen;
@@ -130,7 +136,8 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const formular = useRef<HTMLFormElement>(null);
   /** Immer der neueste Stand, auch zwischen Ereignis und Rendern. */
   const jetzt = useRef({ station, stationen });
-  const bild = useRef({ ...texte, look });
+  const bild = useRef({ ...texte, look, wahl: karte.bild });
+  const [fenster] = useState(neuesFensterlager);
   const buehne = useRef<Buehne>({
     station, umriss: undefined, breite: 0, hoehe: 0, fuss: 0, rueck: 0, auftritt: true, baue: true, offen: true,
   });
@@ -287,8 +294,14 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
     if (!vorschau || window.parent === window) return;
     const nachricht = (e: MessageEvent<unknown>) => {
       if (e.origin !== window.location.origin || e.source !== window.parent) return;
-      const d = e.data as { quelle?: unknown; ab?: unknown; entwurf?: unknown } | null;
-      if (d?.quelle !== 'gestalten' || typeof d.ab !== 'string') return;
+      const d = e.data as { quelle?: unknown; art?: unknown; bild?: unknown; ab?: unknown; entwurf?: unknown } | null;
+      if (d?.quelle !== 'gestalten') return;
+      // Ein ungespeichertes Bild kommt nur so zur Karte, nie über eine Adresse. Es geht dem Entwurf voraus.
+      if (d.art === 'bild') {
+        if (d.bild === null || d.bild instanceof Blob) fenster.nimm(d.bild);
+        return;
+      }
+      if (typeof d.ab !== 'string') return;
       if (d.entwurf === undefined) {
         springe(jetzt.current.stationen.includes(d.ab) ? d.ab : 'auftakt');
         return;
@@ -306,7 +319,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       window.parent.postMessage({ quelle: 'karte', art: 'bereit' }, window.location.origin);
     }
     return () => window.removeEventListener('message', nachricht);
-  }, [vorschau, springe]);
+  }, [vorschau, springe, fenster]);
 
   // ---- Zeichnen. Die Schleife liest nur aus Refs, die folgenden Effekte halten sie auf dem Laufenden.
 
@@ -339,7 +352,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   // Farben und Tempo wirken ab dem nächsten Bild, ohne dass ein Plakat neu entsteht.
   useLayoutEffect(() => {
     jetzt.current = { station, stationen };
-    bild.current = { ...texte, look };
+    bild.current = { ...texte, look, wahl: karte.bild };
     buehne.current.offen = true;
   });
 
@@ -348,6 +361,13 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   useLayoutEffect(() => {
     buehne.current.baue = true;
   }, [textSchluessel]);
+
+  // Ausschnitt und Behandlung stecken im Plakat. Verglichen als Text, denn mit jedem Entwurf entsteht `bild` neu. Alle
+  // anderen Plakate bleiben stehen, sonst begänne Physik von vorn.
+  const bildSchluessel = JSON.stringify(karte.bild);
+  useLayoutEffect(() => {
+    if (buehne.current.station === 'fenster') buehne.current.baue = true;
+  }, [bildSchluessel]);
 
   // Erst wenn der neue Fuß im Dokument steht, ist das Feld des neuen Plakats bekannt.
   useLayoutEffect(() => {
@@ -386,6 +406,15 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
     if (look.kursiv) void document.fonts.load(`italic 400 19px 'Karte ${look.schrift}'`).catch(() => null);
   }, [look.schrift, look.kursiv, anschreiben]);
 
+  // Code und Bild des Fensters laden eine Station vorher, damit beim Betreten meist alles da ist. Der Auftakt lädt nie
+  // etwas davon mit: Dort zählt, dass der Name schnell steht.
+  const fensterNaht = station === 'fenster' || (station !== 'auftakt' && stationen[stationen.indexOf(station) + 1] === 'fenster');
+  const holeVon = entwurf ? undefined : bildadresse;
+  useEffect(() => {
+    if (fensterNaht) fenster.brauche(holeVon);
+  }, [fensterNaht, holeVon, fenster]);
+  useEffect(() => () => fenster.schliesse(), [fenster]);
+
   useEffect(() => {
     const cv = leinwand.current;
     if (!cv || !fuss.current) return;
@@ -399,6 +428,8 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
     const stoss = { x: 0, y: 0 };
     let geruehrt = -Infinity;
     let plakat: Plakat | null = null;
+    // Das Foto, das im Plakat schon steckt.
+    let foto = fenster.foto;
     let schnee: Schnee | null = null;
     let schneeZu: readonly unknown[] = [];
     let erscheint = false;
@@ -415,9 +446,14 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
 
     const baue = (umriss: Umriss | null) => {
       const { breite: W, hoehe: H } = b;
-      const { look: _, ...texteJetzt } = bild.current;
+      const { look: _, wahl, ...texteJetzt } = bild.current;
       ctx = richteLeinwand(cv, W, H);
-      plakat = bauePlakat(b.station, { feld: plakatFeld(W, H, b.fuss), umriss, ...texteJetzt });
+      foto = fenster.foto;
+      plakat = bauePlakat(
+        b.station,
+        { feld: plakatFeld(W, H, b.fuss), umriss, ...texteJetzt },
+        wahl ? { kern: fenster.kern ?? null, wahl, foto } : null,
+      );
       if (umriss && [W, H, umriss].some((wert, i) => wert !== schneeZu[i])) {
         schnee = baueSchnee(W, H, umriss);
         schneeZu = [W, H, umriss];
@@ -462,9 +498,21 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
         stoss.x = 0;
         stoss.y = 0;
       }
-      if (b.baue && b.umriss !== undefined) {
+      // Kommt das Foto nach dem Plakat, blendet es über die vollen Buchstaben ein. Nimmt die Gestaltung es weg, entsteht
+      // das Plakat neu.
+      if (plakat?.zeige && fenster.foto !== foto) {
+        foto = fenster.foto;
+        if (foto) plakat.zeige(foto, false);
+        else b.baue = true;
+        b.offen = true;
+      }
+      // Ohne Umrisse steht das Ersatzplakat, das braucht den Zeichenkern des Fensters nicht.
+      const fehltKern = b.station === 'fenster' && Boolean(b.umriss) && fenster.wartet(WARTEZEIT);
+      if (b.baue && b.umriss !== undefined && !fehltKern) {
         b.baue = false;
         baue(b.umriss);
+        // Beim Warten auf den Zeichenkern liefen Bilder ohne Plakat durch. Bei reduzierter Bewegung käme sonst keines mehr.
+        b.offen = true;
       }
       if (!ctx) return;
 
@@ -537,6 +585,8 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       } else if (!laeuft) {
         laeuft = true;
         zuletzt = performance.now();
+        // Im Hintergrund hält iOS das Laden an. Diese Zeit zählt nicht als Warten.
+        fenster.warteNeu();
         anfrage = requestAnimationFrame(rahmen);
       }
     };
@@ -576,7 +626,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       // Kommt die Schleife zurück, etwa im Strict Mode, braucht sie ein neues Plakat.
       b.auftritt = true;
     };
-  }, [messe]);
+  }, [messe, fenster]);
 
   const nr = stationen.indexOf(station);
   const amSchluss = station === 'schluss';

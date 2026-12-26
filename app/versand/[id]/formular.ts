@@ -96,6 +96,24 @@ export function mitAlter(f: Formular, alterZeigen: boolean, jahrgang: readonly s
   return mitStoff(neu, { zahlen: f.einstellung.zahlen.filter((wahl) => !('id' in wahl && ALTERSZAHLEN.includes(wahl.id))), worte: leseWorte(f.worte).filter((wort) => !jahrgang.includes(wort)) });
 }
 
+/** Setzt oder entfernt die Seite „Fenster“, ohne die anderen umzustellen. Neu kommt sie ans Ende, also vor den Schluss. */
+function mitFenster({ anlass, szenen }: Pick<Einstellung, 'anlass' | 'szenen'>, soll: boolean): string[] {
+  if (soll) return szenen.includes('fenster') ? szenen : [...szenen, 'fenster'];
+  const ohne = szenen.filter((id) => id !== 'fenster');
+  // War es die einzige Szene, gelten die Vorgaben des Anlasses. Ohne Szene gibt es keine Karte.
+  return ohne.length ? ohne : [...anlassZu(anlass).szenen];
+}
+
+/**
+ * Wählt ein Bild aus dem Vorrat, `null` entfernt es. Mit dem Bild kommt und geht die Seite „Fenster“. Ein anderes Bild
+ * beginnt in der Mitte, denn der alte Ausschnitt galt dem alten Motiv. Die Behandlung bleibt.
+ */
+export function mitBild(f: Formular, id: string | null): Formular {
+  const { bild: alt } = f.einstellung;
+  const bild = id === null ? null : alt?.id === id ? alt : { id, punkt: { x: 0.5, y: 0.5 }, art: alt?.art ?? 'raster' };
+  return { ...f, einstellung: { ...f.einstellung, bild, szenen: mitFenster(f.einstellung, bild !== null) } };
+}
+
 /**
  * Übernimmt aus dem KI-Vorschlag nur, was er gegenüber dem gesendeten Stand ändert. So bleibt erhalten,
  * was während des Wartens getippt wurde.
@@ -105,7 +123,8 @@ export function mitVorschlag(f: Formular, gesendet: Kartenstand, vorschlag: Kart
   const alt = gesendet.einstellung;
   const { szenen, spruch, farben, schrift, eigenschaften, worte } = vorschlag.einstellung;
   const anders = (a: unknown, b: unknown) => JSON.stringify(a) !== JSON.stringify(b);
-  if (anders(szenen, alt.szenen)) neu.einstellung.szenen = szenen;
+  // Vom Fenster weiß die KI nichts. Ob es dabei ist, entscheidet der Stand von jetzt, nicht der gesendete.
+  if (anders(szenen, alt.szenen)) neu.einstellung.szenen = mitFenster({ anlass: alt.anlass, szenen }, f.einstellung.szenen.includes('fenster'));
   // Je Szene einzeln: Ein Spruch, der inzwischen von Hand gewählt wurde, bleibt neben denen der KI stehen.
   neu.einstellung.spruch = { ...f.einstellung.spruch };
   for (const effekt of new Set([...Object.keys(spruch), ...Object.keys(alt.spruch)])) {

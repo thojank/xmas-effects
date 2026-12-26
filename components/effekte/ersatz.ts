@@ -1,7 +1,7 @@
 // Ersatzplakat ohne Umrisse: derselbe Aufbau wie „Quer gelesen“, aber still und in der Textschrift der Karte.
 
 import { stelleQuer, type Bahnlage, type Feld, type Kanten } from '../umriss';
-import { teileBahnen } from './quergelesen';
+import { teileBahnen } from './bahnen';
 import type { Ctx, Zeichner } from './vertrag';
 
 const FAMILIE = '"Instrument Serif", Georgia, serif';

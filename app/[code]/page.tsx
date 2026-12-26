@@ -3,8 +3,9 @@ import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import Karte from '@/components/Karte';
 import { empfaengerPerKuerzel } from '@/lib/baserow';
+import { bildspeicher } from '@/lib/bildspeicher';
 import { STANDARD_ANLASS } from '@/lib/anlass';
-import { fuerKarte, leseEntwurf, linktexte, standVon } from '@/lib/karte';
+import { fuerKarte, leseEntwurf, linktexte, ohneBild, standVon } from '@/lib/karte';
 import { spracheDesBrowsers } from '@/lib/sprache';
 import { BILDGROESSE } from '@/lib/vorschaubild';
 import { WOERTERBUCH } from '@/lib/woerterbuch';
@@ -53,12 +54,17 @@ export default async function Seite({ params, searchParams }: Props) {
   const e = await empfaengerPerKuerzel(code);
   if (!e) notFound();
 
-  let stand = standVon(e);
+  const gespeichert = standVon(e);
   // Ungespeicherte Entwürfe zeigt nur die Versandseite, also nur für Angemeldete.
-  if (vorschau && entwurf && (await istAngemeldet())) stand = leseEntwurf(entwurf, stand);
+  const gezeigt = vorschau && entwurf && (await istAngemeldet()) ? leseEntwurf(entwurf, gespeichert) : gespeichert;
+  // Ohne Speicher kann kein Bild kommen. Dann entfällt „Fenster“, statt immer nur volle Buchstaben zu zeigen.
+  const karte = fuerKarte(bildspeicher() ? gezeigt : ohneBild(gezeigt));
+  // Unter der Adresse liegt das gespeicherte Bild. Das eines Entwurfs schickt die Versandseite selbst an die Karte. Ohne
+  // Bild fehlt die Angabe ganz, damit der Quelltext aller anderen Karten bleibt, wie er war.
+  const bild = karte.bild && gezeigt === gespeichert && { bildadresse: `/${code}/bild` };
   // `code` ist der aufgerufene Code, auch ein altes Kürzel. Beim Zählen wird er genauso gefunden wie hier.
   // Die Karte erfährt nur, ob es den Rückkanal gibt. Eine schon gespeicherte Antwort verlässt den Server nicht.
   return (
-    <Karte karte={fuerKarte(stand)} code={vorschau ? undefined : code} vorschau={vorschau} rueckkanal={e.antwort !== null} ab={einzeln(anfrage.ab)} />
+    <Karte karte={karte} code={vorschau ? undefined : code} vorschau={vorschau} rueckkanal={e.antwort !== null} ab={einzeln(anfrage.ab)} {...bild} />
   );
 }

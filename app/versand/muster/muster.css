@@ -57,8 +57,9 @@
 .muster-klein + .muster-klein { margin-top: 0.125rem; }
 .muster-hinweis { opacity: 0.6; }
 .muster-dank { min-height: 1.3em; }
-.muster-leiste { display: flex; align-items: center; justify-content: space-between; min-height: 48px; margin-top: 4px; }
-.muster-weg { display: flex; gap: 5px; }
+.muster-leiste { display: flex; align-items: center; justify-content: space-between; gap: 22px; min-height: 48px; margin-top: 4px; }
+/* Der Bogen zeigt alle Bausteine auf einmal. Wie auf der Karte werden dann die Striche kürzer, statt die Knöpfe zu schieben. */
+.muster-weg { min-width: 0; display: flex; gap: 5px; }
 .muster-weg i { width: 16px; height: 2px; background: currentColor; opacity: 0.3; }
 .muster-weg .an { opacity: 1; }
 .muster-worte { display: flex; gap: 22px; }

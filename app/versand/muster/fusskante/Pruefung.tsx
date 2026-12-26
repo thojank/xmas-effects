@@ -7,7 +7,7 @@ import { schriftZu } from '@/lib/schriften';
 import { SPRACHEN, sprachName } from '@/lib/sprache';
 import type { Befund } from '../fusskante';
 import Kartenbild from '../Kartenbild';
-import { FORMATE, alsAdresse, formatName, gezeigterName, musterkarte, stationenFuer, type Format, type Stand } from '../stand';
+import { FORMATE, MUSTERBILDER, alsAdresse, formatName, gezeigterName, musterkarte, stationenFuer, type Format, type Stand } from '../stand';
 import { useVorlage, type Vorlage } from '../useVorlage';
 
 /** Die vier Größen der Abnahme, ohne die Vorgabe des Musterbogens. */
@@ -26,7 +26,7 @@ export default function Pruefung({ stand }: { stand: Stand }) {
   const muster = useMemo(() => musterkarte(stand), [stand]);
   const karte = useMemo(() => fuerKarte(muster), [muster]);
   const stationen = stationenFuer(muster);
-  const { vorlage } = useVorlage(karte);
+  const { vorlage } = useVorlage(karte, MUSTERBILDER[stand.anlass]);
 
   const melde = useCallback<Melde>((schluessel, befund) => setBefunde((bisher) => ({ ...bisher, [schluessel]: befund })), []);
   const erwartet = GROESSEN.length * stationen.length;

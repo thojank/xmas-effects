@@ -159,7 +159,7 @@ export const weihnachten: AnlassEintrag = {
   spruchIds: SPRUCH_IDS,
   // Der Spruch, der am besten zum Effekt passt.
   nurMehrere: ['naechstes-jahr'],
-  standardSpruch: { kranz: 'alle-jahre', worte: 'zaehlt', echo: 'nachhall', kugel: 'schuetteln', finden: 'tannenbaum', baum: 'lametta' },
+  standardSpruch: { kranz: 'alle-jahre', worte: 'zaehlt', echo: 'nachhall', kugel: 'schuetteln', finden: 'tannenbaum', baum: 'lametta', fenster: 'zwischen-den-jahren' },
   ki: { karte: 'Weihnachtskarte' },
   texte: { de, en, es },
 };

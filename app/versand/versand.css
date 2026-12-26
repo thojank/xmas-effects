@@ -267,8 +267,9 @@ small.lagesuche { display: block; }
 .hochladen-hinweis { display: grid; gap: 0.25rem; font-size: 0.9rem; }
 .hochladen-hinweis strong { color: var(--text); }
 .hochladen-stand:empty { display: none; }
+/* Ohne feste Reihen drückte der Browser eine lange Liste auf die Mindesthöhe ihrer Zeilen zusammen, und sie lägen übereinander. */
 .hochladen ul {
-  display: grid; width: 100%; max-width: 45rem; max-height: 22rem; margin: 0; padding: 0; overflow-y: auto; border-block: 1px solid var(--linie); list-style: none;
+  display: grid; grid-auto-rows: max-content; width: 100%; max-width: 45rem; max-height: 22rem; margin: 0; padding: 0; overflow-y: auto; border-block: 1px solid var(--linie); list-style: none;
 }
 .hochladen li { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1rem; min-height: 2.75rem; padding: 0.4rem 0; font-size: 0.9rem; }
 .hochladen li + li { border-top: 1px solid var(--linie); }
@@ -406,6 +407,43 @@ html:has(.gestalten) { scroll-padding-bottom: 10rem; }
 .wahl b.ohne { color: var(--leise); font-weight: 400; }
 .eigener-spruch { margin-top: 0.5rem; }
 .folge li[aria-current] { border-color: var(--gold); }
+
+/* Abschnitt „Bild“. Die Zeichenfläche lässt auf dem Handy links und rechts Platz, damit der Finger daneben die Seite rollt. */
+.bildabschnitt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
+.bildabschnitt > h3 { justify-self: start; margin-bottom: -0.75rem; border-radius: 0.3rem; }
+.bildabschnitt > .unter:empty { display: none; }
+.bildabschnitt :is(h3, canvas, .regler input, .bildliste button):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.bildhinweis { display: grid; justify-items: start; gap: 0.6rem; padding: 0.6rem 0.75rem; border-left: 3px solid var(--akzent); background: var(--hauch); font-size: 0.9rem; }
+.bildabschnitt legend { font-size: 0.95rem; }
+.ausschnitt-werkzeug { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 2rem; margin-top: 1rem; }
+.ausschnitt-regler { display: grid; flex: 1 1 15rem; gap: 1rem; min-width: 0; }
+.ausschnitt canvas {
+  display: block; flex: none; width: 17rem; max-width: 100%; height: auto; border: 1px solid var(--rand); border-radius: 1rem;
+  user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;
+}
+/* Das Bild ragt immer nur in einer Richtung über. In der anderen rollt der Finger weiter die Seite. */
+.ausschnitt canvas.quer { touch-action: pan-y pinch-zoom; cursor: ew-resize; }
+.ausschnitt canvas.hoch { touch-action: pan-x pinch-zoom; cursor: ns-resize; }
+.regler { display: grid; grid-template-columns: 1fr auto; gap: 0 1rem; font-size: 0.9rem; }
+.regler span { color: var(--leise); font-variant-numeric: tabular-nums; }
+.regler :is(input, small) { grid-column: 1 / -1; }
+.regler input { width: 100%; height: 2.5rem; margin: 0; border-radius: 0.3rem; accent-color: var(--gold); color-scheme: dark; cursor: pointer; }
+.regler input:disabled { height: 1.75rem; opacity: 0.4; cursor: default; }
+.bildauswahl:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.1rem 0; border-block: 1px solid var(--linie); }
+.bildauswahl h4 { font-size: 0.9rem; font-weight: 700; }
+.bildauswahl .meldung { display: grid; justify-items: start; gap: 0.6rem; }
+/* Der Innenabstand hält den Rand der Auswahl und des Fokus im rollenden Kasten. */
+.bildliste {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(6rem, 1fr)); gap: 0.75rem; max-height: 27rem; margin: 0.15rem -0.6rem 0; padding: 0.6rem; overflow-y: auto; list-style: none;
+}
+.bildliste button { display: grid; align-content: start; gap: 0.35rem; width: 100%; padding: 0; border: 0; border-radius: 0.6rem; background: none; font-size: 0.8rem; line-height: 1.3; text-align: left; cursor: pointer; }
+/* Ganz und in Graustufen, wie auf der Seite „Bilder“. */
+.bildliste img { display: block; width: 100%; aspect-ratio: 1; object-fit: contain; border-radius: 0.6rem; background: var(--hauch); filter: grayscale(1); }
+/* Am Knopf statt am Bild, dort würde auch das Gold grau. */
+.bildliste button[aria-pressed='true'] { box-shadow: 0 0 0 4px var(--grund), 0 0 0 6px var(--gold); }
+.bildliste button[aria-pressed='true']:focus-visible { outline-offset: 6px; }
+.bildliste button span { min-width: 0; overflow-wrap: anywhere; }
+.bildliste button b { color: var(--gold); }
 
 .dock {
   position: sticky; bottom: 0; z-index: 3; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0.4rem 1rem;

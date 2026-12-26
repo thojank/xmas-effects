@@ -6,6 +6,8 @@ type Props = {
   kuerzel: string;
   /** Aus `alsEntwurf`. Jede Änderung geht als Nachricht an die Karte im Rahmen. */
   entwurf: string;
+  /** Das Bild der Karte. Es reist nur als Nachricht, sein Name im Speicher nie. `null` heißt: keines oder noch nicht da. */
+  bild: Blob | null;
   station: string;
   name: string;
   /** Die Karte wurde in der Vorschau weitergeblättert. */
@@ -17,15 +19,15 @@ function istKartenNachricht(d: unknown): d is { quelle: 'karte'; art: unknown; a
   return typeof d === 'object' && d !== null && 'quelle' in d && d.quelle === 'karte' && 'art' in d;
 }
 
-export default function Vorschau({ kuerzel, entwurf, station, name, beiStation }: Props) {
+export default function Vorschau({ kuerzel, entwurf, bild, station, name, beiStation }: Props) {
   const rahmen = useRef<HTMLIFrameElement>(null);
   // Der erste Stand steht in der Adresse, damit der Rahmen nicht kurz die gespeicherte Karte zeigt.
   const [anfang] = useState(() => `/${kuerzel}?vorschau=1&entwurf=${encodeURIComponent(entwurf)}&ab=${encodeURIComponent(station)}`);
   /** Station, an der die Karte im Rahmen steht. */
   const inKarte = useRef(station);
-  const aktuell = useRef({ entwurf, station, beiStation });
+  const aktuell = useRef({ entwurf, bild, station, beiStation });
 
-  const sende = (nachricht: { ab: string; entwurf?: string }) =>
+  const sende = (nachricht: { ab: string; entwurf?: string } | { art: 'bild'; bild: Blob | null }) =>
     rahmen.current?.contentWindow?.postMessage({ quelle: 'gestalten', ...nachricht }, window.location.origin);
 
   const springe = (ab: string) => {
@@ -34,8 +36,13 @@ export default function Vorschau({ kuerzel, entwurf, station, name, beiStation }
   };
 
   useEffect(() => {
-    aktuell.current = { entwurf, station, beiStation };
+    aktuell.current = { entwurf, bild, station, beiStation };
   });
+
+  // Vor dem Entwurf, damit die Karte nie den neuen Ausschnitt auf dem alten Bild zeigt.
+  useEffect(() => {
+    sende({ art: 'bild', bild });
+  }, [bild]);
 
   // Vor „bereit“ hört die Karte noch nicht zu. Was hier verloren geht, holt die Antwort auf „bereit“ nach.
   // Mit einem Entwurf bleibt die Karte an ihrer Station, solange es sie noch gibt.
@@ -53,6 +60,7 @@ export default function Vorschau({ kuerzel, entwurf, station, name, beiStation }
       if (ev.origin !== window.location.origin || ev.source !== rahmen.current?.contentWindow || !istKartenNachricht(ev.data)) return;
       const { art, ab } = ev.data;
       if (art === 'bereit') {
+        sende({ art: 'bild', bild: aktuell.current.bild });
         sende({ entwurf: aktuell.current.entwurf, ab: aktuell.current.station });
         springe(aktuell.current.station);
       }
