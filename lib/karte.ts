@@ -6,7 +6,7 @@ import { STANDARD_ANLASS, anlassZu, grusswort, leseAnlass, texteZu, type Anlass,
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { FREITEXT_IDS, istFreitext, leseFreitext, type Freitext } from './freitext';
 import { leseGeburtstag, leseSternzeichen, moeglicheSternzeichen, naechsterGeburtstag, ordneGeburtstag, zeigbarerGeburtstag, type Sternzeichen } from './geburtstag';
-import { leseOrt, type Ort } from './ort';
+import { leseOrt, leseWohnort, mitWohnort, type Ort, type Wohnort } from './ort';
 import { SCHRIFTEN, STANDARD_SCHRIFT, hatKursive, schriftZu } from './schriften';
 import { SPRACHEN, STANDARD_SPRACHE, anspracheVon, type Ansprache, type Sprache } from './sprache';
 import { alteSprueche, kenntSpruch, spruchText, spruecheIn } from './sprueche';
@@ -56,6 +56,8 @@ export type Einstellung = {
   zahlen: Zahlwahl[];
   /** Nur bei Anlässen, die einen Ort brauchen. `null`, solange keiner eingetragen ist. */
   ort: Ort | null;
+  /** Nur bei Anlässen mit Ort: wo der Empfänger wohnt. Privat, auf die Karte kommt davon nur `ort.zumEmpfaenger`. */
+  wohnort: Wohnort | null;
   /** Nur bei Geburtstagskarten: das Jahr, dessen Geburtstag gemeint ist. */
   fuerJahr: number | null;
   /** Nur bei Geburtstagskarten. Ohne den Schalter verrät die Karte weder Alter noch Geburtsjahr. */
@@ -181,6 +183,7 @@ export const STANDARD: Einstellung = {
   saetze: [],
   zahlen: [],
   ort: null,
+  wohnort: null,
   fuerJahr: null,
   alterZeigen: false,
   sternzeichen: '',
@@ -195,10 +198,10 @@ export function standardFuer(anlass: Anlass): Einstellung {
 }
 
 /** Inhalt des Felds „Karte“ für eine neue Zeile. Leer heißt wie bisher: Weihnachten, noch nicht gestaltet. */
-export function neueKarte(anlass: Anlass, geburtstag: string, heute: Required<Tag>): string {
+export function neueKarte(anlass: Anlass, geburtstag: string, heute: Required<Tag>, wohnort: Wohnort | null = null): string {
   if (anlass === STANDARD_ANLASS) return '';
   const fuerJahr = jahrDerKarte({ geburtstag, einstellung: standardFuer(anlass) }, heute);
-  return JSON.stringify({ anlass, ...(fuerJahr !== null && { fuerJahr }) });
+  return JSON.stringify({ anlass, ...(fuerJahr !== null && { fuerJahr }), ...(wohnort && { wohnort }) });
 }
 
 /**
@@ -296,6 +299,7 @@ export function leseEinstellung(roh: unknown): Einstellung {
     saetze: leseSaetze(d.saetze, LAENGEN.spruch),
     zahlen: leseZahlen(d.zahlen),
     ort: anlassZu(anlass).braucht === 'ort' ? leseOrt(d.ort) : null,
+    wohnort: anlassZu(anlass).braucht === 'ort' ? leseWohnort(d.wohnort) : null,
     fuerJahr: hatGeburtstag && typeof d.fuerJahr === 'number' && Number.isInteger(d.fuerJahr) && d.fuerJahr >= 1900 && d.fuerJahr <= 2200 ? d.fuerJahr : null,
     alterZeigen: hatGeburtstag && d.alterZeigen === true,
     sternzeichen: hatGeburtstag ? leseSternzeichen(d.sternzeichen) : '',
@@ -569,13 +573,17 @@ export function pruefeStand(roh: unknown, bisher: Kartenstand): Kartenstand {
   });
 }
 
-/** JSON für `?entwurf=`. Adressen landen in Serverprotokollen, deshalb ohne Notizen und Instagram-Namen. */
+/**
+ * JSON für `?entwurf=`. Adressen landen in Serverprotokollen, deshalb ohne Notizen, Instagram-Namen und Wohnort. Von ihm
+ * bleibt nur die gerundete Entfernung am Ort.
+ */
 export function alsEntwurf(stand: Kartenstand): string {
-  const { name, typ, sprache, anschreiben, gruss, einstellung } = stand;
+  const { name, typ, sprache, anschreiben, gruss, einstellung: { wohnort, ...einstellung } } = stand;
+  const ort = einstellung.ort && mitWohnort(einstellung.ort, wohnort);
   // Das Geburtsjahr nur, wenn die Karte es ohnehin verrät.
   const geburtstag = zeigbarerGeburtstag(stand);
   return JSON.stringify({
-    e: { ...einstellung, notiz: '', insta: '' }, gruss, anschreiben, name, typ, sprache, ...(anlassZu(einstellung.anlass).braucht === 'geburtstag' && { geburtstag }),
+    e: { ...einstellung, ort, notiz: '', insta: '' }, gruss, anschreiben, name, typ, sprache, ...(anlassZu(einstellung.anlass).braucht === 'geburtstag' && { geburtstag }),
   });
 }
 

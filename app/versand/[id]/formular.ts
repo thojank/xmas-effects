@@ -3,6 +3,7 @@ import { anlassZu } from '@/lib/anlass';
 import { ALTERSZAHLEN, ordneGeburtstag } from '@/lib/geburtstag';
 import { leseFreitext } from '@/lib/freitext';
 import { leseWorte, ordneSpruch, ordneTag, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
+import { mitWohnort } from '@/lib/ort';
 import type { Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
 import type { Typ } from '@/lib/typen';
@@ -51,6 +52,7 @@ function geordneteSprueche({ anlass, spruch }: Einstellung): Einstellung['spruch
 
 export function alsEingaben(f: Formular): Eingaben {
   const anschreiben = f.anschreiben.trim();
+  const ort = anlassZu(f.einstellung.anlass).braucht === 'ort' ? ortAus(f.ort) : null;
   return ordneTag({
     name: f.name.trim().replace(/\s+/g, ' '),
     typ: f.typ,
@@ -59,7 +61,7 @@ export function alsEingaben(f: Formular): Eingaben {
     gruss: f.gruss.trim(),
     geburtstag: ordneGeburtstag(f.geburtstag),
     einstellung: {
-      ...f.einstellung, worte: leseWorte(f.worte), ort: anlassZu(f.einstellung.anlass).braucht === 'ort' ? ortAus(f.ort) : null, freitext: leseFreitext(f.einstellung.freitext), spruch: geordneteSprueche(f.einstellung),
+      ...f.einstellung, worte: leseWorte(f.worte), ort: ort && mitWohnort(ort, f.einstellung.wohnort), freitext: leseFreitext(f.einstellung.freitext), spruch: geordneteSprueche(f.einstellung),
     },
     link: f.link.trim(),
     telefon: f.telefon.trim(),

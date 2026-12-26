@@ -6,7 +6,7 @@ import { geburtstagsfehler } from '@/lib/geburtstag';
 import { LAENGEN, STANDARD, alsKartenJson, fehltNoch, jahrDerKarte, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
 import { mitEntfernung } from '@/lib/heimat';
 import { kiAnschreiben, kiAnweisung, kiOrt, kiTag } from '@/lib/ki';
-import { leseOrt } from '@/lib/ort';
+import { leseOrt, mitWohnort } from '@/lib/ort';
 import { STANDARD_SPRACHE } from '@/lib/sprache';
 import type { Vorschlaege } from '@/lib/stoff';
 import { heuteInBerlin } from '@/lib/text';
@@ -37,7 +37,8 @@ export async function speichereKarte(id: number, roh: Eingaben): Promise<string>
     if (fehlt) return `Zum Speichern fehlt noch ${fehlt}.`;
     einstellung.fuerJahr = jahrDerKarte({ geburtstag, einstellung }, heute);
     // Der Browser kennt den Heimatort nicht. Was er als Entfernung schickt, zählt deshalb nie.
-    if (einstellung.ort) einstellung.ort = mitEntfernung(einstellung.ort);
+    // Ebenso die zum Wohnort: Auf der Karte steht, was der Server aus beiden Orten rechnet.
+    if (einstellung.ort) einstellung.ort = mitWohnort(mitEntfernung(einstellung.ort), einstellung.wohnort);
     // Ohne das Feld `Sprache` bleibt die Karte deutsch, und das Feld wird nie geschrieben: Baserow ließe es
     // wortlos fallen, und jedes Speichern endete mit der Meldung über ein fehlendes Feld.
     const feldDa = e.sprache !== null;

@@ -18,8 +18,10 @@ const alsZahl = (text: string) => (/^\s*[-−]?\d+([.,]\d+)?\s*$/.test(text) ? N
 
 export function alsOrtsformular(ort: Ort | null): Ortsformular {
   if (!ort) return LEER;
+  // Die Entfernung zum Empfänger ist keine Angabe zum Tippen. `alsEingaben` rechnet sie aus Ort und Wohnort.
+  const { zumEmpfaenger: _gerechnet, ...angaben } = ort;
   return {
-    ...LEER, ...ort,
+    ...LEER, ...angaben,
     breite: alsText(ort.breite, 2), laenge: alsText(ort.laenge, 2), hoehe: alsText(ort.hoehe), datum: ort.datum ?? '', entfernung: ort.entfernung,
   };
 }
