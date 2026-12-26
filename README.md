@@ -60,7 +60,7 @@ Jede Karte hat einen Anlass. Er bestimmt Gruß, Sprüche, Standard-Stichworte, S
 Wählbar sind Weihnachten, Geburtstag und Urlaub. In der Übersicht gibt es dafür:
 
 - **Anlass** beim Anlegen, vorbelegt mit dem zuletzt gewählten (Browser-Schlüssel `versand-anlass`), dazu eine Spalte und ein Filter. Die sechs Zahlen zählen dann, was der Filter zeigt.
-- **Empfänger übernehmen** legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Mit kommen Name, Ansprache, Telefon, Sprache, Geburtstag, Link und Notiz. Alles andere beginnt leer. Vor dem Anlegen steht die Zahl der neuen Zeilen da. Vorhandene Zeilen ändert das nie.
+- **Empfänger übernehmen** legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Mit kommen Name, Ansprache, Telefon, Sprache, Geburtstag, Link und Notiz, zum Urlaub auch der Wohnort. Er stammt aus den Urlaubskarten mit genau demselben Namen. Nennt eine davon keinen oder einen anderen, bleibt er leer. Alles andere beginnt leer. Vor dem Anlegen steht die Zahl der neuen Zeilen da. Vorhandene Zeilen ändert das nie.
 
 Der Filter „Geburtstag“ ordnet nach dem nächsten Geburtstag und zeigt dazu die Spalten „Geburtstag“ und „in … Tagen“:
 
@@ -108,8 +108,8 @@ Mit ausgefülltem `BASEROW_TOKEN` arbeitet auch der lokale Start mit der echten 
 | `NEXT_PUBLIC_ABSENDER` | Namenszeile auf deutschen Karten. Fehlt sie, gilt „Die Jankowskis: Claudia, Thorsten, Arthur, Richard“. |
 | `OPENROUTER_API_KEY` | Schlüssel für die KI, freiwillig. Fehlt er, sind nur die KI-Knöpfe gesperrt. |
 | `MODELL_ID` | Modell bei OpenRouter, freiwillig. Fehlt sie, gilt `openrouter/auto`. |
-| `HEIMATORT` | Breite und Länge von zu Hause, etwa `50.00,10.00`, freiwillig. Nur für die Entfernung auf Urlaubskarten. Fehlt er, entfällt sie. |
-| `ORTSDIENST_URL` | Adresse des Diensts für Ortsnamen, freiwillig. Fehlt sie, gilt `https://photon.komoot.io`. Leer schaltet den Dienst ab. |
+| `HEIMATORT` | Breite und Länge von zu Hause, etwa `50.00,10.00`, freiwillig. Nur für die Entfernung nach Hause auf Urlaubskarten. Fehlt er, entfällt sie. |
+| `ORTSDIENST_URL` | Adresse des Diensts für Orte, freiwillig. Er nennt den Ortsnamen zu einem Foto und sucht Orte nach Namen, für den Wohnort des Empfängers und für die Lage des Urlaubsorts. Fehlt sie, gilt `https://photon.komoot.io`. Leer schaltet beides ab. |
 | `WIKIPEDIA_KONTAKT` | Kontakt für Anfragen an die Wikipedia, etwa eine Mailadresse, freiwillig. Er geht bei jedem Abruf einer Tagesseite mit. Die Wikimedia bittet darum und kann Anfragen ohne Kontakt sperren. |
 
 Auf Vercel stehen dieselben Variablen. Die beiden mit `NEXT_PUBLIC_` wirken erst nach einem neuen Deployment.
@@ -260,10 +260,26 @@ Eine Urlaubskarte braucht einen Ort. Ohne ihn lässt sie sich nicht speichern, u
 - **Tippen** geht immer. Nur der Name muss sein.
 - **Aus einem Foto lesen**: Der Browser liest Koordinaten, Höhe und Tag aus dem Foto (`lib/fotodaten.ts`). Das Foto verlässt ihn nicht. Fehlen die Ortsdaten, sagt das Formular es.
 - **Ortsname**: Mit den genauen Koordinaten fragt der Server einmal je Foto [Photon](https://photon.komoot.io) von komoot (`lib/ortsdienst.ts`). Der Dienst braucht keinen Schlüssel und erlaubt gelegentliche Anfragen. Die Daten stammen von OpenStreetMap (ODbL), das steht im Formular. Antwortet er nicht, wird getippt.
+- **Lage suchen**: Fehlen Breite und Länge, sucht der Knopf sie zum getippten Ort mit Region und Land. Übernommen wird nur die Lage. Name, Region und Land bleiben, wie sie getippt sind.
+- **Wohnort des Empfängers**, freiwillig: Ort tippen, „Suchen“ drücken, einen Treffer wählen. Auf der Karte steht davon nur die Entfernung, siehe unten.
 - **Vorschläge zum Ort holen**: Die KI schlägt Grüße, Stichworte und Sätze vor. Sie erfährt nur Ort, Region und Land.
-- **Zahlen** rechnet der Code: Höhe, Koordinaten, Datum und mit `HEIMATORT` die Entfernung nach Hause.
+- **Zahlen** rechnet der Code: Höhe, Koordinaten, Datum und die Entfernung.
 
 Gespeichert werden Koordinaten mit zwei Nachkommastellen, das ist etwa ein Kilometer, und vom Datum nur der Tag. Ohne gewählten Gruß steht in den Effekten der Ortsname.
+
+Die Zeile „Entfernung“ wird angehakt wie jede Zahl. Was sie sagt, hängt vom Wohnort ab:
+
+| Lage | Zeile auf der Karte |
+|---|---|
+| Mit Wohnort, ab 10 km | „180 km von dir“ oder „von euch“, auf zehn Kilometer gerundet |
+| Mit Wohnort, unter 10 km | keine |
+| Mit Wohnort, Urlaubsort ohne Koordinaten | keine |
+| Ohne Wohnort, mit `HEIMATORT` | „200 km von zu Hause“ |
+| Ohne beides | keine |
+
+Der Wohnort ist privat. Er steht nur im Feld `Karte` und auf der angemeldeten Versandseite, nie im Quelltext der Karte, in einer Adresse oder in einem Auftrag an die KI. Gespeichert werden Name und Lage mit zwei Nachkommastellen.
+
+Beide Suchen fragen Photon je Klick einmal und immer auf Deutsch, beim Tippen geht nichts hinaus. Aus einer Adresse mit Kommas fallen Postleitzahl und Teile mit Hausnummer weg, aus „Musterstraße 5, 38100 Braunschweig“ wird „Braunschweig“. Eine Straße ohne Hausnummer oder einen Personennamen erkennt die App nicht, beides ginge mit hinaus. Am besten also nur den Ort tippen.
 
 Kennt die Schrift ein Zeichen des Orts nicht, sagt das Formular, welches.
 
@@ -313,7 +329,7 @@ Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 | „Vorschläge zum Tag holen“ | nichts, füllt nur die Auswahl | Tag und Monat, Ansprache und der Text der Tagesseite, mit „Alter zeigen“ auch das Geburtsjahr |
 | „Mit KI verbessern“ | nur das Anschreiben | das Anschreiben, die Sprache und „dir“ oder „euch“ |
 
-- Telefon, Kurzcode und das Baserow-Feld `Notiz` gehen nie hinaus.
+- Telefon, Kurzcode, der Wohnort des Empfängers und das Baserow-Feld `Notiz` gehen nie hinaus.
 - Den Link ruft die App nicht ab. Was das Modell über die Person wissen soll, gehört in die Notizen.
 - Ohne Anweisung macht die KI einen freien Vorschlag.
 - Das Ergebnis ist erst nach „Speichern“ fest. Unbrauchbare Antworten werden verworfen, dann bleibt alles, wie es war. Ist nur eine einzelne Farbe oder die Schrift ungültig, bleibt dort der bisherige Wert.
@@ -328,7 +344,7 @@ Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 BASEROW_TOKEN= VERSAND_CODE= OPENROUTER_API_KEY= npm run dev
 ```
 
-Die leeren Werte schlagen `.env.local`. Die App läuft dann mit fünfzehn Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
+Die leeren Werte schlagen `.env.local`. Die App läuft dann mit achtzehn Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
 
 - `/k7m3xq`: Mara, Person, Standardkarte. Diese Seite zuerst öffnen. Kommt „Nicht gefunden“, läuft die App mit echten Daten.
 - `/versand`: Übersicht, oben steht „Du siehst Beispieldaten“
@@ -340,6 +356,7 @@ Die leeren Werte schlagen `.env.local`. Die App läuft dann mit fünfzehn Beispi
 - `/tmk8pr`, `/ab9rsk` und `/nr7ksn`: Urlaubskarten aus Nerja, Clausthal-Zellerfeld und dem Harz
 - `/jt4smf`, `/hn5vkw` und `/ab6sra`: Geburtstagskarten ohne Jahr, mit Jahr und Alter aus, mit Jahr und Alter an
 - `/bj4hmn` und `/gr5tad`: eine verschickte Geburtstagskarte von 2026 und eine zum selben Tag wie `/hn5vkw`
+- `/wb6tng` und `/qn7tfa`: Urlaubskarten mit Wohnort des Empfängers, eine Person und mehrere. `/wb8xms` ist die Weihnachtskarte derselben Person wie `/wb6tng`, zum Ausprobieren von „Empfänger übernehmen“
 
 Ist `NEXT_PUBLIC_BASIS_URL` gesetzt, beginnen die Kurzlinks in der Übersicht damit. Für die Beispiele nur den Code übernehmen und an `http://localhost:3000/` hängen.
 
