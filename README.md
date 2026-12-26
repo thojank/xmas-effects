@@ -178,7 +178,7 @@ Greift eine der ersten beiden Sperren, nennt die Versandseite den Grund.
 
 Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Beide wandern zusammen. Jede Änderung erscheint sofort in der Vorschau, der Link zeigt sie erst nach „Speichern“.
 
-- **Auftakt**: Farben, Schrift, Schnee und sieben Eigenschaften, dazu Name, Ansprache, Sprache, Link, Telefon, Stichworte und Notizen.
+- **Auftakt**: Farben, Schrift, Schnee und sieben Eigenschaften, dazu Name, Ansprache, Sprache, Absender, Link, Telefon, Stichworte und Notizen.
   - Stichworte laufen auf der Karte in Textbaum, Kreis und Kugel mit.
   - Notizen sind nur für die KI. Sie stehen im Feld `Karte`, nicht im Feld `Notiz`.
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit Ansprache und Sprache.
@@ -202,6 +202,16 @@ Jede Karte hat eine Schrift für alle Plakate. Zur Wahl stehen 13: Bricolage Gro
 
 - **Schnee** ist bei neuen Karten aus. Eingeschaltet fällt er über alle Bilder außer dem Anschreiben.
 - **Eigenschaften** steuern nur Tempo und Unruhe. „festlich“ und „minimalistisch“ ändern die Bewegung nicht, sie sind Hinweise für die KI.
+
+### Absender
+
+Je Karte steht der Absender zur Wahl: Die Jankowskis (Vorgabe), Claudia und Thorsten, Arthur und Richard oder eine einzelne Person. Er steht unter dem Anschreiben, am Schluss, im Bild und in der Beschreibung des Links. Karten ohne Angabe kommen von der ganzen Familie.
+
+Schreibt eine Person, stehen Standard-Anschreiben, Rückfrage und Dank in der Ich-Form, und der Auftrag an die KI verlangt sie. Sprüche mit „wir“ stehen dann nicht zur Wahl. Eigene Texte ändern sich nicht. Die Liste steht in `lib/absender.ts`, ein weiterer Absender ist dort ein neuer Eintrag.
+
+### Freie Seiten
+
+Bis zu drei Seiten mit eigenem Text, je Seite bis zu vier Zeilen mit je 18 Zeichen. Jede Zeile füllt die Breite. Eine freie Seite lässt sich erst einschalten, wenn etwas darin steht, und kann wie jede Szene einen Spruch tragen. Unter „Ablauf“ wandert sie an ihren Platz. Der Zufallsvorschlag mischt sie mit, lässt aber ihren Spruch stehen.
 
 ### Inhalte auswählen
 
@@ -227,12 +237,13 @@ Weihnachten nutzt diese Auswahl nicht.
 | Zusammenfinden | Physik | Kleine Buchstaben des Namens finden sich zu „Frohe Weihnachten“ |
 | Textbaum | Layout | Name, Gruß und Stichworte laufen als Zeilen durch einen Baum |
 | Zahlen | Layout | Eine große Zahl und bis zu vier Zeilen. Jede Ziffer zählt einmal weiter, bis sie wieder steht. |
+| Freitext | Layout | Die eigenen Zeilen einer freien Seite. Eine Welle aus Stärke und Breite läuft hindurch. |
 
 „Zahlen“ steht nur zur Wahl, wenn unter „Inhalte auswählen“ eine Zahl angehakt ist. In neuen Karten ist der Effekt aus.
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl.
 
 `/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist.
 
