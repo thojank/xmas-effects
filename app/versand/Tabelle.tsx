@@ -19,7 +19,7 @@ import { KARTENANLAESSE, anlassZu } from '@/lib/anlass';
 import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, istVerschickt, type Typ } from '@/lib/typen';
 import Antwort from './Antwort';
-import KurzLink from './KurzLink';
+import KurzLink, { KeinKurzlink } from './KurzLink';
 import Miniatur from './Miniatur';
 import { vergleiche, zeitenVon, type Sortierspalte, type Zeile } from './zeilen';
 
@@ -108,9 +108,9 @@ const AntwortZelle = ({ data, context }: CustomCellRendererProps<Zeile, unknown,
   data && <div><Antwort zeile={data} onLies={context.onLies} /></div>;
 
 // Ohne Kürzel zeigte der Link auf die allgemeine Karte.
-const Kurzlink = ({ data }: Zelle) => data && (data.link
+const Kurzlink = ({ data }: Zelle) => data && (data.link && !data.fehlt
   ? <KurzLink id={data.e.id} link={data.link} verschickt={istVerschickt(data.e)} />
-  : <small>Noch kein Kurzlink. Er entsteht beim nächsten Laden dieser Seite.</small>);
+  : <KeinKurzlink fehlt={data.fehlt} />);
 
 const Sprache = ({ data }: Zelle) => data && sprachName(data.e.sprache ?? STANDARD_SPRACHE);
 

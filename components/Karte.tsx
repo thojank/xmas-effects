@@ -670,6 +670,9 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
             {amSchluss && <h1 className="nur-vorleser">{absender.gross}</h1>}
             <div className="kleintext">
               {station === 'auftakt' && <h1 className="klein">{vorName}{name}{nachName}</h1>}
+              {station === 'auftakt' && karte.unterzeile && <p className="klein">{karte.unterzeile}</p>}
+              {/* Steht im Plakat nicht der Name, sagt es sonst niemand vor. */}
+              {station === 'auftakt' && karte.auftakt !== name && <p className="nur-vorleser">{karte.auftakt}</p>}
               {szene?.spruch && (
                 <p className="klein spruch">
                   {saetze(szene.spruch).map((satz, i) => <Fragment key={i}><span>{satz}</span>{' '}</Fragment>)}

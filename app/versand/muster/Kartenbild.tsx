@@ -163,7 +163,14 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
 }
 
 function Kleintext({ karte, station }: { karte: KartenDaten; station: string }) {
-  if (station === 'auftakt') return <span className="muster-klein">{fuelle(WOERTERBUCH[karte.sprache].titel.fuer, { name: karte.name })}</span>;
+  if (station === 'auftakt') {
+    return (
+      <>
+        <span className="muster-klein">{fuelle(WOERTERBUCH[karte.sprache].titel.fuer, { name: karte.name })}</span>
+        {karte.unterzeile && <span className="muster-klein">{karte.unterzeile}</span>}
+      </>
+    );
+  }
   if (station === 'schluss') {
     return (
       <>

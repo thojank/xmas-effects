@@ -28,7 +28,9 @@ export type Zahl = {
   name: string;
   /** Als große Zahl des Plakats. Leer heißt: Sie taugt nur als Zeile. */
   gross: string;
-  /** Als Zeile darunter. */
+  /** Was darunter gehört, wenn diese Zahl groß steht, etwa „über dem Meer“. */
+  zusatz?: string;
+  /** Als Zeile unter einer anderen großen Zahl. */
   zeile: string;
 };
 
@@ -44,6 +46,8 @@ export const KEINE_VORSCHLAEGE: Vorschlaege = { gruss: [], worte: [], saetze: []
 export type Stoffregeln = {
   /** Was im Auftakt groß steht, sonst der Name. */
   auftakt?: (stand: Kartenstand) => string;
+  /** Zweite kleine Zeile im Auftakt, unter „Für …“. */
+  unterzeile?: (stand: Kartenstand) => string;
   /** Der Gruß, solange keiner gewählt ist, sonst der des Anlasses. */
   gruss?: (stand: Kartenstand) => string;
   /** Alle Zahlen, die sich gerade rechnen lassen, die passendste große zuerst. */
@@ -88,15 +92,27 @@ export function leseZahlen(wert: unknown): Zahlwahl[] {
 }
 
 /**
+ * Verteilt einen Namen, der als Gruß auf den Plakaten steht, auf höchstens zwei Zeilen. Getrennt wird an Leerzeichen
+ * und nach einem Bindestrich, so dass beide möglichst gleich lang sind: „Clausthal-“, „Zellerfeld“.
+ */
+export function inZweiZeilen(name: string): string[] {
+  const teile = name.trim().split(/\s+|(?<=-)(?=[^\s-])/);
+  const zeile = (stueck: readonly string[]) => stueck.reduce((satz, teil) => (satz && !satz.endsWith('-') ? `${satz} ${teil}` : satz + teil), '');
+  const schnitte = teile.slice(1).map((_, i) => [zeile(teile.slice(0, i + 1)), zeile(teile.slice(i + 1))]);
+  const laengste = (zeilen: readonly string[]) => Math.max(...zeilen.map((text) => text.length));
+  return schnitte.reduce((beste, schnitt) => (laengste(schnitt) < laengste(beste) ? schnitt : beste), schnitte[0] ?? teile);
+}
+
+/**
  * Die Texte des Zahlenplakats, der große zuerst. Was sich nicht mehr rechnen lässt, fällt weg, etwa nach dem Löschen
  * einer Angabe. Taugt die erste Zahl nicht als große, rückt die nächste vor.
  */
 export function zahltexte(wahl: readonly Zahlwahl[], gerechnet: readonly Zahl[]): string[] {
-  const zahlen = wahl.flatMap((w) => {
+  const zahlen = wahl.flatMap((w): Pick<Zahl, 'gross' | 'zusatz' | 'zeile'>[] => {
     if ('text' in w) return [{ gross: [...w.text].length <= STOFF_GRENZEN.zahlGross ? w.text : '', zeile: w.text }];
     return gerechnet.filter(({ id }) => id === w.id);
   });
   const grosse = zahlen.find(({ gross }) => gross) ?? zahlen[0];
   if (!grosse) return [];
-  return [grosse.gross || grosse.zeile, ...zahlen.filter((zahl) => zahl !== grosse).map(({ zeile }) => zeile)];
+  return [grosse.gross || grosse.zeile, ...(grosse.gross && grosse.zusatz ? [grosse.zusatz] : []), ...zahlen.filter((zahl) => zahl !== grosse).map(({ zeile }) => zeile)];
 }

@@ -48,6 +48,38 @@ const ANFANG: Empfaenger[] = [
     kuerzel: 'rtg9fa', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
     aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-ortega', karte: '',
   },
+  // Drei Urlaubskarten: kurzer Ort, langer Ort in zwei Bahnen, Region. Die Orte sind echt, die Namen erfunden.
+  {
+    id: 8, name: 'Tomke Probst', typ: 'person', sprache: 'de', telefon: '', link: '',
+    kuerzel: 'tmk8pr', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-tomke',
+    karte: JSON.stringify({
+      anlass: 'urlaub', farben: { grund: '#f4f1ea', schrift: '#15171a', akzent: '#c2410c' },
+      ort: { name: 'Nerja', region: 'Andalusien', land: 'Spanien', ebene: 'ort', breite: 36.75, laenge: -3.88, hoehe: 21, datum: '2026-01-11' },
+      grusswort: 'Hola', worte: ['Meer', 'Balkon', 'Mandelblüte', 'Sardinen', 'Höhle'],
+      szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden'], zahlen: [{ id: 'hoehe' }, { id: 'koordinaten' }, { id: 'datum' }],
+    }),
+  },
+  {
+    id: 9, name: 'Familie Albers', typ: 'familie', sprache: 'de', telefon: '', link: '',
+    kuerzel: 'ab9rsk', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-albers',
+    karte: JSON.stringify({
+      anlass: 'urlaub', absender: 'thorsten',
+      ort: { name: 'Clausthal-Zellerfeld', region: 'Harz', land: 'Deutschland', ebene: 'ort', breite: 51.81, laenge: 10.34, hoehe: 568, datum: '2026-01-11' },
+      szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden'], zahlen: [{ id: 'hoehe' }, { id: 'koordinaten' }, { id: 'datum' }],
+    }),
+  },
+  {
+    id: 10, name: 'Nora Ellison', typ: 'person', sprache: 'en', telefon: '', link: '',
+    kuerzel: 'nr7ksn', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-nora',
+    karte: JSON.stringify({
+      anlass: 'urlaub', farben: { grund: '#0f2a1f', schrift: '#f1ead9', akzent: '' }, schrift: 'fraunces',
+      ort: { name: 'Schierke', region: 'Harz', land: 'Germany', ebene: 'region', breite: 51.77, laenge: 10.66, datum: '2026-01-11' },
+      grusswort: 'Glück auf', szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden'], zahlen: [{ id: 'koordinaten' }, { id: 'datum' }],
+    }),
+  },
 ];
 
 // Next.js bündelt Seiten und Route Handler getrennt, jedes Bündel hätte sonst seine eigene Liste und

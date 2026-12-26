@@ -74,3 +74,14 @@ export default function KurzLink({ id, link, verschickt }: { id: number; link: s
     </div>
   );
 }
+
+/** Steht an der Stelle des Kurzlinks, solange ihn niemand verschicken soll. */
+export function KeinKurzlink({ fehlt }: { fehlt: string }) {
+  return (
+    <small>
+      {fehlt
+        ? `Zum Verschicken fehlt noch ${fehlt}. Er lässt sich unter „Karte gestalten“ eintragen, ein Klick auf den Namen führt hin.`
+        : 'Noch kein Kurzlink. Er entsteht beim nächsten Laden dieser Seite.'}
+    </small>
+  );
+}

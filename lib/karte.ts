@@ -5,11 +5,12 @@ import { STANDARD_ABSENDER, absenderIn, leseAbsender, schreiberVon, type Absende
 import { STANDARD_ANLASS, anlassZu, grusswort, leseAnlass, texteZu, type Anlass, type Grusswort } from './anlass';
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { FREITEXT_IDS, istFreitext, leseFreitext, type Freitext } from './freitext';
+import { leseOrt, type Ort } from './ort';
 import { SCHRIFTEN, STANDARD_SCHRIFT, hatKursive, schriftZu } from './schriften';
 import { SPRACHEN, STANDARD_SPRACHE, anspracheVon, type Ansprache, type Sprache } from './sprache';
 import { alteSprueche, kenntSpruch, spruchText, spruecheIn } from './sprueche';
 import { dankOhneAntwort, rueckfrage, standardAnschreiben } from './text';
-import { leseGrusswort, leseSaetze, leseZahlen, zahltexte, type Zahl, type Zahlwahl } from './stoff';
+import { inZweiZeilen, leseGrusswort, leseSaetze, leseZahlen, zahltexte, type Zahl, type Zahlwahl } from './stoff';
 import type { Empfaenger, Typ } from './typen';
 import { WOERTERBUCH, fuelle, type Woerterbuch } from './woerterbuch';
 
@@ -51,6 +52,8 @@ export type Einstellung = {
   saetze: string[];
   /** Inhalt des Bausteins „Zahlen“, die große Zahl zuerst. */
   zahlen: Zahlwahl[];
+  /** Nur bei Anlässen, die einen Ort brauchen. `null`, solange keiner eingetragen ist. */
+  ort: Ort | null;
   /** Die Zeilen der freien Seiten. Auch die einer abgewählten Seite bleiben stehen. */
   freitext: Freitext;
   /** Instagram-Name alter Karten, dient nur noch als Vorgabe für den Link. */
@@ -83,6 +86,8 @@ export type KartenDaten = {
   name: string;
   /** Was im Auftakt groß steht. Bei Weihnachten der Name. */
   auftakt: string;
+  /** Zweite kleine Zeile im Auftakt, meist leer. */
+  unterzeile: string;
   /** Mit Sprache und Ansprache holt die Karte Knöpfe und Meldungen aus dem Wörterbuch. */
   sprache: Sprache;
   ansprache: Ansprache;
@@ -165,6 +170,7 @@ export const STANDARD: Einstellung = {
   grusswort: '',
   saetze: [],
   zahlen: [],
+  ort: null,
   freitext: {},
   insta: '',
   saat: 1,
@@ -253,6 +259,7 @@ export function leseEinstellung(roh: unknown): Einstellung {
     grusswort: leseGrusswort(d.grusswort),
     saetze: leseSaetze(d.saetze, LAENGEN.spruch),
     zahlen: leseZahlen(d.zahlen),
+    ort: anlassZu(anlass).braucht === 'ort' ? leseOrt(d.ort) : null,
     freitext: leseFreitext(d.freitext),
     insta: instaName(typeof d.insta === 'string' ? d.insta : ''),
     saat,
@@ -420,8 +427,17 @@ export function bausteineFuer(stand: Kartenstand): readonly (typeof BAUSTEINE)[n
 function grusswortFuer(stand: Kartenstand): Grusswort {
   const { anlass, grusswort: eigenes } = stand.einstellung;
   const vomAnlass = grusswort(anlass, stand.sprache);
-  const ganz = eigenes || (anlassZu(anlass).stoff?.gruss?.(stand) ?? '');
-  return ganz ? { ...vomAnlass, ganz, zeilen: ganz.split(' ') } : vomAnlass;
+  if (eigenes) return { ...vomAnlass, ganz: eigenes, zeilen: eigenes.split(' ') };
+  const ganz = anlassZu(anlass).stoff?.gruss?.(stand);
+  return ganz ? { ...vomAnlass, ganz, zeilen: inZweiZeilen(ganz) } : vomAnlass;
+}
+
+/** Was im Auftakt groß steht. */
+const auftaktVon = (stand: Kartenstand) => anlassZu(stand.einstellung.anlass).stoff?.auftakt?.(stand) || stand.name;
+
+/** Was der Karte noch fehlt, bevor sie jemand bekommen darf. Leer heißt: nichts. */
+export function fehltNoch({ anlass, ort }: Einstellung): '' | 'der Ort' {
+  return anlassZu(anlass).braucht === 'ort' && !ort ? 'der Ort' : '';
 }
 
 /** Baut das Objekt für die öffentliche Karte, Feld für Feld, damit nichts Privates mitrutscht. */
@@ -436,7 +452,8 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
   const freitext = leseFreitext(stand.einstellung.freitext);
   return {
     name: stand.name,
-    auftakt: anlassZu(anlass).stoff?.auftakt?.(stand) || stand.name,
+    auftakt: auftaktVon(stand),
+    unterzeile: anlassZu(anlass).stoff?.unterzeile?.(stand) ?? '',
     sprache,
     ansprache: anspracheVon(typ),
     anschreiben: stand.anschreiben.trim() || standardAnschreiben(stand.einstellung, typ, sprache),
@@ -463,10 +480,11 @@ export function linktexte(stand: Kartenstand): Linktexte {
   const { name, sprache, einstellung: { anlass, absender } } = stand;
   const w = texteZu(anlass, sprache);
   const { gross } = absenderIn(absender, sprache);
+  const ort = auftaktVon(stand);
   return {
-    titel: fuelle(w.titel, { name }),
+    titel: fuelle(w.titel, { name, ort }),
     beschreibung: fuelle(absender === STANDARD_ABSENDER ? w.linkBeschreibung.alle : w.linkBeschreibung.andere, { absender: gross }),
-    bildzeile: fuelle(w.linkBild, { gruss: grusswortFuer(stand).ganz, absender: gross }),
+    bildzeile: fuelle(w.linkBild, { gruss: grusswortFuer(stand).ganz, ort, absender: gross }),
   };
 }
 

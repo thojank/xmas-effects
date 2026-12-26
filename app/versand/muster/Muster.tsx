@@ -17,7 +17,7 @@ import Stoffwahl from '../Stoffwahl';
 import Briefkachel from './Briefkachel';
 import Grossansicht from './Grossansicht';
 import Kachel, { kachelId } from './Kachel';
-import { FORMATE, SCHNELLWAHL, alsAdresse, formatName, gezeigterName, leseStand, musterkarte, stationenFuer, type Stand } from './stand';
+import { FORMATE, SCHNELLWAHL, alsAdresse, formatName, gezeigterName, leseStand, musterkarte, ortFuer, stationenFuer, type Stand } from './stand';
 import { PROBEVORSCHLAEGE } from './probestoff';
 import { useVorlage } from './useVorlage';
 
@@ -38,12 +38,12 @@ export default function Muster({ anfang }: { anfang: Stand }) {
   /** Aufgeklappte Auswahl auf schmalen Geräten. Am Rechner stehen beide immer offen. */
   const [offen, setOffen] = useState<'farben' | 'schrift' | 'stoff' | 'freitext' | null>(null);
   const ruhig = useSyncExternalStore(hoereBewegung, () => window.matchMedia(WENIGER_BEWEGUNG).matches, () => false);
-  const { schrift, anlass, sprache, absender, freitext, stoff, farben, t, gross, format } = stand;
+  const { schrift, anlass, sprache, absender, freitext, stoff, ort, farben, t, gross, format } = stand;
   const name = gezeigterName(stand.name);
   const aendere = (teil: Partial<Stand>) => setStand((bisher) => ({ ...bisher, ...teil }));
 
   // Derselbe Weg wie bei einer echten Karte, damit Sprüche, Hinweise und Absender übereinstimmen.
-  const muster = useMemo(() => musterkarte({ name, anlass, sprache, absender, freitext, stoff, farben, schrift }), [name, anlass, sprache, absender, freitext, stoff, farben, schrift]);
+  const muster = useMemo(() => musterkarte({ name, anlass, sprache, absender, freitext, stoff, ort, farben, schrift }), [name, anlass, sprache, absender, freitext, stoff, ort, farben, schrift]);
   const karte = useMemo(() => fuerKarte(muster), [muster]);
   const { titel, beschreibung } = linktexte(muster);
   const { vorlage, laedt } = useVorlage(karte);
@@ -136,7 +136,7 @@ export default function Muster({ anfang }: { anfang: Stand }) {
           </div>
           <div className="chips" role="group" aria-label="Anlass der Karte">
             {ANLAESSE.map((wahl) => (
-              <button key={wahl.id} type="button" className="chip" aria-pressed={wahl.id === anlass} onClick={() => aendere({ anlass: wahl.id })}>{wahl.name}</button>
+              <button key={wahl.id} type="button" className="chip" aria-pressed={wahl.id === anlass} onClick={() => aendere({ anlass: wahl.id, ort: ortFuer(wahl.id, ort) })}>{wahl.name}</button>
             ))}
           </div>
           <div className="chips" role="group" aria-label="Sprache der Karte">
