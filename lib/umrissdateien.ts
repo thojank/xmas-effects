@@ -32,8 +32,4 @@ export const UMRISSDATEIEN: Readonly<Record<string, Umrissadressen>> = {
     grundsatz: '/umrisse/playfair.7b185311.json',
     erweitert: '/umrisse/playfair.erweitert.4c5bbcbf.json',
   },
-  'martian-mono': {
-    grundsatz: '/umrisse/martian-mono.c10b3177.json',
-    erweitert: '/umrisse/martian-mono.erweitert.8a832897.json',
-  },
 };

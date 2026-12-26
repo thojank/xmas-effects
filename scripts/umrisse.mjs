@@ -36,7 +36,6 @@ const SCHRIFTEN = [
   { id: 'unbounded', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 5, 7, 11, 16] }] },
   { id: 'fraunces', paketdatei: 'standard', stuetzen: [{ breite: [0], staerke: [0, 4, 6, 10, 12, 16] }] },
   { id: 'playfair', paketdatei: 'standard', stuetzen: [{ breite: [0, 8, 16], staerke: [0, 9, 16] }] },
-  { id: 'martian-mono', paketdatei: 'wdth', stuetzen: [{ breite: [0, 16], staerke: [0, 5, 7, 16] }] },
 ];
 
 const bereich = (von, bis) => Array.from({ length: bis - von + 1 }, (_, i) => String.fromCodePoint(von + i));

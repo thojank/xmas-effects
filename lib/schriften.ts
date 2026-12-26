@@ -63,12 +63,6 @@ export const SCHRIFTEN: readonly Schrift[] = [
     grossesEszett: true,
     kontrast: true,
   },
-  {
-    id: 'martian-mono', name: 'Martian Mono', familie: 'Martian Mono Variable',
-    text: 'Monospace, technisch und kräftig', beweglich: 'Beweglich: Breite und Stärke',
-    achsen: { breite: { min: 75, max: 112.5, normal: 100 }, staerke: { min: 100, max: 800, normal: 400 } },
-    grossesEszett: true,
-  },
 ];
 
 /** Rechnet einen Wert der Schrift, etwa die Stärke 300, in die Lage 0..1 auf ihrer Achse um. */

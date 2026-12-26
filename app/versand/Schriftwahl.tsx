@@ -11,13 +11,12 @@ import '@fontsource-variable/big-shoulders-display/wght';
 import '@fontsource-variable/unbounded/wght.css';
 import '@fontsource-variable/fraunces/standard.css';
 import '@fontsource-variable/playfair/standard.css';
-import '@fontsource-variable/martian-mono/wdth.css';
 import { SCHRIFTEN, type Schrift } from '@/lib/schriften';
 
 const PROBE = 'Äpfel, Öl, Übermut, Straße, Zoë & René 24.12.';
 
 /** Schriftgröße des Musters in Prozent der Listenbreite. Schmale Schriften vertragen mehr, breite weniger. */
-const GROESSEN: Record<string, number> = { anybody: 9, 'big-shoulders-display': 12, unbounded: 7.6, 'martian-mono': 7.2 };
+const GROESSEN: Record<string, number> = { anybody: 9, 'big-shoulders-display': 12, unbounded: 7.6 };
 const GROESSE = 9.3;
 /** Bis zu dieser Länge gilt die volle Größe („Familie Müller“), längere Namen werden kleiner. */
 const VOLLE_LAENGE = 14;

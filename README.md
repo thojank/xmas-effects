@@ -167,7 +167,7 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
 
 ### Schrift
 
-Jede Karte hat eine Schrift für alle Plakate: Bricolage Grotesque (Standard), Anybody, Archivo, Big Shoulders Display, Unbounded, Fraunces, Playfair oder Martian Mono. Die Liste zeigt jede am Namen der Karte. Auch der Text des Anschreibens steht in dieser Schrift und füllt seinen Platz: kurze Texte groß, lange klein, was auch klein nicht passt, rollt. Sprüche, Absender, Gruß und Bedienung stehen immer in Instrument Serif. Das Vorschaubild im Messenger zeigt den Namen in der Schrift und den Farben der Karte.
+Jede Karte hat eine Schrift für alle Plakate: Bricolage Grotesque (Standard), Anybody, Archivo, Big Shoulders Display, Unbounded, Fraunces oder Playfair. Die Liste zeigt jede am Namen der Karte. Auch der Text des Anschreibens steht in dieser Schrift und füllt seinen Platz: kurze Texte groß, lange klein, was auch klein nicht passt, rollt. Sprüche, Absender, Gruß und Bedienung stehen immer in Instrument Serif. Das Vorschaubild im Messenger zeigt den Namen in der Schrift und den Farben der Karte.
 
 ### Schnee und Eigenschaften
 
