@@ -99,8 +99,8 @@ Geparkt seit dem 25.12.2026. Thorsten bleibt bei Baserow, bis es an Grenzen stö
 
 - Es gibt schon ein eigenes Supabase-Konto: Organisation „holahallohey“, Projekt „greeting cards“, Free-Tarif. Ungenutzt hält Supabase es nach einer Woche an. Das schadet nicht, es hängt nichts daran.
 - Der Plan: zwei Tabellen statt einer, Personen und Karten. p0 baut den Code, die echten Daten kopiert nur Thorsten, umgeschaltet wird in einer ruhigen Zeit.
-- Woran man die Grenze erkennt: Personen stehen mehrfach in der Tabelle, die Geburtstage sollen kommen, Aufrufe werden falsch gezählt, oder Baserow begrenzt Zeilen und Zugriffe.
-- Die Geburtstage (Punkt 2) bleiben an den Umzug gebunden.
+- Woran man die Grenze erkennt: Dieselbe Person steht in vielen Zeilen und ihre Angaben laufen auseinander, Aufrufe werden falsch gezählt, oder Baserow begrenzt Zeilen und Zugriffe.
+- Die Geburtstage (Punkt 2) warten nicht mehr auf den Umzug. Am 26.12.2026 hat Thorsten entschieden, dass sie zuerst auf Baserow laufen: mit dem Geburtstag als Feld in der Zeile und einer neuen Zeile je Person und Jahr. Damit wächst genau die Doppelung, an der man die Grenze erkennt.
 
 ### 9. Urlaubsgrüße
 
@@ -167,14 +167,14 @@ Von Thorsten am 25.12.2026 verlangt: Der Absender muss sich je Karte ändern las
 
 ## Vorschlag zur Reihenfolge
 
-Stand 25.12.2026.
+Stand 26.12.2026.
 
-1. Version 2.0 nach `docs/briefing-p0-v2.md`: Vorarbeit, dann Punkt 1, Punkt 5 mit der neuen Schriftliste, Punkt 3.
+1. Version 2.0 nach `docs/briefing-p0-v2.md`: seit dem 26.12.2026 in `main`. Offen sind der Umbau des Labors auf Einzelseiten und die Obergrenze für N1.
 2. Grundlage für Anlässe nach `docs/briefing-p0-anlaesse-grundlage.md`: Anlass je Karte, Vorschlag und Auswahl, Baustein „Zahlen“, freie Seiten, Absender je Karte. Darin steckt Punkt 10.
 3. Urlaubsgruß ohne Fotos nach `docs/briefing-p0-urlaub.md`: der erste Teil von Punkt 9.
 4. Punkt 7, eigene Bilder, mit dem Fenster für den Urlaubsgruß: der zweite Teil von Punkt 9, mit Vercel Blob als Speicher.
-5. Punkt 8, der Umzug zu Supabase, nach `docs/briefing-p0-supabase.md`: sobald Baserow an Grenzen stößt, spätestens vor den Geburtstagen.
-6. Punkt 2, Geburtstage, nach `docs/briefing-p0-geburtstag.md`.
+5. Punkt 2, Geburtstage, nach `docs/briefing-p0-geburtstag.md`, zuerst auf Baserow.
+6. Punkt 8, der Umzug zu Supabase, nach `docs/briefing-p0-supabase.md`: sobald Baserow an Grenzen stößt.
 7. Punkt 6, Social Media: hängt an nichts und passt in jede Lücke. Als erster Schritt reicht ein Standbild der Karte in den Social-Formaten.
 
 ## Offen

@@ -2,7 +2,7 @@
 
 **Status: geparkt seit dem 25.12.2026, kein Auftrag.** Thorsten bleibt bei Baserow, bis es an Grenzen stößt. Dieses Briefing und das Schema liegen bereit für den Tag, an dem das geschieht. Vorher baut niemand etwas davon.
 
-**Woran man die Grenze erkennt:** Dieselbe Person bekommt regelmäßig mehrere Karten und ihre Angaben stehen mehrfach in der Tabelle. Die Geburtstage sollen kommen, mit einer Karte je Person und Jahr. Aufrufe werden bei gleichzeitigem Öffnen falsch gezählt. Baserow begrenzt Zeilen oder Zugriffe.
+**Woran man die Grenze erkennt:** Dieselbe Person bekommt regelmäßig mehrere Karten und ihre Angaben stehen mehrfach in der Tabelle. Die Geburtstage laufen seit dem 26.12.2026 auf Baserow, mit einer Zeile je Person und Jahr, und vergrößern diese Doppelung. Aufrufe werden bei gleichzeitigem Öffnen falsch gezählt. Baserow begrenzt Zeilen oder Zugriffe.
 
 **Reihenfolge, wenn es so weit ist:** vor dem nächsten größeren Briefing, damit alles Spätere auf der neuen Datenschicht aufbaut.
 
@@ -236,7 +236,7 @@ Der Adress-Skill in Claude schreibt heute nach Baserow. Ab dem Umschalten darf e
 
 - **Version 2.0, S1:** Das Feld `Sprache` muss Thorsten nicht mehr in Baserow anlegen. Die Spalte `personen.sprache` ist da.
 - **Grundlage für Anlässe, A3 und G1:** Ein zweiter Gruß an dieselbe Person ist eine zweite Zeile in `karten` zur selben Person. Name und Telefon stehen nicht doppelt. „Empfänger übernehmen“ legt nur Karten an.
-- **Geburtstag:** Die Voraussetzung „nach dem Umzug“ ist dann erfüllt. Die Spalten für den Geburtstag kommen mit jenem Briefing als eigene Migration.
+- **Geburtstag:** Die Geburtstage laufen seit der Entscheidung vom 26.12.2026 zuerst auf Baserow, mit den Feldern `Geburtstag` und `Vorgaenger` in der Zeile der Karte. Der Umzug nimmt beide mit: Der Geburtstag wandert zur Person, und aus den Ketten über `Vorgaenger` werden die Karten einer Person. Das Schema braucht dafür eine eigene Migration.
 - **Bilder:** Es bleibt bei Vercel Blob. Der Speicher von Supabase ist eine spätere Möglichkeit.
 
 ## Nicht in diesem Briefing

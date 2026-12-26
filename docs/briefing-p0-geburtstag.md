@@ -1,8 +1,8 @@
 # Briefing für p0: Geburtstagsgruß – der Tag als Stoff
 
-**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Die Entscheidungen hat Thorsten am 25.12.2026 getroffen, sie stehen am Ende.
+**Status: Entwurf vom 25.12.2026, noch kein Auftrag.** Die Entscheidungen hat Thorsten am 25.12.2026 getroffen, sie stehen am Ende. Am 26.12.2026 hat er B3 geändert: Die Geburtstage laufen zuerst auf Baserow.
 
-**Voraussetzungen:** `docs/briefing-p0-anlaesse-grundlage.md` ist ganz zusammengeführt, und die Daten sind zu Supabase umgezogen (`docs/backlog.md` Punkt 8). Dort sind Person und Karte getrennt. Von dort kommen der Anlass je Karte, die Vorschlagsliste mit Häkchen, der Gruß aus der Vorgabe, der Baustein „Zahlen“, die freien Seiten und der Absender je Karte. Dieses Briefing baut davon nichts neu.
+**Voraussetzungen:** `docs/briefing-p0-anlaesse-grundlage.md` ist ganz zusammengeführt. Von dort kommen der Anlass je Karte, „Empfänger übernehmen“, die Vorschlagsliste mit Häkchen, der Gruß aus der Vorgabe, der Baustein „Zahlen“, die freien Seiten und der Absender je Karte. Dieses Briefing baut davon nichts neu. Die Daten bleiben in Baserow: eine Tabelle, eine Zeile je Karte. Auf den Umzug zu Supabase wartet dieses Briefing nicht.
 
 Es löst aus `docs/backlog.md` Punkt 2 ein, soweit er die Karte betrifft. Kalender und Erinnerung baut nicht p0, siehe „Was Claude übernimmt“.
 
@@ -34,10 +34,12 @@ Alles aus „Was für alle Teile gilt“ in der Grundlage. Dazu:
 
 ## Teil 1: Tag und Zahlen
 
-### T1 Der Geburtstag gehört zur Person
+### T1 Der Geburtstag steht in der Zeile
 
-- Der Geburtstag ist eine Angabe zur Person, nicht zur Karte: Tag, Monat und, wenn bekannt, das Jahr. Das Jahr darf fehlen.
-- Nach dem Umzug liegen die Personen in einer eigenen Tabelle in Supabase. Schlag im Plan vor, wie der Geburtstag dort steht. Siehe Entscheidung B5.
+- Der Geburtstag ist eine Angabe zur Person: Tag, Monat und, wenn bekannt, das Jahr. Das Jahr darf fehlen. Solange es in Baserow keine eigene Tabelle für Personen gibt, steht er in der Zeile der Karte.
+- Neues Feld in Baserow: `Geburtstag`, einzeiliger Text, in der Form `TT.MM.` oder `TT.MM.JJJJ`, etwa `28.12.` oder `28.12.1970`. Leer heißt: nicht bekannt. Fehlt das Feld, meldet die Versandseite es wie andere fehlende Felder, und Geburtstagskarten lassen sich nicht anlegen. Siehe Entscheidung B5.
+- „Empfänger übernehmen“ aus der Grundlage nimmt den Geburtstag mit.
+- Steht dieselbe Person in mehreren Zeilen, etwa mit einer Weihnachtskarte und einer Geburtstagskarte, kann der Geburtstag dort verschieden gepflegt sein. Maßgeblich ist für jede Karte ihre eigene Zeile. Ein Abgleich zwischen Zeilen gehört nicht in dieses Briefing.
 - Das Formular der Gestaltung zeigt und ändert den Wert. Ungültiges wird nicht gespeichert, der 30.2. etwa.
 - Der 29.2.: Auf der Karte steht der 29.2. Für „nächster Geburtstag“ zählt in Jahren ohne Schalttag der 28.2. Sag im Plan, wenn du es anders lösen willst.
 
@@ -85,7 +87,8 @@ Alles hier kommt aus dem Datum, nichts von der KI. Es erscheint in der Vorschlag
 4. Ein Geburtstag auf einem Grenztag der Sternzeichen ergibt den Hinweis.
 5. Eine Geburtstagskarte zeigt an keiner Stelle „Weihnachten“.
 6. Weihnachtskarten und Beispielkarten sind bildgleich mit vorher.
-7. `tsc` und `next build` laufen sauber.
+7. Ohne die Felder `Geburtstag` und `Vorgaenger` in Baserow meldet die Versandseite, was fehlt. Weihnachtskarten laufen dabei wie bisher.
+8. `tsc` und `next build` laufen sauber.
 
 ---
 
@@ -128,10 +131,12 @@ Für den Filter „Geburtstag“ in der Versandübersicht:
 
 ### T9 Jedes Jahr eine Karte
 
-- Ein Geburtstagsgruß gilt für ein Jahr. Im nächsten Jahr entsteht für dieselbe Person eine neue Karte mit eigenem Link. Die alte bleibt, wie sie verschickt wurde.
-- Die neue Karte nimmt die Gestaltung des Vorjahrs als Ausgangspunkt: Schrift, Farben, Seiten. Nicht den Stoff und nicht `fuerJahr`.
-- Die Übersicht zeigt je Person die Karte für den nächsten Geburtstag. Frühere Karten sind von dort erreichbar.
-- Siehe Entscheidungen B3 und B4.
+- Ein Geburtstagsgruß gilt für ein Jahr. Im nächsten Jahr entsteht für dieselbe Person eine neue Zeile mit eigenem Link. Die alte bleibt, wie sie verschickt wurde.
+- Die neue Zeile entsteht aus der alten: Name, Typ, Sprache, Telefon, Link, Notiz und Geburtstag wandern mit, dazu die Gestaltung als Ausgangspunkt, also Schrift, Farben und Seiten. Nicht den Stoff und nicht `fuerJahr`. Kürzel, Status, Zeitpunkte, Aufrufe und Antwort bleiben leer.
+- Neues Feld in Baserow: `Vorgaenger`, einzeiliger Text. Es trägt die Nummer der Zeile, aus der die Karte entstanden ist. Daran erkennt die App, welche Karten zur selben Person gehören. Siehe Entscheidung B7.
+- Die Übersicht zeigt im Filter „Geburtstag“ je Kette nur die jüngste Karte, also die für den nächsten Geburtstag. Frühere Karten sind von dort erreichbar.
+- Die alte Zeile wird dabei nie geändert.
+- Siehe Entscheidungen B4 und B7.
 
 ### Abnahme Teil 2
 
@@ -140,7 +145,7 @@ Für den Filter „Geburtstag“ in der Versandübersicht:
 3. Kein Vorschlag erscheint auf einer Karte, ohne angehakt zu sein.
 4. Die Kugel mit dem Namen des Empfängers und acht fremden Namen, bei 390 × 664 und 390 × 844: nur sein Name in Akzent, Format gefüllt.
 5. Bei „Alter aus“ gibt es die Gruppe „selber Tag, selbes Jahr“ nicht.
-6. Die Übersicht sortiert über den Jahreswechsel richtig: Am 28.12. steht der 2.1. vor dem 30.6.
+6. Die Übersicht sortiert über den Jahreswechsel richtig: Am 28.12. steht der 2.1. vor dem 30.6. Von einer Person mit Karten aus zwei Jahren zeigt sie nur die jüngste, und das Anlegen der zweiten hat die erste Zeile nicht geändert. Geprüft mit den Beispieldaten.
 7. Ohne `OPENROUTER_API_KEY` und ohne Netz zur Quelle bleibt die Karte baubar: Zahlen aus T3 und getippte Inhalte.
 8. Weihnachtskarten und Beispielkarten sind bildgleich mit vorher. `tsc` und `next build` laufen sauber.
 
@@ -151,10 +156,10 @@ Für den Filter „Geburtstag“ in der Versandübersicht:
 Der Kalender bleibt außerhalb der App. Die App bekommt keine Anmeldung bei Google.
 
 - Thorstens Geburtstage liegen in einem eigenen Kalender, 94 Termine mit Name und oft dem Jahr im Titel.
-- Ein Skill in Claude liest diesen Kalender, schlägt Geburtstage für die Personen vor und trägt sie nach Thorstens Ja ein.
+- Ein Skill in Claude liest diesen Kalender, schlägt Geburtstage für die Zeilen vor und trägt sie nach Thorstens Ja über den Baserow-Connector in das Feld `Geburtstag` ein.
 - Derselbe Skill trägt verschickte Grüße in die Beschreibung des Kalendertermins ein und erinnert vor einem Geburtstag.
 
-Für p0 folgt daraus nur eines: Wie der Geburtstag bei der Person steht, ist die Schnittstelle zu diesem Skill. Ändere sie nach der Freigabe des Plans nicht ohne Rückfrage.
+Für p0 folgt daraus nur eines: Das Feld `Geburtstag` und seine Form aus T1 sind die Schnittstelle zu diesem Skill. Ändere sie nach der Freigabe des Plans nicht ohne Rückfrage.
 
 ## Nicht in diesem Briefing
 
@@ -164,19 +169,21 @@ Für p0 folgt daraus nur eines: Wie der Geburtstag bei der Person steht, ist die
 
 ## Entscheidungen
 
-Von Thorsten am 25.12.2026 entschieden.
+Von Thorsten am 25.12.2026 entschieden. B3 hat er am 26.12.2026 geändert, B5 und B7 folgen daraus.
 
 | Nr. | Frage | Entschieden |
 |---|---|---|
 | B1 | Quelle der Bezüge zum Tag | Die Tagesseite der Wikipedia. Die KI wählt nur daraus. |
 | B2 | Alter auf der Karte | Nur mit Schalter, Vorgabe aus. |
-| B3 | Zeitpunkt | Nach dem Umzug zu Supabase. |
+| B3 | Zeitpunkt | Zuerst auf Baserow, ohne auf den Umzug zu Supabase zu warten. Geändert am 26.12.2026. |
 | B4 | Jedes Jahr eine neue Karte je Person | Ja, mit der Gestaltung des Vorjahrs als Ausgangspunkt. |
-| B5 | Wo der Geburtstag steht | Folgt aus B3: bei der Person in Supabase, nicht als Feld in Baserow. Die Form schlägt p0 im Plan vor. |
+| B5 | Wo der Geburtstag steht | Folgt aus B3: als Textfeld `Geburtstag` in der Zeile der Karte, in der Form `TT.MM.` oder `TT.MM.JJJJ`. |
 | B6 | Namen aus dem eigenen Kreis, die den Tag teilen | Nur als Hinweis für Thorsten in der Übersicht, nie von selbst auf einer Karte. |
+| B7 | Woran die App Karten derselben Person erkennt | Folgt aus B3: am Textfeld `Vorgaenger` mit der Nummer der Zeile, aus der die Karte entstanden ist. Vorschlag von Claude, Thorsten kann widersprechen. |
 
 ## Was Thorsten noch liefert
 
+- die Felder `Geburtstag` und `Vorgaenger` in Baserow, beide einzeiliger Text (vor Teil 1)
 - `docs/texte-geburtstag.md`: Gruß, Sprüche, Standard-Anschreiben, Titel und Text der Linkvorschau, die zwölf Sternzeichen, die Sätze um die Zahlen, je Sprache
 - Prüfung am iPhone
 
