@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { aendereEmpfaenger, empfaengerPerId, ladeTabelle, legeEmpfaengerAn } from '@/lib/baserow';
 import { LAENGEN } from '@/lib/karte';
+import { STANDARD_SPRACHE, leseSprache } from '@/lib/sprache';
 import { jetztInBerlin, neuerCode } from '@/lib/text';
 import { ZUSTAENDE, zustand, type Typ } from '@/lib/typen';
 import { istAngemeldet } from '@/lib/zugang';
@@ -23,6 +24,7 @@ export async function neuerEmpfaenger(_vorher: AnlegeStand, daten: FormData): Pr
   if (!name) return { fehler: 'Bitte einen Namen eintragen.', angelegt: '' };
   const wahl = daten.get('typ');
   const typ: Typ = wahl === 'person' || wahl === 'familie' ? wahl : '';
+  const sprache = leseSprache(daten.get('sprache'));
   const link = feld('link', LAENGEN.link);
   const telefon = feld('telefon', LAENGEN.telefon);
   try {
@@ -32,6 +34,8 @@ export async function neuerEmpfaenger(_vorher: AnlegeStand, daten: FormData): Pr
       name,
       kuerzel: neuerCode(vergeben),
       ...(typ && { typ }),
+      // Deutsch ist das leere Feld. Geschrieben wird nur eine andere Sprache.
+      ...(sprache !== STANDARD_SPRACHE && { sprache }),
       ...(link && { link }),
       ...(telefon && { telefon }),
     });

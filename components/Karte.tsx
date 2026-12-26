@@ -130,7 +130,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const formular = useRef<HTMLFormElement>(null);
   /** Immer der neueste Stand, auch zwischen Ereignis und Rendern. */
   const jetzt = useRef({ station, stationen });
-  const bild = useRef({ name, worte: karte.worte, absender: absender.gross, look });
+  const bild = useRef({ name, worte: karte.worte, absender: absender.gross, look, sprache });
   const buehne = useRef<Buehne>({
     station, umriss: undefined, breite: 0, hoehe: 0, fuss: 0, rueck: 0, auftritt: true, baue: true, offen: true,
   });
@@ -339,11 +339,12 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   // Farben und Tempo wirken ab dem nächsten Bild, ohne dass ein Plakat neu entsteht.
   useLayoutEffect(() => {
     jetzt.current = { station, stationen };
-    bild.current = { name, worte: karte.worte, absender: absender.gross, look };
+    bild.current = { name, worte: karte.worte, absender: absender.gross, look, sprache };
     buehne.current.offen = true;
   });
 
-  const textSchluessel = JSON.stringify([name, karte.worte, absender.gross]);
+  // Mit der Sprache wechseln Gruß und Stichworte der Plakate.
+  const textSchluessel = JSON.stringify([name, karte.worte, absender.gross, sprache]);
   useLayoutEffect(() => {
     buehne.current.baue = true;
   }, [textSchluessel]);
@@ -413,9 +414,9 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
 
     const baue = (umriss: Umriss | null) => {
       const { breite: W, hoehe: H } = b;
-      const { name: text, worte, absender: gross } = bild.current;
+      const { name: text, worte, absender: gross, sprache: plakatsprache } = bild.current;
       ctx = richteLeinwand(cv, W, H);
-      plakat = bauePlakat(b.station, { feld: plakatFeld(W, H, b.fuss), umriss, name: text, worte, absender: gross });
+      plakat = bauePlakat(b.station, { feld: plakatFeld(W, H, b.fuss), umriss, name: text, worte, absender: gross, sprache: plakatsprache });
       if (umriss && [W, H, umriss].some((wert, i) => wert !== schneeZu[i])) {
         schnee = baueSchnee(W, H, umriss);
         schneeZu = [W, H, umriss];

@@ -36,6 +36,13 @@ export function spracheDesBrowsers(kopf: string | null | undefined): Sprache {
 /** Wen ein Text anspricht. Deutsch: „dir“ und „euch“, Spanisch: „tú“ und „vosotros“. Nie die Höflichkeitsform. */
 export type Ansprache = 'person' | 'mehrere';
 
+/** Das Wort, mit dem eine Karte anspricht. Nur für die Versandseite und die Aufträge an die KI, nie für die Karte. */
+export const ANREDEN: Readonly<Record<Sprache, Readonly<Record<Ansprache, string>>>> = {
+  de: { person: 'dir', mehrere: 'euch' },
+  en: { person: 'you', mehrere: 'you' },
+  es: { person: 'tú', mehrere: 'vosotros' },
+};
+
 /** Ohne Wahl gilt die Karte als Karte an mehrere, wie überall. */
 export function anspracheVon(typ: Typ): Ansprache {
   return typ === 'person' ? 'person' : 'mehrere';

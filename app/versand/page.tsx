@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { basisAdresse } from '@/lib/adresse';
-import { baserowAktiv, feldTyp, ladeTabelle, umzugGesperrt, vergibCodes, type Tabelle } from '@/lib/baserow';
+import { baserowAktiv, feldHinweis, feldTyp, ladeTabelle, sprachfeldDa, umzugGesperrt, vergibCodes, type Tabelle } from '@/lib/baserow';
 import { miniaturbild } from '@/lib/miniatur';
 import { istAngemeldet, zugangEingerichtet } from '@/lib/zugang';
 import Anmeldung from './Anmeldung';
@@ -47,7 +47,7 @@ export default async function Seite() {
         <div className="meldung">
           In der Baserow-Tabelle fehlen Felder. Bitte genau so anlegen:
           <ul>
-            {fehlendeFelder.map((feld) => <li key={feld}><strong>{feld}</strong> ({feldTyp(feld)})</li>)}
+            {fehlendeFelder.map((feld) => <li key={feld}><strong>{feld}</strong> ({feldTyp(feld)}){feldHinweis(feld) && ` ${feldHinweis(feld)}`}</li>)}
           </ul>
         </div>
       )}
@@ -62,6 +62,7 @@ export default async function Seite() {
       <VersandListe
         empfaenger={liste}
         basis={await basisAdresse()}
+        sprachfeld={sprachfeldDa(tabelle)}
         miniaturen={Object.fromEntries(liste.map((e) => [e.id, miniaturbild(e)]))}
       />
     </div>

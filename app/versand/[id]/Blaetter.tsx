@@ -3,7 +3,8 @@
 import {
   BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, standardSpruch, szenenMitSpruch, type Einstellung, type Spruchwahl,
 } from '@/lib/karte';
-import { SPRUECHE } from '@/lib/sprueche';
+import { ANREDEN, SPRACHEN, leseSprache, type Sprache } from '@/lib/sprache';
+import { spruecheIn } from '@/lib/sprueche';
 import type { Typ } from '@/lib/typen';
 import Farbwahl from '../Farbwahl';
 import Schriftwahl from '../Schriftwahl';
@@ -17,17 +18,21 @@ const GRUSS_LAENGE = 120;
 
 const schalte = (liste: string[], id: string) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id]);
 
-export function BlattAuftakt({ form, kartenname, typOffen, aendere, stelleEin, waehleTyp }: {
+export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, aendere, stelleEin, waehleTyp, waehleSprache }: {
   form: Formular;
   /** Der Name, den die Vorschau zeigt. Nie leer, auch wenn das Feld es gerade ist. */
   kartenname: string;
   /** Gespeichert ist noch kein Typ, die Lücke bleibt deshalb wählbar. */
   typOffen: boolean;
+  /** Die Tabelle hat das Feld `Sprache`. */
+  sprachfeld: boolean;
   aendere: (teil: Partial<Formular>) => void;
   stelleEin: StelleEin;
   waehleTyp: (typ: Typ) => void;
+  waehleSprache: (sprache: Sprache) => void;
 }) {
   const { einstellung } = form;
+  const anrede = ANREDEN[form.sprache];
   const aktiv = EIGENSCHAFTEN.filter((x) => einstellung.eigenschaften.includes(x.id));
   return (
     <div className="blatt">
@@ -82,9 +87,25 @@ export function BlattAuftakt({ form, kartenname, typOffen, aendere, stelleEin, w
               onChange={(ev) => waehleTyp(ev.target.value === 'person' || ev.target.value === 'familie' ? ev.target.value : '')}
             >
               {(typOffen || form.typ === '') && <option value="">Noch nicht gewählt (gilt als Familie)</option>}
-              <option value="person">Person, also „dir“</option>
-              <option value="familie">Familie, also „euch“</option>
+              <option value="person">Person, also „{anrede.person}“</option>
+              <option value="familie">Familie, also „{anrede.mehrere}“</option>
             </select>
+          </label>
+          <label>Sprache der Karte
+            <select
+              className="feld"
+              value={form.sprache}
+              disabled={!sprachfeld}
+              aria-describedby="sprache-hinweis"
+              onChange={(ev) => waehleSprache(leseSprache(ev.target.value))}
+            >
+              {SPRACHEN.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+            </select>
+            <small id="sprache-hinweis">
+              {sprachfeld
+                ? 'Gilt für alle festen Texte der Karte. Was du selbst tippst, bleibt, wie es ist.'
+                : 'Gesperrt: In Baserow fehlt das Feld „Sprache“. Bis dahin sind alle Karten deutsch.'}
+            </small>
           </label>
           <label>Link
             <input className="feld" inputMode="url" maxLength={LAENGEN.link} autoComplete="off" placeholder="freiwillig" value={form.link} onChange={(ev) => aendere({ link: ev.target.value })} />
@@ -141,21 +162,25 @@ export function BlattAnschreiben({ text, nurLesen, aendere, verbessere, gesperrt
   );
 }
 
-export function BlattSzenen({ einstellung, station, stelleEin, melde }: {
+export function BlattSzenen({ einstellung, sprache, station, stelleEin, melde }: {
   einstellung: Einstellung;
+  /** Sprache der Karte. Zur Wahl stehen nur Sprüche, die es in ihr gibt. */
+  sprache: Sprache;
   station: string;
   stelleEin: StelleEin;
   melde: (text: string) => void;
 }) {
   const { szenen } = einstellung;
-  const ablauf = szenenMitSpruch(einstellung);
+  const ablauf = szenenMitSpruch(einstellung, sprache);
+  const sprueche = spruecheIn(sprache);
   const nameVon = (id: string) => BAUSTEINE.find((b) => b.id === id)?.name ?? id;
 
   // Hier steht die Wahl, wie sie getippt wurde. Gekürzt und geordnet wird erst in `alsEingaben`.
   const wahl = einstellung.spruch[station];
   const art = !wahl || 'id' in wahl ? 'liste' : 'text' in wahl ? 'eigen' : 'kein';
   const vorgabe = standardSpruch(station);
-  const gewaehlt = wahl && 'id' in wahl ? wahl.id : vorgabe;
+  // Gibt es den gewählten Spruch in dieser Sprache nicht, zeigt die Karte die Vorgabe. Dann ist auch sie markiert.
+  const gewaehlt = wahl && 'id' in wahl && sprueche.some((s) => s.id === wahl.id) ? wahl.id : vorgabe;
   const eigenerText = wahl && 'text' in wahl ? wahl.text : '';
   const waehleSpruch = (neu: Spruchwahl) => stelleEin({ spruch: { ...einstellung.spruch, [station]: neu } });
   /** Wo ein Spruch der Liste sonst noch steht. Eigene Texte zählen nicht, auch wenn sie gleich lauten. */
@@ -186,7 +211,7 @@ export function BlattSzenen({ einstellung, station, stelleEin, melde }: {
         <legend>Spruch für diese Szene</legend>
         <p className="unter">Szene {szenen.indexOf(station) + 1}, {nameVon(station)}. Die Vorschau folgt sofort.</p>
         <div className="raster">
-          {SPRUECHE.map((s) => {
+          {sprueche.map((s) => {
             const woanders = andereSzene(s.text);
             return (
               <label className="wahl" key={s.id}>

@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import dynamic from 'next/dynamic';
 import { LAENGEN } from '@/lib/karte';
 import type { Miniaturbild } from '@/lib/miniatur';
+import { SPRACHEN } from '@/lib/sprache';
 import type { Empfaenger } from '@/lib/typen';
 import { neuerEmpfaenger, type AnlegeStand } from './aktionen';
 import AntwortDialog from './AntwortDialog';
@@ -84,9 +85,15 @@ function uebernimm(a: Ansicht, daten: readonly Empfaenger[]): Ansicht {
   return { ...gefunden, auswahl: ALLES, aufnahme: nimmAuf(zeilen, ALLES) };
 }
 
-type Props = { empfaenger: Empfaenger[]; basis: string; miniaturen: Readonly<Record<number, Miniaturbild>> };
+type Props = {
+  empfaenger: Empfaenger[];
+  basis: string;
+  miniaturen: Readonly<Record<number, Miniaturbild>>;
+  /** Die Tabelle hat das Feld `Sprache`. Ohne es bleibt jede Karte deutsch. */
+  sprachfeld: boolean;
+};
 
-export default function VersandListe({ empfaenger, basis, miniaturen }: Props) {
+export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld }: Props) {
   const [ansicht, setAnsicht] = useState(() => beginne(empfaenger));
   const [offen, setOffen] = useState(false);
   const [gelesen, setGelesen] = useState<number | null>(null);
@@ -138,6 +145,7 @@ export default function VersandListe({ empfaenger, basis, miniaturen }: Props) {
       <div id="anlegen" hidden={!offen}>
         {offen && (
           <Anlegen
+            sprachfeld={sprachfeld}
             onSenden={(name) => setAnsicht((a) => ({ ...a, erwartet: { name, bekannt: new Set(a.zeilen.map(({ e }) => e.id)), zurueck: false } }))}
             onZurueck={() => setAnsicht((a) => ({ ...a, erwartet: a.erwartet && { ...a.erwartet, zurueck: true } }))}
           />
@@ -157,8 +165,8 @@ export default function VersandListe({ empfaenger, basis, miniaturen }: Props) {
             className="feld"
             type="search"
             value={auswahl.suche}
-            placeholder="Name, Notiz oder Antwort"
-            aria-label="Suchen in Name, Notiz und Antwort"
+            placeholder="Name, Notiz, Antwort, Sprache"
+            aria-label="Suchen in Name, Notiz, Antwort und Sprache"
             autoComplete="off"
             onChange={(ev) => ordneNeu({ suche: ev.target.value })}
           />
@@ -175,7 +183,7 @@ export default function VersandListe({ empfaenger, basis, miniaturen }: Props) {
   );
 }
 
-function Anlegen({ onSenden, onZurueck }: { onSenden: (name: string) => void; onZurueck: () => void }) {
+function Anlegen({ sprachfeld, onSenden, onZurueck }: { sprachfeld: boolean; onSenden: (name: string) => void; onZurueck: () => void }) {
   const [stand, aktion, speichert] = useActionState(neuerEmpfaenger, LEER);
   const formular = useRef<HTMLFormElement>(null);
 
@@ -208,6 +216,12 @@ function Anlegen({ onSenden, onZurueck }: { onSenden: (name: string) => void; on
       </fieldset>
       <label>Link zur Person (freiwillig)<input className="feld" name="link" maxLength={LAENGEN.link} autoComplete="off" placeholder="https://www.instagram.com/…" /></label>
       <label>Telefon (freiwillig)<input className="feld" name="telefon" type="tel" maxLength={LAENGEN.telefon} autoComplete="off" /></label>
+      <label>Sprache der Karte
+        <select className="feld" name="sprache" defaultValue={SPRACHEN[0].id} disabled={!sprachfeld} aria-describedby={sprachfeld ? undefined : 'sprache-gesperrt'}>
+          {SPRACHEN.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
+        </select>
+        {!sprachfeld && <small id="sprache-gesperrt">Gesperrt: In Baserow fehlt das Feld „Sprache“. Bis dahin sind alle Karten deutsch.</small>}
+      </label>
       <button className="taste haupt" aria-disabled={speichert}>Anlegen</button>
       <span className="rueckmeldung breit" role="status">{speichert ? 'Wird angelegt …' : stand.angelegt && `Angelegt: ${stand.angelegt}`}</span>
       {stand.fehler && <p className="meldung breit" role="alert">{stand.fehler}</p>}

@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, istVerschickt } from '@/lib/typen';
 import Antwort from './Antwort';
 import KurzLink from './KurzLink';
@@ -29,7 +30,10 @@ function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void
 
   const { verschickt, geoeffnet, danke } = zeitenVon(zeile);
   const aufrufe = e.aufrufe > 0 && `(${e.aufrufe === 1 ? '1\u00a0Aufruf' : `${e.aufrufe}\u00a0Aufrufe`})`;
+  const sprache = e.sprache ?? STANDARD_SPRACHE;
   const zeiten = [
+    // Deutsch ist der Normalfall und bleibt ungenannt, sonst stünde es in fast jedem Eintrag.
+    sprache !== STANDARD_SPRACHE && sprachName(sprache),
     verschickt && `verschickt ${verschickt}`,
     (geoeffnet || aufrufe) && ['geöffnet', geoeffnet, aufrufe].filter(Boolean).join(' '),
     // Mit einer Antwort steht „Danke“ bei ihrem Zeitpunkt.

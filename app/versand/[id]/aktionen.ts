@@ -4,12 +4,13 @@ import { revalidatePath } from 'next/cache';
 import { aendereEmpfaenger, empfaengerPerId } from '@/lib/baserow';
 import { LAENGEN, STANDARD, alsKartenJson, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
 import { kiAnschreiben, kiAnweisung } from '@/lib/ki';
+import { STANDARD_SPRACHE, type Sprache } from '@/lib/sprache';
 import type { Typ } from '@/lib/typen';
 import { istAngemeldet } from '@/lib/zugang';
 import { ANWEISUNG_LAENGE } from './formular';
 
 const NICHT_ANGEMELDET = 'Nicht angemeldet.';
-const LEERER_STAND: Kartenstand = { name: '', typ: '', anschreiben: '', gruss: '', einstellung: STANDARD };
+const LEERER_STAND: Kartenstand = { name: '', typ: '', sprache: STANDARD_SPRACHE, anschreiben: '', gruss: '', einstellung: STANDARD };
 
 export type Eingaben = Kartenstand & { link: string; telefon: string };
 
@@ -23,15 +24,20 @@ export async function speichereKarte(id: number, roh: Eingaben): Promise<string>
   try {
     const e = await empfaengerPerId(id);
     if (!e) return 'Diese Person gibt es in der Tabelle nicht mehr. Bitte zurück zur Übersicht.';
-    const { einstellung, ...texte } = pruefeStand(roh, standVon(e));
+    const { einstellung, sprache: gewaehlt, ...texte } = pruefeStand(roh, standVon(e));
     if (!texte.name) return 'Bitte einen Namen eintragen.';
+    // Ohne das Feld `Sprache` bleibt die Karte deutsch, und das Feld wird nie geschrieben: Baserow ließe es
+    // wortlos fallen, und jedes Speichern endete mit der Meldung über ein fehlendes Feld.
+    const feldDa = e.sprache !== null;
+    const sprache = feldDa ? gewaehlt : STANDARD_SPRACHE;
     const link = zeile(roh?.link, LAENGEN.link);
     await aendereEmpfaenger(e.id, {
       ...texte,
+      ...(feldDa && { sprache }),
       link,
       telefon: zeile(roh?.telefon, LAENGEN.telefon),
       // Der alte Instagram-Name belegt einen leeren Link vor. Wer den Link leert, will ihn nicht zurückbekommen.
-      karte: alsKartenJson(link ? einstellung : { ...einstellung, insta: '' }),
+      karte: alsKartenJson(link ? einstellung : { ...einstellung, insta: '' }, sprache),
     });
   } catch (fehler) {
     // Fehlt nur ein Feld in Baserow, ist der Rest gespeichert. Die Übersicht soll das zeigen.
@@ -57,9 +63,9 @@ export async function frageKi(roh: Eingaben, anweisung: string): Promise<{ fehle
   }
 }
 
-export async function verbessereAnschreiben(text: string, typ: Typ): Promise<{ fehler: string; anschreiben?: string }> {
+export async function verbessereAnschreiben(text: string, typ: Typ, sprache: Sprache): Promise<{ fehler: string; anschreiben?: string }> {
   if (!(await istAngemeldet())) return { fehler: NICHT_ANGEMELDET };
-  const stand = pruefeStand({ anschreiben: text, typ }, LEERER_STAND);
+  const stand = pruefeStand({ anschreiben: text, typ, sprache }, LEERER_STAND);
   if (!stand.anschreiben) return { fehler: 'Es gibt noch kein Anschreiben zum Verbessern.' };
   try {
     return { fehler: '', anschreiben: await kiAnschreiben(stand) };
