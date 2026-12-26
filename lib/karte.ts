@@ -3,6 +3,7 @@
 
 import { STANDARD_ABSENDER, absenderIn, leseAbsender, schreiberVon, type Absender, type AbsenderId } from './absender';
 import { STANDARD_ANLASS, anlassZu, grusswort, leseAnlass, texteZu, type Anlass, type Grusswort } from './anlass';
+import { leseBild, type Kartenbild } from './bild';
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { FREITEXT_IDS, istFreitext, leseFreitext, type Freitext } from './freitext';
 import { leseGeburtstag, leseSternzeichen, moeglicheSternzeichen, naechsterGeburtstag, ordneGeburtstag, zeigbarerGeburtstag, type Sternzeichen } from './geburtstag';
@@ -58,6 +59,8 @@ export type Einstellung = {
   ort: Ort | null;
   /** Nur bei Anlässen mit Ort: wo der Empfänger wohnt. Privat, auf die Karte kommt davon nur `ort.zumEmpfaenger`. */
   wohnort: Wohnort | null;
+  /** Das eigene Bild der Karte. Seine ID ist privat und verlässt die Versandseite nie. */
+  bild: Kartenbild | null;
   /** Nur bei Geburtstagskarten: das Jahr, dessen Geburtstag gemeint ist. */
   fuerJahr: number | null;
   /** Nur bei Geburtstagskarten. Ohne den Schalter verrät die Karte weder Alter noch Geburtsjahr. */
@@ -184,6 +187,7 @@ export const STANDARD: Einstellung = {
   zahlen: [],
   ort: null,
   wohnort: null,
+  bild: null,
   fuerJahr: null,
   alterZeigen: false,
   sternzeichen: '',
@@ -207,7 +211,7 @@ export function neueKarte(anlass: Anlass, geburtstag: string, heute: Required<Ta
 /**
  * Inhalt des Felds „Karte“ für die Geburtstagskarte eines neuen Jahres. Die Gestaltung ist der Ausgangspunkt: Absender,
  * Schrift, Farben, Seiten und Sprüche aus der Liste. Der Stoff vom letzten Mal bleibt zurück, auch eigene Texte, und
- * „Alter zeigen“ ist wieder aus.
+ * „Alter zeigen“ ist wieder aus. Auch das Bild bleibt zurück: Es gehört zu dem einen Jahr.
  */
 export function folgekarte(alt: Einstellung, fuerJahr: number): string {
   const { anlass, absender, farben, schrift, kursiv, eigenschaften, saat, notiz, sternzeichen } = alt;
@@ -260,8 +264,8 @@ function leseFarben(d: Record<string, unknown>, eigenschaften: string[]): Farben
   };
 }
 
-/** Macht aus gespeichertem JSON oder einem Entwurf immer eine gültige Einstellung. */
-export function leseEinstellung(roh: unknown): Einstellung {
+/** Macht aus gespeichertem JSON oder einem Entwurf immer eine gültige Einstellung. Nur `imEntwurf` gilt ein Bild ohne ID. */
+export function leseEinstellung(roh: unknown, imEntwurf = false): Einstellung {
   let d: Record<string, unknown> = {};
   try {
     const wert: unknown = typeof roh === 'string' ? (roh.trim() ? JSON.parse(roh) : {}) : roh;
@@ -300,6 +304,7 @@ export function leseEinstellung(roh: unknown): Einstellung {
     zahlen: leseZahlen(d.zahlen),
     ort: anlassZu(anlass).braucht === 'ort' ? leseOrt(d.ort) : null,
     wohnort: anlassZu(anlass).braucht === 'ort' ? leseWohnort(d.wohnort) : null,
+    bild: leseBild(d.bild, imEntwurf),
     fuerJahr: hatGeburtstag && typeof d.fuerJahr === 'number' && Number.isInteger(d.fuerJahr) && d.fuerJahr >= 1900 && d.fuerJahr <= 2200 ? d.fuerJahr : null,
     alterZeigen: hatGeburtstag && d.alterZeigen === true,
     sternzeichen: hatGeburtstag ? leseSternzeichen(d.sternzeichen) : '',
@@ -558,7 +563,7 @@ export function ordneTag<T extends Pick<Kartenstand, 'geburtstag' | 'einstellung
 }
 
 /** Prüft einen Stand aus dem Browser oder von der KI. Fehlendes und Ungültiges kommt aus `bisher`. */
-export function pruefeStand(roh: unknown, bisher: Kartenstand): Kartenstand {
+export function pruefeStand(roh: unknown, bisher: Kartenstand, imEntwurf = false): Kartenstand {
   if (!istObjekt(roh)) return bisher;
   const text = (wert: unknown, sonst: string, laenge: number) =>
     typeof wert === 'string' ? wert.replace(/\r\n?/g, '\n').trim().slice(0, laenge) : sonst;
@@ -569,21 +574,22 @@ export function pruefeStand(roh: unknown, bisher: Kartenstand): Kartenstand {
     anschreiben: text(roh.anschreiben, bisher.anschreiben, LAENGEN.anschreiben),
     gruss: text(roh.gruss, bisher.gruss, LAENGEN.gruss),
     geburtstag: typeof roh.geburtstag === 'string' ? ordneGeburtstag(roh.geburtstag) : bisher.geburtstag,
-    einstellung: istObjekt(roh.einstellung) ? leseEinstellung(roh.einstellung) : bisher.einstellung,
+    einstellung: istObjekt(roh.einstellung) ? leseEinstellung(roh.einstellung, imEntwurf) : bisher.einstellung,
   });
 }
 
 /**
  * JSON für `?entwurf=`. Adressen landen in Serverprotokollen, deshalb ohne Notizen, Instagram-Namen und Wohnort. Von ihm
- * bleibt nur die gerundete Entfernung am Ort.
+ * bleibt nur die gerundete Entfernung am Ort, vom Bild nur Ausschnitt und Behandlung.
  */
 export function alsEntwurf(stand: Kartenstand): string {
   const { name, typ, sprache, anschreiben, gruss, einstellung: { wohnort, ...einstellung } } = stand;
   const ort = einstellung.ort && mitWohnort(einstellung.ort, wohnort);
+  const bild = einstellung.bild && { ...einstellung.bild, id: '' };
   // Das Geburtsjahr nur, wenn die Karte es ohnehin verrät.
   const geburtstag = zeigbarerGeburtstag(stand);
   return JSON.stringify({
-    e: { ...einstellung, ort, notiz: '', insta: '' }, gruss, anschreiben, name, typ, sprache, ...(anlassZu(einstellung.anlass).braucht === 'geburtstag' && { geburtstag }),
+    e: { ...einstellung, ort, bild, notiz: '', insta: '' }, gruss, anschreiben, name, typ, sprache, ...(anlassZu(einstellung.anlass).braucht === 'geburtstag' && { geburtstag }),
   });
 }
 
@@ -602,7 +608,7 @@ function entpackeEntwurf(roh: unknown, bisher: Kartenstand): Kartenstand | null 
   if (typeof roh !== 'string') return null;
   try {
     const d: unknown = JSON.parse(roh);
-    return istObjekt(d) ? pruefeStand({ ...d, einstellung: d.e }, bisher) : null;
+    return istObjekt(d) ? pruefeStand({ ...d, einstellung: d.e }, bisher, true) : null;
   } catch {
     // Was an die Stelle eines kaputten Entwurfs tritt, entscheidet der Aufrufer.
     return null;
