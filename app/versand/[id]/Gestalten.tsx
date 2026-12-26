@@ -7,7 +7,9 @@ import { plakattexte, texteZumLaden } from '@/components/szenen';
 import type { AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
 import { geburtstagsfehler, gezeigtesAlter, leseGeburtstag, naechsterGeburtstag, selberTag } from '@/lib/geburtstag';
-import { BAUSTEINE, alsEntwurf, bausteineFuer, fehltNoch, fuerKarte, gerechneteZahlen, zufallsVorschlag, type Einstellung, type Kartenstand } from '@/lib/karte';
+import {
+  BAUSTEINE, alsEntwurf, bausteineFuer, fehltNoch, fuerKarte, gerechneteZahlen, ohneBild, zufallsVorschlag, type Einstellung, type Kartenstand,
+} from '@/lib/karte';
 import type { Sprache } from '@/lib/sprache';
 import type { Vorschlaege } from '@/lib/stoff';
 import { standardAnschreiben } from '@/lib/text';
@@ -16,8 +18,10 @@ import type { Tag } from '@/lib/zahlform';
 import KurzLink from '../KurzLink';
 import type { Ortsformular } from '../Ortsfelder';
 import { frageKi, rechneEntfernung, schlageOrtVor, schlageTagVor, speichereKarte, verbessereAnschreiben, type Eingaben } from './aktionen';
+import Bildabschnitt from './Bildabschnitt';
+import { useKartenbild, useVorrat } from './bildabruf';
 import { BlattAnschreiben, BlattAuftakt, BlattSchluss, BlattSzenen, Geburtstagsblatt, Ortsblatt } from './Blaetter';
-import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitAnsprache, mitVorschlag, type Formular } from './formular';
+import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitAnsprache, mitBild, mitVorschlag, type Formular } from './formular';
 import Vorschau from './Vorschau';
 
 type Props = {
@@ -34,6 +38,8 @@ type Props = {
   sprachfeld: boolean;
   /** Die Tabelle hat das Feld `Geburtstag`. */
   geburtstagsfeld: boolean;
+  /** Es gibt einen Speicher für Bilder. Ohne ihn fehlen der Abschnitt „Bild“ und die Seite „Fenster“, wie auf der Karte. */
+  bilder: boolean;
   /** Der heutige Tag vom Server, damit beide Seiten denselben nächsten Geburtstag rechnen. */
   heute: Required<Tag>;
 };
@@ -53,7 +59,7 @@ function stationenAus(szenen: string[]): Station[] {
 
 const nichtErreichbar = 'Der Server ist nicht erreichbar.';
 
-export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, stand, link, telefon, kiAktiv, sprachfeld, geburtstagsfeld, heute }: Props) {
+export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, stand, link, telefon, kiAktiv, sprachfeld, geburtstagsfeld, bilder, heute }: Props) {
   const [{ form, vorher }, setBlatt] = useState<{ form: Formular; vorher: Formular | null }>(() => ({
     form: alsFormular(stand, link, telefon),
     vorher: null,
@@ -78,6 +84,15 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   const stationen = stationenAus(form.einstellung.szenen);
   // Nach „Rückgängig“ kann die gewählte Szene fehlen.
   const station = stationen.find((s) => s.id === gewaehlt) ?? stationen[2];
+  const { bild } = form.einstellung;
+  const { vorrat, lade: ladeVorrat, nimmAuf } = useVorrat();
+  // Reiter und Vorschau stehen immer an derselben Station: Nur am „Fenster“ ist das Bild zu sehen, erst dort lädt es.
+  const kartenbild = useKartenbild(bilder && bild ? bild.id : null, station.id === 'fenster');
+  // Ein gelöschtes Bild kann noch im Zwischenspeicher des Browsers liegen. Wer die Karte neu öffnet, sieht es nicht mehr.
+  const fehlt = vorrat.stand === 'da' && !vorrat.bilder.some(({ id: vorhanden }) => vorhanden === bild?.id);
+  const abruf = fehlt && kartenbild.abruf ? { stand: 'fehlt' as const } : kartenbild.abruf;
+  /** Der Stand, wie ihn die Karte zeigt. Gespeichert wird `eingaben`, ein gewähltes Bild geht also auch ohne Speicher nicht verloren. */
+  const sichtbar = bilder ? eingaben : ohneBild(eingaben);
   const kiGesperrt = !kiAktiv || arbeitet !== '';
 
   useEffect(() => {
@@ -162,6 +177,22 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
     if (!tag || anlassZu(f.einstellung.anlass).braucht !== 'geburtstag') return { ...f, geburtstag };
     const bisher = selberTag(tag, leseGeburtstag(gespeichert.geburtstag)) ? gespeichert.einstellung.fuerJahr : null;
     return { ...f, geburtstag, einstellung: { ...f.einstellung, fuerJahr: bisher ?? naechsterGeburtstag(tag, heute).jahr } };
+  };
+
+  const stelleBild = (teil: Partial<NonNullable<Einstellung['bild']>>) =>
+    aendere((f) => ({ ...f, einstellung: { ...f.einstellung, bild: f.einstellung.bild && { ...f.einstellung.bild, ...teil } } }), 'fenster');
+
+  const entferneBild = () => {
+    const { szenen } = mitBild(form, null).einstellung;
+    // Verschwindet die gezeigte Seite, rückt die nächste nach, wie beim Abwählen eines Stils.
+    const stelle = form.einstellung.szenen.indexOf('fenster');
+    aendere((f) => mitBild(f, null), station.id === 'fenster' ? szenen[Math.min(stelle, szenen.length - 1)] : undefined);
+  };
+
+  const nimmBildAuf: typeof nimmAuf = (neu) => {
+    // Das fehlende Bild ist wieder da.
+    if (neu.id === bild?.id && kartenbild.abruf?.stand !== 'da') kartenbild.nochmal();
+    return nimmAuf(neu);
   };
 
   const speichere = async () => {
@@ -309,7 +340,8 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         <div className="schau">
           <Vorschau
             kuerzel={kuerzel}
-            entwurf={alsEntwurf({ ...eingaben, name: kartenname })}
+            entwurf={alsEntwurf({ ...sichtbar, name: kartenname })}
+            bild={abruf?.stand === 'da' ? abruf.blob : null}
             station={station.id}
             name={gespeichert.name}
             beiStation={folgeKarte}
@@ -371,7 +403,32 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
           )}
           {station.id === 'schluss' && <BlattSchluss gruss={form.gruss} aendere={(gruss) => aendere((f) => ({ ...f, gruss }))} />}
           {!['auftakt', 'anschreiben', 'schluss'].includes(station.id) && (
-            <BlattSzenen einstellung={form.einstellung} sprache={form.sprache} zeigbar={new Set(bausteineFuer(eingaben).map((b) => b.id))} station={station.id} stelleEin={stelleEin} melde={setMeldung} />
+            <BlattSzenen
+              einstellung={form.einstellung}
+              sprache={form.sprache}
+              zeigbar={new Set(bausteineFuer(sichtbar).map((b) => b.id))}
+              bilder={bilder}
+              station={station.id}
+              stelleEin={stelleEin}
+              melde={setMeldung}
+            >
+              {bilder && (
+                <Bildabschnitt
+                  einstellung={form.einstellung}
+                  station={station.id}
+                  texte={plakattexte(fuerKarte({ ...eingaben, name: kartenname }))}
+                  abruf={abruf}
+                  vorrat={vorrat}
+                  waehle={(neu) => aendere((f) => mitBild(f, neu), 'fenster')}
+                  stelle={stelleBild}
+                  entferne={entferneBild}
+                  zeigeFenster={() => aendere((f) => mitBild(f, bild?.id ?? null), 'fenster')}
+                  nimmAuf={nimmBildAuf}
+                  ladeVorrat={() => void ladeVorrat()}
+                  ladeBild={kartenbild.nochmal}
+                />
+              )}
+            </BlattSzenen>
           )}
         </div>
       </div>

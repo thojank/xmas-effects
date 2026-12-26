@@ -341,15 +341,25 @@ export function BlattAnschreiben({ text, nurLesen, aendere, verbessere, gesperrt
   );
 }
 
-export function BlattSzenen({ einstellung, sprache, zeigbar, station, stelleEin, melde }: {
+/** Warum ein gewählter Stil auf der Karte fehlt. */
+function fehltWeil(id: string, bilder: boolean): string {
+  if (id !== 'fenster') return 'fehlt auf der Karte, bis Zahlen gewählt sind';
+  return bilder ? 'fehlt auf der Karte, bis ein Bild gewählt ist' : 'fehlt auf der Karte, hier gibt es keinen Speicher für Bilder';
+}
+
+export function BlattSzenen({ einstellung, sprache, zeigbar, bilder, station, stelleEin, melde, children }: {
   einstellung: Einstellung;
   /** Sprache der Karte. Zur Wahl stehen nur Sprüche, die es in ihr gibt. */
   sprache: Sprache;
-  /** IDs der Stile, die diese Karte zeigen kann. „Zahlen“ gibt es nur mit Zahlen. */
+  /** IDs der Stile, die diese Karte zeigen kann. „Zahlen“ gibt es nur mit Zahlen, „Fenster“ nur mit Bild. */
   zeigbar: ReadonlySet<string>;
+  /** Es gibt einen Speicher für Bilder. */
+  bilder: boolean;
   station: string;
   stelleEin: StelleEin;
   melde: (text: string) => void;
+  /** Der Abschnitt „Bild“. Fehlt ohne Speicher. */
+  children?: ReactNode;
 }) {
   const { szenen } = einstellung;
   const ablauf = szenenMitSpruch(einstellung, sprache);
@@ -381,6 +391,7 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, station, stelleEin,
     if (neu.includes(id)) stelleEin({ szenen: neu }, id);
     // Fällt die gezeigte Szene weg, rückt die nächste nach. So bleibt dieses Blatt stehen.
     else stelleEin({ szenen: neu }, id === station ? neu[Math.min(szenen.indexOf(id), neu.length - 1)] : undefined);
+    if (id === 'fenster' && bilder && einstellung.bild && !neu.includes(id)) melde('Ohne den Stil „Fenster“ erscheint das Bild nicht auf der Karte.');
   };
 
   const schiebe = (i: number, j: number) => {
@@ -393,6 +404,7 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, station, stelleEin,
   return (
     <div className="blatt">
       <h2>Welcher Spruch, welche Szenen?</h2>
+      {children}
       <fieldset>
         <legend>Spruch für diese Szene</legend>
         <p className="unter">Szene {szenen.indexOf(station) + 1}, {nameVon(station)}. Die Vorschau folgt sofort.</p>
@@ -467,7 +479,7 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, station, stelleEin,
               {BAUSTEINE.filter((b) => b.familie === f.id && !istFreitext(b.id) && (zeigbar.has(b.id) || szenen.includes(b.id))).map((b) => (
                 <label className="wahl" key={b.id}>
                   <input type="checkbox" checked={szenen.includes(b.id)} onChange={() => schalteStil(b.id)} />
-                  <span>{b.name}<small>{zeigbar.has(b.id) ? b.text : 'fehlt auf der Karte, bis Zahlen gewählt sind'}</small></span>
+                  <span>{b.name}<small>{zeigbar.has(b.id) ? b.text : fehltWeil(b.id, bilder)}</small></span>
                 </label>
               ))}
             </div>
