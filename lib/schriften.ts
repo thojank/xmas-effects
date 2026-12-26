@@ -20,6 +20,11 @@ export type Schrift = {
    * Zeichenkern die Schrift nie. Die Auswahl zeigt weiter die ganze Achse.
    */
   feinste?: number;
+  /**
+   * `false`: Die Schrift taugt nicht für Fließtext, der Grußtext des Anschreibens steht dann in Instrument Serif.
+   * Die Plakate bleiben in der Schrift der Karte.
+   */
+  anschreiben?: false;
 };
 
 /** Die Reihenfolge ist die der Auswahl. */
@@ -87,6 +92,7 @@ export const SCHRIFTEN: readonly Schrift[] = [
     achsen: { breite: null, staerke: { min: 400, max: 900, normal: 400 } },
     grossesEszett: false,
     kontrast: true,
+    anschreiben: false,
   },
   {
     id: 'roboto-slab', name: 'Roboto Slab', familie: 'Roboto Slab Variable',
@@ -108,6 +114,7 @@ export const SCHRIFTEN: readonly Schrift[] = [
     text: 'Pixelschrift mit harten Kanten', beweglich: 'Beweglich: Stärke',
     achsen: { breite: null, staerke: { min: 400, max: 700, normal: 400 } },
     grossesEszett: true,
+    anschreiben: false,
   },
 ];
 
@@ -127,4 +134,9 @@ export const STANDARD_SCHRIFT = 'bricolage-grotesque';
 /** Findet eine Schrift über ihre ID. Unbekanntes ergibt die Standardschrift. */
 export function schriftZu(id: unknown): Schrift {
   return SCHRIFTEN.find((s) => s.id === id) ?? SCHRIFTEN.find((s) => s.id === STANDARD_SCHRIFT) ?? SCHRIFTEN[0];
+}
+
+/** Ob der Grußtext des Anschreibens in dieser Schrift stehen kann. */
+export function taugtFuerAnschreiben(id: string): boolean {
+  return schriftZu(id).anschreiben !== false;
 }

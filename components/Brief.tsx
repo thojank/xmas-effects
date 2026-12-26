@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
-import { schriftZu } from '@/lib/schriften';
+import { schriftZu, taugtFuerAnschreiben } from '@/lib/schriften';
 import './kartenschriften.css';
 
 /** Kleinste Schrift in rem, zugleich die Größe des Kleintexts (19 px). Darunter rollt der Text. */
@@ -60,8 +60,11 @@ function gliedere(text: string): Stueck[] {
   return stuecke;
 }
 
-/** Name der Schrift in `kartenschriften.css`. */
-export const kartenschrift = (id: string) => `'Karte ${schriftZu(id).id}'`;
+/**
+ * Name der Schrift in `kartenschriften.css`. Taugt die Schrift der Karte nicht für Fließtext (Versalien, Pixel),
+ * steht der Grußtext in der Textschrift der Seite. Vorabladen und Messen richten sich danach.
+ */
+export const kartenschrift = (id: string) => (taugtFuerAnschreiben(id) ? `'Karte ${schriftZu(id).id}'` : `'Instrument Serif'`);
 
 /** Lädt die Schrift der Karte vorab, damit das Anschreiben nicht erst in der Ersatzschrift erscheint. */
 export function ladeKartenschrift(id: string, text: string): Promise<unknown> {
@@ -74,7 +77,7 @@ function zeilenabstand(px: number): number {
 }
 
 /**
- * Der Grußtext in der Schrift der Karte. Er füllt seinen Platz so weit wie möglich: kurze Texte groß, lange klein.
+ * Der Grußtext in der Schrift der Karte, siehe `kartenschrift`. Er füllt seinen Platz so weit wie möglich: kurze Texte groß, lange klein.
  * Die Größe hat drei Grenzen: nie unter dem Kleintext, eine Zeile fasst mindestens 14 Zeichen, und das längste
  * Wort passt ungetrennt in eine Zeile. Was bei kleinster Schrift nicht passt, rollt.
  * Kein Wort steht allein in der ersten oder letzten Zeile eines Absatzes, siehe `gliedere`. Umbruch und Größe
