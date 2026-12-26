@@ -6,6 +6,7 @@ import { STANDARD_ANLASS, anlassZu } from '@/lib/anlass';
 import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, istVerschickt } from '@/lib/typen';
 import Antwort from './Antwort';
+import { Bald, Folgekarte, Fruehere, tageText } from './Geburtstagsinfo';
 import KurzLink, { KeinKurzlink } from './KurzLink';
 import Miniatur from './Miniatur';
 import { zeitenVon, type Zeile } from './zeilen';
@@ -21,7 +22,7 @@ export default function Kompaktliste({ zeilen, onLies }: { zeilen: readonly Zeil
 }
 
 function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void }) {
-  const { e, anlass, fehlt, stand, antwort, bild, link, neu } = zeile;
+  const { e, anlass, fehlt, stand, antwort, bild, link, neu, tag } = zeile;
   const eintrag = useRef<HTMLLIElement>(null);
 
   // Rollt nur. Der Fokus bleibt im Formular, damit gleich der nächste Name folgen kann.
@@ -33,6 +34,7 @@ function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void
   const aufrufe = e.aufrufe > 0 && `(${e.aufrufe === 1 ? '1\u00a0Aufruf' : `${e.aufrufe}\u00a0Aufrufe`})`;
   const sprache = e.sprache ?? STANDARD_SPRACHE;
   const zeiten = [
+    tag && tag.inTagen >= 0 && `Geburtstag ${e.geburtstag}${tag.bald ? '' : `, ${tageText(tag.inTagen)}`}`,
     // Weihnachten und Deutsch sind der Normalfall und bleiben ungenannt, sonst stünden sie in fast jedem Eintrag.
     anlass !== STANDARD_ANLASS && anlassZu(anlass).name,
     sprache !== STANDARD_SPRACHE && sprachName(sprache),
@@ -43,7 +45,7 @@ function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void
   ].filter(Boolean);
 
   return (
-    <li ref={eintrag} className={neu ? 'eintrag neu-da' : 'eintrag'}>
+    <li ref={eintrag} className={['eintrag', neu && 'neu-da', tag?.bald && 'bald'].filter(Boolean).join(' ')}>
       <Miniatur id={e.id} name={e.name} bild={bild} />
       <div className="eintrag-haupt">
         <div className="eintrag-kopf">
@@ -55,6 +57,14 @@ function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void
           ? <KurzLink id={e.id} link={link} verschickt={istVerschickt(e)} />
           : <KeinKurzlink fehlt={fehlt} />}
       </div>
+      {tag && (tag.bald || tag.teilt.length > 0 || tag.fruehere.length > 0 || tag.neuesJahr > 0) && (
+        <div className="tagesinfo">
+          <Bald zeile={zeile} />
+          {tag.teilt.length > 0 && <span>teilt den Tag mit {tag.teilt.join(', ')}</span>}
+          <Fruehere zeile={zeile} />
+          <Folgekarte zeile={zeile} />
+        </div>
+      )}
       {zeiten.length > 0 && <div className="zeiten">{zeiten.join(' · ')}</div>}
       {antwort.text && <div className="rueck"><Antwort zeile={zeile} onLies={onLies} /></div>}
     </li>

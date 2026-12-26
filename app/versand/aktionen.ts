@@ -3,8 +3,8 @@
 import { revalidatePath } from 'next/cache';
 import { KARTENANLAESSE, anlassZu, leseAnlass } from '@/lib/anlass';
 import { aendereEmpfaenger, empfaengerPerId, geburtstagsfeldDa, ladeTabelle, legeEmpfaengerAn } from '@/lib/baserow';
-import { GEBURTSTAG_LAENGE, geburtstagsfehler, ordneGeburtstag } from '@/lib/geburtstag';
-import { LAENGEN, neueKarte } from '@/lib/karte';
+import { GEBURTSTAG_LAENGE, geburtstagsfehler, leseGeburtstag, naechsterGeburtstag, ordneGeburtstag } from '@/lib/geburtstag';
+import { LAENGEN, folgekarte, leseEinstellung, neueKarte } from '@/lib/karte';
 import { STANDARD_SPRACHE, leseSprache } from '@/lib/sprache';
 import { heuteInBerlin, jetztInBerlin, neuerCode } from '@/lib/text';
 import { ZUSTAENDE, zustand, type Typ } from '@/lib/typen';
@@ -108,6 +108,44 @@ export async function uebernimmEmpfaenger(ids: number[], anlass: string): Promis
     revalidatePath('/versand');
     return { fehler: `${alsText(fehler)} Bitte vor einem zweiten Versuch in der Liste nachsehen, wer schon angelegt ist.`, angelegt };
   }
+}
+
+/**
+ * Legt aus einer Geburtstagskarte die für den nächsten Geburtstag an: dieselbe Person, eine neue Zeile, ein neuer Link.
+ * Die alte Zeile wird gelesen und nie geschrieben. Gibt eine Fehlermeldung zurück, leer heißt: angelegt.
+ */
+export async function legeFolgekarteAn(id: number): Promise<string> {
+  if (!(await istAngemeldet())) return NICHT_ANGEMELDET;
+  try {
+    const { liste } = await ladeTabelle();
+    const alt = liste.find((e) => e.id === id);
+    if (!alt) return UNBEKANNT;
+    if (alt.geburtstag === null || alt.vorgaenger === null) return 'In Baserow fehlt das Feld „Geburtstag“ oder „Vorgaenger“.';
+    const einstellung = leseEinstellung(alt.karte);
+    const tag = leseGeburtstag(alt.geburtstag);
+    if (anlassZu(einstellung.anlass).braucht !== 'geburtstag' || !tag) return 'Das geht nur mit einer Geburtstagskarte, deren Geburtstag eingetragen ist.';
+    const { jahr } = naechsterGeburtstag(tag, heuteInBerlin());
+    if (einstellung.fuerJahr !== null && einstellung.fuerJahr >= jahr) return 'Diese Karte gilt schon für den nächsten Geburtstag.';
+    // Ein zweiter Klick aus einem alten Fenster soll keine zweite Karte anlegen.
+    if (liste.some((e) => e.vorgaenger === String(id))) {
+      revalidatePath('/versand');
+      return 'Die Karte für den nächsten Geburtstag gibt es schon.';
+    }
+    const { name, typ, sprache, geburtstag, telefon, link, notiz } = alt;
+    await legeEmpfaengerAn({
+      name, geburtstag, vorgaenger: String(id), karte: folgekarte(einstellung, jahr),
+      ...(typ && { typ }),
+      ...(sprache && sprache !== STANDARD_SPRACHE && { sprache }),
+      ...(telefon && { telefon }),
+      ...(link && { link }),
+      ...(notiz && { notiz }),
+    });
+  } catch (fehler) {
+    revalidatePath('/versand');
+    return alsText(fehler);
+  }
+  revalidatePath('/versand');
+  return '';
 }
 
 export async function merkeKopiert(id: number): Promise<string> {
