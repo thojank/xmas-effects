@@ -1,5 +1,14 @@
 // Prüft Schlüssel und Modell bei OpenRouter: npm run ki:check
 // Schickt eine winzige Anfrage ohne Daten über Personen.
+//
+// Mit einer Sprache prüft es stattdessen die echten Aufträge aus lib/ki.ts an einer erfundenen Karte:
+//   npm run ki:check -- --sprache=es      (de, en, es oder alle)
+// Je Sprache laufen „Mit KI verbessern“ und „KI ändern lassen“ für eine Person und für mehrere. Ausgegeben wird,
+// was zurückkommt, zum Lesen: Ob ein Text gut klingt, entscheidet kein Skript.
+import { registerHooks } from 'node:module';
+import { existsSync } from 'node:fs';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
 const schluessel = process.env.OPENROUTER_API_KEY;
 const modell = process.env.MODELL_ID || 'openrouter/auto';
 const adresse = process.env.OPENROUTER_URL || 'https://openrouter.ai/api/v1/chat/completions';
@@ -9,6 +18,12 @@ if (!schluessel) {
   process.exit(1);
 }
 console.log(`Modell: ${modell}`);
+
+const wahl = process.argv.find((angabe) => angabe.startsWith('--sprache='))?.slice('--sprache='.length);
+if (wahl !== undefined) {
+  await pruefeSprachen(wahl);
+  process.exit(0);
+}
 
 const start = Date.now();
 let antwort;
@@ -59,3 +74,74 @@ if (!text) {
 }
 console.log(`Antwort nach ${dauer} s: ${text.replace(/\s+/g, ' ').slice(0, 200)}`);
 console.log('\nSchlüssel und Modell funktionieren.');
+
+/* ---------- Lauf je Sprache ---------- */
+
+/** Erfundene Empfänger, dieselben Namen wie in daten/beispiel.ts. Mehr geht nicht hinaus. */
+function erfunden() {
+  return {
+    de: { person: 'Mara', familie: 'Familie Müller', worte: ['Rennrad', 'Espresso', 'Ostsee'] },
+    en: { person: 'Emily Carter', familie: 'The Hartley Family', worte: ['Allotment', 'Tea', 'Cornwall'] },
+    es: { person: 'Lucía Romero', familie: 'Familia Ortega', worte: ['Bicicleta', 'Café', 'Cantábrico'] },
+  };
+}
+
+/**
+ * Lädt lib/ki.ts, wie es ist. Node streicht die Typen selbst, braucht dafür aber Hilfe bei drei Dingen, die sonst
+ * Next erledigt: Importe ohne Endung, der Alias `@/` und das Paket `server-only`.
+ */
+async function ladeKi() {
+  const wurzel = new URL('../', import.meta.url);
+  registerHooks({
+    resolve(angabe, kontext, weiter) {
+      if (angabe === 'server-only') return { url: 'data:text/javascript,', shortCircuit: true };
+      const ziel = angabe.startsWith('@/') ? new URL(angabe.slice(2), wurzel) : angabe.startsWith('.') ? new URL(angabe, kontext.parentURL) : null;
+      if (ziel && !/\.[a-z]+$/.test(ziel.pathname) && existsSync(fileURLToPath(`${ziel}.ts`))) return { url: `${ziel}.ts`, shortCircuit: true };
+      return weiter(angabe, kontext);
+    },
+  });
+  try {
+    const [ki, karte] = await Promise.all([import(new URL('lib/ki.ts', wurzel)), import(new URL('lib/karte.ts', wurzel))]);
+    return { ...ki, STANDARD: karte.STANDARD, fuerKarte: karte.fuerKarte };
+  } catch (fehler) {
+    console.error(`lib/ki.ts ließ sich nicht laden (${process.version}). Der Lauf je Sprache braucht Node ab 22.18.`);
+    console.error(fehler instanceof Error ? fehler.message : fehler);
+    process.exit(1);
+  }
+}
+
+async function pruefeSprachen(angabe) {
+  const alle = erfunden();
+  const sprachen = angabe === 'alle' ? Object.keys(alle) : [angabe];
+  if (sprachen.some((sprache) => !Object.hasOwn(alle, sprache))) {
+    console.error(`Unbekannte Sprache „${angabe}“. Erlaubt: ${Object.keys(alle).join(', ')} oder alle.`);
+    process.exit(1);
+  }
+  const { kiAnschreiben, kiAnweisung, STANDARD, fuerKarte } = await ladeKi();
+  let fehler = 0;
+  const versuche = async (titel, lauf) => {
+    try {
+      console.log(`  ${titel}: ${await lauf()}`);
+    } catch (grund) {
+      fehler += 1;
+      console.log(`  ${titel}: ABGELEHNT – ${grund instanceof Error ? grund.message : grund}`);
+    }
+  };
+  for (const sprache of sprachen) {
+    console.log(`\n=== ${sprache} ===`);
+    for (const typ of ['person', 'familie']) {
+      const stand = { name: alle[sprache][typ], typ, sprache, anschreiben: '', gruss: '', einstellung: { ...STANDARD, worte: alle[sprache].worte } };
+      // Der Standardtext dieser Sprache und Ansprache, wie ihn die Karte zeigt.
+      const { anschreiben } = fuerKarte(stand);
+      console.log(`${stand.name} (${typ})`);
+      await versuche('verbessern  ', () => kiAnschreiben({ anschreiben, typ, sprache }));
+      await versuche('Vorschlag   ', async () => {
+        const neu = await kiAnweisung({ stand, link: '', anweisung: '' });
+        return `\n    Anschreiben: ${neu.anschreiben}\n    Gruß: ${neu.gruss}\n    Stichworte: ${neu.einstellung.worte.join(', ')}`;
+      });
+    }
+  }
+  console.log(fehler
+    ? `\n${fehler} Antworten hat die Prüfung in lib/ki.ts abgelehnt. Das kann am Modell liegen: noch einmal laufen lassen und die Gründe lesen.`
+    : '\nAlle Antworten haben die Prüfung in lib/ki.ts bestanden. Sprache und Ton bitte selbst lesen.');
+}
