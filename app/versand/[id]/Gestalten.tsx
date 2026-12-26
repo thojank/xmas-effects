@@ -337,8 +337,9 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
               {anlassZu(form.einstellung.anlass).braucht === 'ort' && (
                 <Ortsblatt
                   ort={form.ort}
-                  sprache={form.sprache}
+                  stand={eingaben}
                   aendere={aendereOrt}
+                  aendereWohnort={(wohnort) => stelleEin({ wohnort })}
                   hole={() => holeVorschlaege(schlageOrtVor)}
                   gesperrt={kiGesperrt || !eingaben.einstellung.ort}
                   kiAktiv={kiAktiv}
