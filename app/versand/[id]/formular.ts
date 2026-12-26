@@ -62,6 +62,19 @@ export function mitAnsprache(f: Formular, neu: { typ?: Typ; sprache?: Sprache })
 }
 
 /**
+ * Neue Auswahl aus der Vorschlagsliste. Ein Satz, der abgewählt wird, verschwindet auch als Spruch: Auf der Karte steht
+ * nur, was angehakt ist. Ebenso fällt der Stil „Zahlen“ mit der letzten Zahl weg, solange eine andere Szene bleibt.
+ */
+export function mitStoff(f: Formular, { worte, ...teil }: Partial<Pick<Einstellung, 'grusswort' | 'worte' | 'saetze' | 'zahlen'>>): Formular {
+  const einstellung = { ...f.einstellung, ...teil };
+  const weg = f.einstellung.saetze.filter((satz) => !einstellung.saetze.includes(satz));
+  einstellung.spruch = Object.fromEntries(Object.entries(einstellung.spruch).filter(([, wahl]) => !('text' in wahl && weg.includes(wahl.text))));
+  const ohneZahlen = einstellung.szenen.filter((id) => id !== 'zahlen');
+  if (!einstellung.zahlen.length && ohneZahlen.length) einstellung.szenen = ohneZahlen;
+  return { ...f, einstellung, ...(worte && { worte: worte.join(', ') }) };
+}
+
+/**
  * Übernimmt aus dem KI-Vorschlag nur, was er gegenüber dem gesendeten Stand ändert. So bleibt erhalten,
  * was während des Wartens getippt wurde.
  */
