@@ -5,6 +5,7 @@ import { ANLAESSE, STANDARD_ANLASS, anlassZu, leseAnlass, type Anlass } from '@/
 import { FARBVORLAGEN, leseHex, type Farben } from '@/lib/farben';
 import { FREITEXT_IDS, leseFreitext, leseZeilen, type Freitext } from '@/lib/freitext';
 import { BAUSTEINE, LAENGEN, STANDARD, bausteineFuer, leseWorte, standardFuer, type Einstellung, type Kartenstand } from '@/lib/karte';
+import { leseOrt, type Ort } from '@/lib/ort';
 import { schriftZu } from '@/lib/schriften';
 import { leseGrusswort, leseSaetze, leseZahlen } from '@/lib/stoff';
 import { STANDARD_SPRACHE, leseSprache, type Sprache } from '@/lib/sprache';
@@ -26,6 +27,8 @@ export type Stand = {
   freitext: Freitext;
   /** Auswahl aus der Vorschlagsliste, nur bei Anlässen mit Stoff. */
   stoff: Pick<Einstellung, 'grusswort' | 'worte' | 'saetze' | 'zahlen'>;
+  /** Nur bei Anlässen mit Ort. Ohne Angabe steht dort ein Beispiel. */
+  ort: Ort | null;
   /** `akzent` darf leer sein. */
   farben: Farben;
   t: Zeitwahl;
@@ -114,6 +117,21 @@ function leseStoff(wert: (schluessel: string) => string | undefined): Stand['sto
   };
 }
 
+const MUSTERORT: Ort = { name: 'Nerja', region: 'Andalusien', land: 'Spanien', ebene: 'ort', breite: 36.75, laenge: -3.87, hoehe: 21, datum: '2026-01-11', entfernung: 1850 };
+
+/** `lage=36.75|-3.87`, der Rest heißt wie die Felder in `lib/ort.ts`. */
+function leseMusterort(wert: (schluessel: string) => string | undefined): Ort {
+  const zahl = (roh: string | undefined) => (roh ? Number(roh) : undefined);
+  const [breite, laenge] = teile(wert('lage')).map(zahl);
+  return leseOrt({
+    name: wert('ort'), region: wert('region'), land: wert('land'), ebene: wert('ebene'), datum: wert('datum'),
+    breite, laenge, hoehe: zahl(wert('hoehe')), entfernung: zahl(wert('entfernung')),
+  }) ?? MUSTERORT;
+}
+
+/** Der Ort beim Wechsel des Anlasses: der bisherige, sonst das Beispiel. */
+export const ortFuer = (anlass: Anlass, bisher: Ort | null): Ort | null => (anlassZu(anlass).braucht === 'ort' ? bisher ?? MUSTERORT : null);
+
 function leseZeit(wert: string | undefined): Zeitwahl {
   if (wert === 'ruhe') return wert;
   if (!wert || !/^\d+(\.\d+)?$/.test(wert)) return null;
@@ -127,10 +145,12 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
     const w = roh[schluessel];
     return Array.isArray(w) ? w[0] : w;
   };
+  const anlass = leseAnlass(wert('anlass'), ANLAESSE);
   return {
     name: (wert('name') ?? ANFANGSNAME).replace(/\s+/g, ' ').slice(0, LAENGEN.name),
     schrift: schriftZu(wert('schrift')).id,
-    anlass: leseAnlass(wert('anlass'), ANLAESSE),
+    anlass,
+    ort: anlassZu(anlass).braucht === 'ort' ? leseMusterort(wert) : null,
     sprache: leseSprache(wert('sprache')),
     absender: leseAbsender(wert('absender')),
     freitext: leseFreitext(Object.fromEntries(FREITEXT_IDS.map((id) => [id, teile(wert(id))]))),
@@ -148,7 +168,7 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
 }
 
 /** Gegenstück zu `leseStand`, mit führendem Fragezeichen. */
-export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext, stoff, farben, t, gross, brief, format }: Stand): string {
+export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext, stoff, ort, farben, t, gross, brief, format }: Stand): string {
   const angaben = new URLSearchParams({ name, schrift, grund: farben.grund.slice(1), farbe: farben.schrift.slice(1) });
   if (farben.akzent) angaben.set('akzent', farben.akzent.slice(1));
   if (anlass !== STANDARD_ANLASS) angaben.set('anlass', anlass);
@@ -163,6 +183,16 @@ export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext,
   if (stoff.worte.length) angaben.set('worte', stoff.worte.join(TRENNER));
   if (stoff.saetze.length) angaben.set('saetze', stoff.saetze.join(TRENNER));
   if (zahlen.length) angaben.set('zahlen', zahlen.join(TRENNER));
+  if (ort) {
+    angaben.set('ort', ort.name);
+    if (ort.region) angaben.set('region', ort.region);
+    if (ort.land) angaben.set('land', ort.land);
+    if (ort.ebene === 'region') angaben.set('ebene', ort.ebene);
+    if (ort.breite !== undefined) angaben.set('lage', [ort.breite, ort.laenge].join(TRENNER));
+    if (ort.hoehe !== undefined) angaben.set('hoehe', String(ort.hoehe));
+    if (ort.datum) angaben.set('datum', ort.datum);
+    if (ort.entfernung !== undefined) angaben.set('entfernung', String(ort.entfernung));
+  }
   if (t !== null) angaben.set('t', String(t));
   if (gross) angaben.set('gross', gross);
   if (brief !== 'kurz') angaben.set('brief', brief);
@@ -171,12 +201,12 @@ export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext,
 }
 
 /** Der Stand einer Karte, die alle Bausteine zeigt. Derselbe Weg wie bei einer echten Karte. */
-export function musterkarte({ name, anlass, sprache, absender, freitext, stoff, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'absender' | 'freitext' | 'stoff' | 'farben' | 'schrift'>): Kartenstand {
+export function musterkarte({ name, anlass, sprache, absender, freitext, stoff, ort, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'absender' | 'freitext' | 'stoff' | 'ort' | 'farben' | 'schrift'>): Kartenstand {
   const [satz] = stoff.saetze;
   return {
     name: gezeigterName(name), typ: '', sprache, anschreiben: '', gruss: '',
     einstellung: {
-      ...standardFuer(anlass), absender, freitext, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id),
+      ...standardFuer(anlass), absender, freitext, ort, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id),
       ...(anlassZu(anlass).stoff && stoff),
       // Der erste gewählte Satz steht zur Ansicht unter dem ersten Plakat.
       ...(anlassZu(anlass).stoff && satz && { spruch: { [BAUSTEINE[0].id]: { text: satz } } }),

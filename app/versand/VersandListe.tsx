@@ -134,8 +134,8 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
   const sichtbar = useMemo(
     () => zeilen
       .filter(({ e }) => aufnahme.gehalten.has(e.id))
-      .map(({ e, anlass, stand, antwort, werte }): Zeile => ({
-        e, anlass, stand, antwort, bild: miniaturen[e.id], link: e.kuerzel && `${basis}/${e.kuerzel}`,
+      .map(({ e, anlass, fehlt, stand, antwort, werte }): Zeile => ({
+        e, anlass, fehlt, stand, antwort, bild: miniaturen[e.id], link: e.kuerzel && `${basis}/${e.kuerzel}`,
         halt: aufnahme.halt.get(e.id) ?? werte, neu: e.id === neueId,
       }))
       .sort(startordnung),

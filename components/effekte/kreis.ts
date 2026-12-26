@@ -288,10 +288,12 @@ export const kreis: Effekt = {
   periode: PERIODE,
   standbild: (RUHE.von + RUHE.bis) / 2,
   ruhe: RUHE,
-  baue: ({ feld, umriss, name, worte, sprache, grusswort }) => {
+  baue: ({ feld, umriss, name, worte, sprache, grusswort, ersatzworte }) => {
+    // Nicht jeder Anlass hat eine Jahreszeile. Dann laufen dessen Stichworte.
+    const zweite = worte.join(' · ') || (grusswort.jahr ? jahreszeile(grusswort.jahr) : ersatzworte.join(' · '));
     const cx = feld.x + feld.w / 2;
     const quer = feld.w > feld.h;
-    const { cy, ringe } = baueRinge(umriss, name, [grusswort.ganz, worte.join(' · ') || jahreszeile(grusswort.jahr)], feld, sprache);
+    const { cy, ringe } = baueRinge(umriss, name, [grusswort.ganz, zweite], feld, sprache);
     return {
       zeichne: (ctx, a) => {
         // Vom Ende des Ruhepunkts bis zu seinem nächsten Anfang, über die Naht der Schleife hinweg.

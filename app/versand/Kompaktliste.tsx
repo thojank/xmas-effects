@@ -6,7 +6,7 @@ import { STANDARD_ANLASS, anlassZu } from '@/lib/anlass';
 import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, istVerschickt } from '@/lib/typen';
 import Antwort from './Antwort';
-import KurzLink from './KurzLink';
+import KurzLink, { KeinKurzlink } from './KurzLink';
 import Miniatur from './Miniatur';
 import { zeitenVon, type Zeile } from './zeilen';
 
@@ -21,7 +21,7 @@ export default function Kompaktliste({ zeilen, onLies }: { zeilen: readonly Zeil
 }
 
 function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void }) {
-  const { e, anlass, stand, antwort, bild, link, neu } = zeile;
+  const { e, anlass, fehlt, stand, antwort, bild, link, neu } = zeile;
   const eintrag = useRef<HTMLLIElement>(null);
 
   // Rollt nur. Der Fokus bleibt im Formular, damit gleich der nächste Name folgen kann.
@@ -51,9 +51,9 @@ function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void
           <span className={`marke ${stand}`}>{ZUSTAENDE[stand]}</span>
         </div>
         {/* Ohne Kürzel zeigte der Link auf die allgemeine Karte. */}
-        {link
+        {link && !fehlt
           ? <KurzLink id={e.id} link={link} verschickt={istVerschickt(e)} />
-          : <small>Noch kein Kurzlink. Er entsteht beim nächsten Laden dieser Seite.</small>}
+          : <KeinKurzlink fehlt={fehlt} />}
       </div>
       {zeiten.length > 0 && <div className="zeiten">{zeiten.join(' · ')}</div>}
       {antwort.text && <div className="rueck"><Antwort zeile={zeile} onLies={onLies} /></div>}

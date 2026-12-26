@@ -6,13 +6,14 @@
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete.
 
 import { probe } from './anlaesse/probe';
+import { urlaub } from './anlaesse/urlaub';
 import { weihnachten } from './anlaesse/weihnachten';
 import type { BausteinId } from './karte';
 import type { Sprache } from './sprache';
 import type { Stoffregeln } from './stoff';
 import type { JeAbsender } from './woerterbuch';
 
-export type Anlass = 'weihnachten' | 'probe';
+export type Anlass = 'weihnachten' | 'urlaub' | 'probe';
 
 /** Alle Texte eines Anlasses in einer Sprache. */
 export type Anlasstexte<SpruchId extends string = string> = {
@@ -22,12 +23,12 @@ export type Anlasstexte<SpruchId extends string = string> = {
     /** Die beiden Wörter einzeln, für Textbaum und Zusammenfinden. */
     zeile1: string;
     zeile2: string;
-    /** Zeile im Kreis, wenn eine Karte keine Stichworte hat. Platzhalter `{jahr}`. */
+    /** Zeile im Kreis, wenn eine Karte keine Stichworte hat. Platzhalter `{jahr}`. Leer heißt: die Stichworte des Anlasses. */
     jahr: string;
   };
-  /** Titel der Seite im Browser und im Messenger. Platzhalter `{name}`. */
+  /** Titel der Seite im Browser und im Messenger. Platzhalter `{name}` und `{ort}`, das ist der große Text im Auftakt. */
   titel: string;
-  /** Kleine Zeile im Bild der Linkvorschau. Platzhalter `{gruss}` und `{absender}`. */
+  /** Kleine Zeile im Bild der Linkvorschau. Platzhalter `{gruss}`, `{ort}` und `{absender}`. */
   linkBild: string;
   /** Beschreibung des Links im Messenger, von der ganzen Familie oder von einem anderen Absender (`{absender}`). */
   linkBeschreibung: { alle: string; andere: string };
@@ -53,6 +54,8 @@ export type AnlassEintrag = {
   nurMehrere?: readonly string[];
   /** Vorgabe je Baustein, eine ID aus `spruchIds`. Ohne Eintrag steht die Szene ohne Spruch da. */
   standardSpruch: Readonly<Partial<Record<BausteinId, string>>>;
+  /** Ohne diese Angabe hat die Karte nichts zu sagen und lässt sich nicht speichern. */
+  braucht?: 'ort';
   /** Wie die Karte im Auftrag an die KI heißt. */
   ki: { karte: string };
   /** Fehlt bei Anlässen, deren Inhalte alle im Code stehen, wie bei Weihnachten. */
@@ -64,7 +67,7 @@ export type AnlassEintrag = {
 export type Grusswort = { ganz: string; zeilen: readonly string[]; jahr: string };
 
 /** Alle Anlässe in der Reihenfolge der Auswahl. */
-export const ANLAESSE: readonly AnlassEintrag[] = [weihnachten, probe];
+export const ANLAESSE: readonly AnlassEintrag[] = [weihnachten, urlaub, probe];
 
 /** Die Anlässe, die eine Karte haben kann. */
 export const KARTENANLAESSE: readonly AnlassEintrag[] = ANLAESSE.filter(({ nurMuster }) => !nurMuster);

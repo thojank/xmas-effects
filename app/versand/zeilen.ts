@@ -5,7 +5,7 @@
 
 import { anlassZu, type Anlass } from '@/lib/anlass';
 import { antwortStand, leseAntwort, type Antwort } from '@/lib/antwort';
-import { leseEinstellung } from '@/lib/karte';
+import { fehltNoch, leseEinstellung } from '@/lib/karte';
 import type { Miniaturbild } from '@/lib/miniatur';
 import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, zustand, type Empfaenger, type Zustand } from '@/lib/typen';
@@ -34,6 +34,8 @@ export type Sortierspalte = Exclude<keyof Sortierwerte, 'platz'>;
 export type Zeile = {
   e: Empfaenger;
   anlass: Anlass;
+  /** Was der Karte noch fehlt, etwa „der Ort“. Solange steht statt des Kurzlinks ein Hinweis da. */
+  fehlt: ReturnType<typeof fehltNoch>;
   stand: Zustand;
   antwort: Antwort;
   bild: Miniaturbild;
@@ -105,7 +107,7 @@ export const FILTER: Record<Filter, string> = { alle: 'Alle', ...ZUSTAENDE };
 export type Auswahl = { filter: Filter; suche: string; anlass: 'alle' | Anlass };
 
 /** Ein Empfänger mit allem, was sich daraus einmal ausrechnen lässt. */
-export type Grundzeile = Pick<Zeile, 'e' | 'anlass' | 'stand' | 'antwort'> & {
+export type Grundzeile = Pick<Zeile, 'e' | 'anlass' | 'fehlt' | 'stand' | 'antwort'> & {
   werte: Sortierwerte;
   suchtexte: readonly string[];
   /** Name der Sprache in Suchform. Er zählt nur als Wortanfang, siehe `pruefung`. */
@@ -125,10 +127,12 @@ export function liesZeilen(empfaenger: readonly Empfaenger[]): Grundzeile[] {
     const stand = zustand(e);
     const antwort = leseAntwort(e.antwort);
     const sprache = sprachName(e.sprache ?? STANDARD_SPRACHE);
-    const { anlass } = leseEinstellung(e.karte);
+    const einstellung = leseEinstellung(e.karte);
+    const { anlass } = einstellung;
     return {
       e,
       anlass,
+      fehlt: fehltNoch(einstellung),
       stand,
       antwort,
       werte: {
