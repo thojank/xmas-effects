@@ -45,6 +45,18 @@
 //   geglättet. Eine neue `hoehe` beginnt bei dem Stand, der gerade zu sehen ist, auch mitten im Übergang.
 // - Ohne Aufruf gilt das ganze Feld. Wer `weiche` nicht kennt, wird von `szenen.ts` als Ganzes verkleinert.
 
+//
+// Spätes Bild
+// - Nur das Fenster (`fenster.ts`): Sein Foto kommt über das Netz und kann nach dem Bauen eintreffen. Bis dahin stehen die
+//   Buchstaben voll. `zeige(foto, sofort)` blendet es über sie ein, das Plakat bleibt dasselbe und die Zeit läuft weiter.
+// - Der Stand der Einblendung ist wie bei `weiche` eine Ausnahme von „`zeichne` ändert keinen Zustand“. Er wächst mit
+//   `a.dt`, ein festes Bild (`dt: 0`) bleibt also, wie es ist, und braucht `sofort`. Bei `a.ruhig` steht das Foto sofort.
+//   Ist es ganz da, hängt wieder jedes Bild nur von `a.t` ab.
+//
+// Gemeinsamer Bestand
+// - Ein Effekt importiert nie einen anderen. Was mehrere brauchen, liegt in neutralen Dateien neben ihnen: `bahnen.ts`
+//   teilt Namen auf, `foto.ts` macht aus einem Bild Helligkeit.
+
 import type { Grusswort } from '@/lib/anlass';
 import type { Farben } from '@/lib/farben';
 import type { Sprache } from '@/lib/sprache';
@@ -167,7 +179,7 @@ const HOECHSTENS_NAMENSZEILEN = 4;
 
 /**
  * Namensteile für Effekte, die den Namen in Zeilen stapeln, höchstens vier. Darüber hinaus rücken die kürzesten
- * Nachbarn zusammen. Auftakt und Schluss teilen genauer, nach gemessener Breite, siehe `teileBahnen`.
+ * Nachbarn zusammen. Auftakt und Schluss teilen genauer, nach gemessener Breite, siehe `teileBahnen` in `bahnen.ts`.
  */
 export function namenszeilen(name: string): string[] {
   const teile = teileName(name);
