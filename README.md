@@ -12,6 +12,7 @@ Persönliche Weihnachtskarte im Browser: Plakate aus bewegter Schrift, ein Kurzl
 | `/versand` | Übersicht: anlegen, suchen, Link kopieren, Status sehen. Geschützt mit `VERSAND_CODE`. |
 | `/versand/<id>` | Karte gestalten, mit Live-Vorschau. Ebenfalls geschützt. |
 | `/versand/miniatur/<id>` | Miniatur der Karte für die Übersicht, als SVG. Liest nur und zählt nie als Aufruf. Ohne Anmeldung kommt 404. |
+| `/versand/bilder` | Vorrat eigener Bilder: hochladen, umbenennen, löschen, aufräumen. Geschützt. Ohne Bildspeicher gibt es die Seite nicht. |
 | `/versand/muster` | Musterbogen: Auftakt, Schluss und alle Effekte nebeneinander, zum Prüfen von Name, Schrift und Farben. Ebenfalls geschützt, ohne Zugriff auf Baserow. |
 | `/versand/labor` | Typo-Labor: Schriftexperimente neben der Karte, als Standbilder. `/versand/labor/<id>` zeigt eines davon mit Bewegung und Reglern. Dazu `/versand/labor/unschaerfe`, die Prüfseite für Unschärfe: je ein Weg in Bewegung, die anderen als Standbild. Geschützt, ohne Zugriff auf Baserow. |
 
@@ -110,6 +111,8 @@ Mit ausgefülltem `BASEROW_TOKEN` arbeitet auch der lokale Start mit der echten 
 | `MODELL_ID` | Modell bei OpenRouter, freiwillig. Fehlt sie, gilt `openrouter/auto`. |
 | `HEIMATORT` | Breite und Länge von zu Hause, etwa `50.00,10.00`, freiwillig. Nur für die Entfernung nach Hause auf Urlaubskarten. Fehlt er, entfällt sie. |
 | `ORTSDIENST_URL` | Adresse des Diensts für Orte, freiwillig. Er nennt den Ortsnamen zu einem Foto und sucht Orte nach Namen, für den Wohnort des Empfängers und für die Lage des Urlaubsorts. Fehlt sie, gilt `https://photon.komoot.io`. Leer schaltet beides ab. |
+| `BLOB_STORE_ID` | Nummer des privaten Blob-Stores bei Vercel, für eigene Bilder, freiwillig. Vercel setzt sie, sobald der Store mit dem Projekt verbunden ist. Ein Schlüssel ist nicht nötig. Fehlt sie im Betrieb, gibt es keine Bildfunktionen. |
+| `BILDER_ORDNER` | Ordner statt Store, nur zum Prüfen eines gebauten Stands auf dem eigenen Rechner. Gehört nie zu Vercel. |
 | `WIKIPEDIA_KONTAKT` | Kontakt für Anfragen an die Wikipedia, etwa eine Mailadresse, freiwillig. Er geht bei jedem Abruf einer Tagesseite mit. Die Wikimedia bittet darum und kann Anfragen ohne Kontakt sperren. |
 
 Auf Vercel stehen dieselben Variablen. Die beiden mit `NEXT_PUBLIC_` wirken erst nach einem neuen Deployment.
@@ -283,6 +286,24 @@ Beide Suchen fragen Photon je Klick einmal und immer auf Deutsch, beim Tippen ge
 
 Kennt die Schrift ein Zeichen des Orts nicht, sagt das Formular, welches.
 
+### Eigene Bilder
+
+`/versand/bilder` ist der Vorrat eigener Fotos. Auf einer Karte ist davon noch nichts zu sehen. Der Link steht in der Übersicht, sobald es einen Bildspeicher gibt.
+
+- **Hochladen**: eine oder mehrere Dateien, sie laufen nacheinander. Der Browser verkleinert jedes Foto auf höchstens 1600 px und zielt auf höchstens 400 KB. Ort, Kamera und alle anderen Fotodaten fallen dabei weg. Das Original verlässt das Gerät nicht.
+- **Prüfung**: Der Server nimmt nur Angemeldete und nur JPEG bis 600 KB und 1600 px. Trägt eine Datei noch Fotodaten, auch ein Farbprofil, lehnt er sie ab.
+- **HEIC** und andere Formate gehen nur, wenn der Browser sie lesen kann. Sonst steht das bei der Datei, und die übrigen laufen weiter.
+- **Doppelte**: Dasselbe Foto aus demselben Browser ergibt einen Eintrag, Name und Tag des ersten bleiben. Verschiedene Browser verkleinern verschieden, dann entstehen zwei.
+- **Löschen** fragt nach, wenn eine Karte das Bild nutzt, und nennt die Namen. **Aufräumen** zeigt erst alle Bilder ohne Karte und löscht sie nach einem zweiten Klick. Ist die Tabelle nicht lesbar, wird nichts gelöscht. Zurückholen lässt sich kein Bild.
+- **Leerer Name**: Eine Zeile ohne `Name` zählt nicht als Karte. Leert jemand in Baserow den Namen, gilt ihr Bild als ungenutzt.
+- „Karte für 2027“ und „Empfänger übernehmen“ nehmen das Bild nicht mit.
+
+Wer den Link einer Karte hat, soll später ihr Bild sehen können. Lade also nichts hoch, was der Empfänger nicht sehen darf.
+
+**Speicher**: Auf Vercel liegen die Bilder in einem privaten Blob-Store, unter `vorrat/`. Ein Bild heißt nach der Prüfsumme seines Inhalts. Namen, Maße und Tage aller Bilder stehen zusammen in `vorrat/verzeichnis.json`. Diese Datei bitte nicht löschen: Die App baut sie zwar aus der Dateiliste neu auf, aber ohne Namen und Maße. Mit `npm run dev` liegt alles im Ordner `.bilder/` im Projekt, auch wenn `BLOB_STORE_ID` gesetzt ist. Er beginnt mit den drei gemeinfreien Testbildern aus dem Labor.
+
+**Kontingent**: Im Hobby-Tarif sind je Monat 2.000 teure Zugriffe (Schreiben, Auflisten) und 10.000 einfache (Lesen) frei, dazu 1 GB. Darüber sperrt Vercel den Store für 30 Tage. Ein neues Bild kostet zwei teure Zugriffe, Umbenennen, Löschen und Aufräumen je einen, die Seite zu öffnen ein Lesen. Übersicht, Gestaltung und Karten fragen den Store nicht. Der Ordner-Speicher schreibt jeden Zugriff nach `zugriffe.log`, dort lässt sich nachzählen.
+
 ### Die Effekte
 
 | Effekt | Familie | Was passiert |
@@ -344,7 +365,7 @@ Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 BASEROW_TOKEN= VERSAND_CODE= OPENROUTER_API_KEY= npm run dev
 ```
 
-Die leeren Werte schlagen `.env.local`. Die App läuft dann mit achtzehn Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
+Die leeren Werte schlagen `.env.local`. Die App läuft dann mit neunzehn Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
 
 - `/k7m3xq`: Mara, Person, Standardkarte. Diese Seite zuerst öffnen. Kommt „Nicht gefunden“, läuft die App mit echten Daten.
 - `/versand`: Übersicht, oben steht „Du siehst Beispieldaten“
@@ -357,6 +378,7 @@ Die leeren Werte schlagen `.env.local`. Die App läuft dann mit achtzehn Beispie
 - `/jt4smf`, `/hn5vkw` und `/ab6sra`: Geburtstagskarten ohne Jahr, mit Jahr und Alter aus, mit Jahr und Alter an
 - `/bj4hmn` und `/gr5tad`: eine verschickte Geburtstagskarte von 2026 und eine zum selben Tag wie `/hn5vkw`
 - `/wb6tng` und `/qn7tfa`: Urlaubskarten mit Wohnort des Empfängers, eine Person und mehrere. `/wb8xms` ist die Weihnachtskarte derselben Person wie `/wb6tng`, zum Ausprobieren von „Empfänger übernehmen“
+- `/wnt4fd`: Familie Winterfeld, Weihnachtskarte mit dem Testbild „Landschaft“. Zu sehen ist das Bild noch nicht, aber im Vorrat steht die Karte dabei, und Löschen fragt nach
 
 Ist `NEXT_PUBLIC_BASIS_URL` gesetzt, beginnen die Kurzlinks in der Übersicht damit. Für die Beispiele nur den Code übernehmen und an `http://localhost:3000/` hängen.
 
@@ -401,6 +423,7 @@ Karten, bei denen nie Szenen gespeichert wurden, zeigen danach sechs statt drei 
 - Ablauf der Karte: `components/Karte.tsx`
 - Aussehen: `app/globals.css` für die Karte, `app/versand/versand.css` für die Versandseite, `app/versand/tabelle.css` für die Tabelle der Übersicht
 - Spalten und Thema der Tabelle: `app/versand/Tabelle.tsx`. Nur diese Datei bindet AG Grid ein, und zwar die freie Fassung `ag-grid-community`. `VersandListe.tsx` lädt sie erst ab 720 px nach. Die Grenze steht dort und in beiden Stylesheets der Übersicht.
+- Eigene Bilder: Grenzen in `lib/bild.ts`, Verkleinern in `lib/verkleinern.ts`, Prüfung der Datei in `lib/jpeg.ts`, Speicher in `lib/bildspeicher.ts`
 - Miniaturen: `lib/miniatur.ts`. Wer den Auftakt oder die Zeichnung ändert, erhöht dort die Zahl `FASSUNG`. Sonst zeigen Browser weiter die alten Bilder.
 
 ### Neue Schrift
