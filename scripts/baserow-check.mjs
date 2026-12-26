@@ -3,7 +3,7 @@ const basis = (process.env.BASEROW_API_URL ?? 'https://api.baserow.io').replace(
 const token = process.env.BASEROW_TOKEN;
 const tabelle = process.env.BASEROW_TABLE_GRUESSE;
 const soll = [
-  'Name', 'Typ', 'Sprache', 'Telefon', 'Link', 'Kuerzel', 'KuerzelAlt', 'Anschreiben', 'Gruss',
+  'Name', 'Typ', 'Sprache', 'Geburtstag', 'Vorgaenger', 'Telefon', 'Link', 'Kuerzel', 'KuerzelAlt', 'Anschreiben', 'Gruss',
   'Status', 'Angeschrieben', 'Geoeffnet', 'Aufrufe', 'Danke', 'Antwort', 'Notiz', 'Karte',
 ];
 const lang = ['Anschreiben', 'Gruss', 'Antwort', 'Notiz', 'Karte'];

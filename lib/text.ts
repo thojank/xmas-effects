@@ -3,6 +3,7 @@ import { texteZu, type Anlass } from './anlass';
 import { anspracheVon, type Sprache } from './sprache';
 import { CODE_MUSTER, CODE_ZEICHEN, type Empfaenger, type Typ } from './typen';
 import { WOERTERBUCH } from './woerterbuch';
+import type { Tag } from './zahlform';
 
 /** Sechs Zufallszeichen ohne Namen. Würfelt neu, solange der Code schon vergeben ist. */
 export function neuerCode(vergeben: ReadonlySet<string>): string {
@@ -33,6 +34,12 @@ export function jetztInBerlin(): string {
   return new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
   }).format(new Date());
+}
+
+/** Der heutige Tag im Kalender, für alles rund um Geburtstage. */
+export function heuteInBerlin(): Required<Tag> {
+  const [jahr, monat, tag] = jetztInBerlin().slice(0, 10).split('-').map(Number);
+  return { tag, monat, jahr };
 }
 
 /** Woran sich die Texte einer Karte neben Sprache und Ansprache unterscheiden. Jede Einstellung hat beides. */

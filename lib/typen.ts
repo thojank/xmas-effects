@@ -19,6 +19,13 @@ export type Empfaenger = {
    * Dann bleibt jede Karte deutsch, und die Sprache lässt sich nicht wählen.
    */
   sprache: Sprache | null;
+  /**
+   * Geburtstag aus dem Feld `Geburtstag`, `TT.MM.` oder `TT.MM.JJJJ`, leer heißt unbekannt. `null` heißt: Das Feld
+   * fehlt in der Tabelle. Dann gibt es keine Geburtstagskarten.
+   */
+  geburtstag: string | null;
+  /** Nummer der Zeile, aus der diese Geburtstagskarte entstanden ist. `null` heißt: Das Feld fehlt in der Tabelle. */
+  vorgaenger: string | null;
   /** Eigener Intro-Text der Karte. Leer bedeutet Standardtext. */
   anschreiben: string;
   gruss: string;

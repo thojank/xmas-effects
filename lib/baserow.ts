@@ -23,6 +23,8 @@ const FELD = {
   name: 'Name',
   typ: 'Typ',
   sprache: 'Sprache',
+  geburtstag: 'Geburtstag',
+  vorgaenger: 'Vorgaenger',
   telefon: 'Telefon',
   link: 'Link',
   kuerzel: 'Kuerzel',
@@ -49,6 +51,8 @@ export function feldTyp(feld: string): string {
 /** Was außer dem Typ noch zu einem Feld zu sagen ist, wenn es fehlt. */
 const FELDHINWEISE: Record<string, string> = {
   [FELD.sprache]: 'Werte: de, en oder es, leer heißt Deutsch. Solange das Feld fehlt, bleiben alle Karten deutsch.',
+  [FELD.geburtstag]: 'Form: 28.12. oder 28.12.1970, leer heißt unbekannt. Solange das Feld fehlt, gibt es keine Geburtstagskarten.',
+  [FELD.vorgaenger]: 'Füllt die App: Es verbindet die Geburtstagskarten einer Person über die Jahre.',
 };
 
 export function feldHinweis(feld: string): string {
@@ -80,6 +84,8 @@ function ausZeile(z: Zeile): Empfaenger {
     typ: leseTyp(text(z[FELD.typ])),
     // Fehlt der Schlüssel, gibt es das Feld nicht, siehe `antwort`. Leer und Unbekanntes heißen Deutsch.
     sprache: FELD.sprache in z ? leseSprache(text(z[FELD.sprache])) : null,
+    geburtstag: FELD.geburtstag in z ? text(z[FELD.geburtstag]) : null,
+    vorgaenger: FELD.vorgaenger in z ? text(z[FELD.vorgaenger]) : null,
     telefon: text(z[FELD.telefon]),
     link: text(z[FELD.link]),
     kuerzel: text(z[FELD.kuerzel]),
@@ -166,6 +172,11 @@ export async function ladeTabelle(): Promise<Tabelle> {
 /** Ob sich die Sprache einer Karte wählen lässt. Ohne das Feld `Sprache` ließe Baserow die Angabe wortlos fallen. */
 export function sprachfeldDa(tabelle: Tabelle): boolean {
   return !tabelle.fehlendeFelder.includes(FELD.sprache);
+}
+
+/** Ob es Geburtstagskarten geben kann. Ohne das Feld `Geburtstag` ginge der Tag beim Anlegen wortlos verloren. */
+export function geburtstagsfeldDa(tabelle: Tabelle): boolean {
+  return !tabelle.fehlendeFelder.includes(FELD.geburtstag);
 }
 
 /**
@@ -267,7 +278,7 @@ export async function legeEmpfaengerAn(neu: Aenderung): Promise<void> {
   if (!baserowAktiv) {
     BEISPIELE.push({
       id: Math.max(0, ...BEISPIELE.map((b) => b.id)) + 1,
-      name: '', typ: '', sprache: STANDARD_SPRACHE, telefon: '', link: '', kuerzel: '', kuerzelAlt: '', anschreiben: '', gruss: '', status: '',
+      name: '', typ: '', sprache: STANDARD_SPRACHE, geburtstag: '', vorgaenger: '', telefon: '', link: '', kuerzel: '', kuerzelAlt: '', anschreiben: '', gruss: '', status: '',
       angeschrieben: '', geoeffnet: '', aufrufe: 0, danke: '', antwort: '', notiz: '', karte: '',
       ...neu,
     });
