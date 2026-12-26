@@ -136,12 +136,16 @@ button.antwort:active { color: var(--gold); }
 .fotoleser .feld { width: 100%; padding-block: 0.6rem; }
 .fotoleser small a, .unter-feld a { color: inherit; }
 .fotoleser [role='status']:empty { display: none; }
-.wohnort { display: grid; gap: 0.5rem; margin-top: 1.5rem; }
-.wohnort > label, .wohnort small { font-size: 0.85rem; color: var(--leise); }
-.wohnort small a { color: inherit; }
-.wohnort small b { color: var(--text); }
-.wohnort [role='status'] { font-size: 0.9rem; }
-.wohnort [role='status']:empty { display: none; }
+.ortssuche { display: grid; gap: 0.5rem; }
+.ortssuche > label, .ortssuche small, small.lagesuche { font-size: 0.85rem; color: var(--leise); }
+.ortssuche small a { color: inherit; }
+.ortssuche small b { color: var(--text); }
+.ortssuche [role='status'] { font-size: 0.9rem; }
+.ortssuche [role='status']:empty { display: none; }
+.wohnort { margin-top: 1.5rem; }
+.lagesuche { margin-block: 0.75rem 1rem; }
+.lagesuche > .taste { justify-self: start; min-height: 2.75rem; }
+small.lagesuche { display: block; }
 .suchzeile { display: flex; gap: 0.5rem; }
 .suchzeile .feld { flex: 1; min-width: 0; }
 .suchzeile .taste { flex: none; min-height: 2.75rem; }
@@ -150,8 +154,10 @@ button.antwort:active { color: var(--gold); }
 .gewaehlt p:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 0.3rem; }
 .gewaehlt p span { white-space: nowrap; font-variant-numeric: tabular-nums; }
 .gewaehlt small { display: block; margin-top: 0.2rem; }
-.wohnort ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
-.wohnort li .taste { flex-wrap: wrap; gap: 0 0.6rem; width: 100%; min-height: 2.75rem; padding: 0.4rem 0.75rem; text-align: left; overflow-wrap: anywhere; }
+.ortssuche ul { display: grid; gap: 0.5rem; margin: 0; padding: 0; list-style: none; }
+.ortssuche li .taste { flex-wrap: wrap; gap: 0 0.6rem; width: 100%; min-height: 2.75rem; padding: 0.4rem 0.75rem; text-align: left; overflow-wrap: anywhere; }
+.ortssuche li .taste[aria-pressed='true'] { background: var(--gold); border-color: var(--gold); color: var(--grund); }
+.ortssuche li .taste[aria-pressed='true'] small { color: inherit; }
 .zeichenpruefung { margin: 0; font-size: 0.9rem; color: var(--gold); }
 .zeichenpruefung:empty { display: none; }
 .tag { display: grid; gap: 0.75rem; }

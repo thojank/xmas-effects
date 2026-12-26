@@ -21,6 +21,7 @@ import Farbwahl from '../Farbwahl';
 import Freitextfelder from '../Freitextfelder';
 import Geburtstagsfeld from '../Geburtstagsfeld';
 import Fotoleser from '../Fotoleser';
+import Lagesuche from '../Lagesuche';
 import Ortsfelder, { type Ortsformular } from '../Ortsfelder';
 import Schriftwahl from '../Schriftwahl';
 import Stoffwahl from '../Stoffwahl';
@@ -198,7 +199,7 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, geburtsta
   );
 }
 
-/** Alles zum Ort einer Karte: tippen, aus einem Foto lesen, Vorschläge holen, dazu der Wohnort des Empfängers. */
+/** Alles zum Ort einer Karte: tippen, aus einem Foto lesen, die Lage suchen, Vorschläge holen, dazu der Wohnort des Empfängers. */
 export function Ortsblatt({ ort, stand, aendere, aendereWohnort, hole, gesperrt, kiAktiv }: {
   ort: Ortsformular;
   /** Der Stand, wie er gespeichert würde. */
@@ -216,6 +217,7 @@ export function Ortsblatt({ ort, stand, aendere, aendereWohnort, hole, gesperrt,
       <legend>Ort</legend>
       <Fotoleser sprache={stand.sprache} aendere={aendere} />
       <Ortsfelder ort={ort} aendere={aendere} />
+      <Lagesuche ort={ort} aendere={aendere} />
       <div className="unter-feld">
         <button type="button" className="taste" aria-disabled={gesperrt} aria-describedby="ort-ki" onClick={hole}>Vorschläge zum Ort holen</button>
         {ort.name.trim() && <a href={`https://duckduckgo.com/?q=${encodeURIComponent(suche)}`} target="_blank" rel="noreferrer">Nach „{ort.name.trim()}“ suchen</a>}

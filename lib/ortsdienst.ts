@@ -6,9 +6,9 @@ import type { Sprache } from './sprache';
 // ein zweites Objekt vom Typ `Ortsdienst` und stellt es in `frage` ein.
 //
 // Photon (https://photon.komoot.io) läuft bei komoot und nutzt Daten von OpenStreetMap (ODbL). Gelegentliche Anfragen
-// aus eigenen Projekten sind erlaubt, viele werden gebremst. Deshalb fragt die App nur in zwei Fällen: wenn jemand ein
-// Foto auswählt, je Foto genau einmal, und wenn jemand beim Wohnort auf „Suchen“ drückt, je Klick genau einmal. Beim
-// Tippen geht nichts hinaus. Die Quelle steht im Formular.
+// aus eigenen Projekten sind erlaubt, viele werden gebremst. Deshalb fragt die App nur in drei Fällen: wenn jemand ein
+// Foto auswählt, je Foto genau einmal, und wenn jemand beim Wohnort auf „Suchen“ oder beim Ort der Karte auf „Lage
+// suchen“ drückt, je Klick genau einmal. Beim Tippen geht nichts hinaus. Die Quelle steht im Formular.
 //
 // Der Name zu einem Foto kommt in der Sprache der Karte, denn er steht danach auf ihr. Gesucht wird immer auf Deutsch,
 // weil Thorsten deutsch tippt und die Treffer nur er sieht.

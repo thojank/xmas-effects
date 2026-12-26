@@ -31,8 +31,11 @@ export function ortAus(f: Ortsformular): Ort | null {
   return leseOrt({ ...f, breite: alsZahl(f.breite), laenge: alsZahl(f.laenge), hoehe: alsZahl(f.hoehe) });
 }
 
-/** Koordinaten aus einem Foto, gerundet, wie sie im Feld stehen. */
+/** Koordinaten aus einem Foto oder der Ortssuche, gerundet, wie sie im Feld stehen. */
 export const gradText = (grad: number) => alsText(rundeGrad(grad), 2);
+
+/** Breite und Länge sind da und stimmen. */
+export const hatLage = (f: Ortsformular) => lesePunkt(alsZahl(f.breite), alsZahl(f.laenge)) !== null;
 
 /** Alle Angaben zum Ort zum Tippen. Nur der Name muss sein. */
 export default function Ortsfelder({ ort, aendere }: { ort: Ortsformular; aendere: (teil: Partial<Ortsformular>) => void }) {
