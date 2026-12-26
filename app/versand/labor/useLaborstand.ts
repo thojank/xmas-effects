@@ -20,11 +20,14 @@ const hoereBewegung = (melde: () => void) => {
   return () => wunsch.removeEventListener('change', melde);
 };
 
+type Leser = (roh: Record<string, string | string[] | undefined>, experimente: readonly Experiment[]) => Laborstand;
+
 /**
  * Stand einer Laborseite: hält ihn, führt die Adresse nach und lädt die Umrisse zu Name und Schrift.
- * `experimente` muss über die Lebenszeit der Seite dieselbe Liste sein.
+ * `experimente` und `lies` müssen über die Lebenszeit der Seite dieselben sein. `lies` ist der Leser der Seite,
+ * derselbe, mit dem der Server `anfang` gelesen hat.
  */
-export function useLaborstand(anfang: Laborstand, experimente: readonly Experiment[], sprache: Sprache) {
+export function useLaborstand(anfang: Laborstand, experimente: readonly Experiment[], sprache: Sprache, lies: Leser = leseLaborstand) {
   const [stand, setStand] = useState(anfang);
   const [vorlage, setVorlage] = useState<Vorlage | null>(null);
   const ruhig = useSyncExternalStore(hoereBewegung, () => window.matchMedia(WENIGER_BEWEGUNG).matches, () => false);
@@ -33,8 +36,8 @@ export function useLaborstand(anfang: Laborstand, experimente: readonly Experime
 
   // Nach „Zurück“ im Browser kommt der Stand der ersten Adresse, gültig ist aber die nachgeführte.
   useEffect(() => {
-    setStand(leseLaborstand(Object.fromEntries(new URLSearchParams(window.location.search)), experimente));
-  }, [experimente]);
+    setStand(lies(Object.fromEntries(new URLSearchParams(window.location.search)), experimente));
+  }, [experimente, lies]);
 
   useEffect(() => {
     const warte = setTimeout(() => {

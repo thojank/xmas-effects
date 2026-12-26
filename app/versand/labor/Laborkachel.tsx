@@ -38,6 +38,9 @@ type Props = Bildangaben & {
   ohneRegler?: boolean;
 };
 
+// Kachel der Prüfseite für Unschärfe: dieselbe Szene je Weg, in Bewegung und mit Bildrate, ein Tipp öffnet die
+// Großansicht. Die Übersicht des Labors benutzt `Standkachel`, dort bewegt sich nichts.
+
 /** Nach der Großansicht geht der Fokus an diese Stelle zurück, auch wenn sie aus der Adresse kam. */
 export const kachelId = (experiment: string, weg?: Weg) => `labor-${experiment}${weg ? `-${weg}` : ''}`;
 

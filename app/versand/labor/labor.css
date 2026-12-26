@@ -42,7 +42,20 @@
 }
 .labor-zeile .rueckmeldung { line-height: 1.4; }
 
-/* ---------- Großansicht: die Karte in echter Größe, nichts wird verkleinert ---------- */
+/* ---------- Einzelseite: ein Experiment in echter Größe, daneben alles zum Stellen ---------- */
+.labor > .labor-kopfzeile { display: flex; flex-wrap: wrap; align-items: center; gap: 0.25rem 1.5rem; max-width: none; margin-bottom: 0.75rem; }
+.labor .labor-titel { margin: 0; }
+.labor .labor-titel small { margin-left: 0.35rem; font-size: 0.9rem; font-weight: 400; color: var(--leise); }
+.labor-wechsel .chip { color: var(--text); text-decoration: none; }
+.labor-wechsel .chip[aria-current='page'] { background: var(--gold); border-color: var(--gold); color: var(--grund); font-weight: 700; }
+/* Die Seite rückt unter die Karte, sobald neben ihr zu wenig Platz für die Regler bleibt. */
+.labor-einzel { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 2.5rem; }
+.labor-einzel-bild { flex: none; width: calc(var(--labor-b) * 1px); max-width: 100%; }
+.labor-einzel-seite { flex: 1 1 18rem; min-width: 0; max-width: 26rem; }
+.labor-einzel-seite .labor-satz { margin: 0 0 1rem; }
+.labor-einzel-seite .labor-pult { margin-top: 1rem; }
+
+/* ---------- Großansicht der Prüfseite: die Karte in echter Größe, nichts wird verkleinert ---------- */
 html:has(.labor-gross[open]) { overflow: hidden; }
 .labor-gross {
   width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0 0 2rem; border: 0;
@@ -63,6 +76,7 @@ html:has(.labor-gross[open]) { overflow: hidden; }
 
 @media (hover: hover) {
   .labor .taste:not([aria-disabled='true']):hover { border-color: var(--text); }
+  .labor-wechsel .chip:not([aria-current='page']):hover { border-color: var(--text); }
 }
 @media (min-width: 40rem) {
   .labor-bogen { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
