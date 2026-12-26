@@ -71,7 +71,7 @@ textarea.feld { min-height: 4.5rem; resize: vertical; }
 .kopf h1 { line-height: 1.1; }
 .kopf p { margin: 0.35rem 0 0; font-size: 0.9rem; }
 .kopf a { display: inline-flex; align-items: center; min-height: 2.5rem; border-radius: 0.3rem; }
-.uebersicht > .taste { justify-self: start; margin-top: 1rem; }
+.uebersicht > .anfang { justify-self: start; margin-top: 1rem; }
 
 .uebersicht .feld { background: var(--hauch); border-color: var(--rand); }
 .uebersicht .feld::placeholder { color: var(--leise); }
@@ -85,6 +85,8 @@ textarea.feld { min-height: 4.5rem; resize: vertical; }
 }
 .filter b { font-variant-numeric: tabular-nums; }
 .filter[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--grund); font-weight: 700; }
+.anlassfilter { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: var(--leise); }
+.anlassfilter .feld { width: auto; min-height: 2.5rem; padding-block: 0; }
 .suchen { position: relative; display: flex; flex: 1 1 100%; gap: 0.5rem; }
 .suchen .feld { min-width: 0; min-height: 2.5rem; padding-block: 0; }
 .spaltenplatz { flex: none; }
@@ -107,6 +109,22 @@ button.antwort:active { color: var(--gold); }
 .wann { display: block; margin-top: 0.3rem; font-size: 0.8rem; color: var(--leise); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .uebersicht .kurzlink { gap: 0.4rem 0.9rem; }
 .uebersicht .link { flex-basis: 100%; font-size: 0.8rem; }
+
+/* ---------- Empfänger übernehmen ---------- */
+.uebernehmen { display: grid; gap: 1rem; }
+.uebernehmen > :is(p, .tasten) { margin: 0; }
+.uebernehmen .werkzeile { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem 1.25rem; }
+.uebernehmen .werkzeile label { display: grid; gap: 0.3rem; font-size: 0.85rem; color: var(--leise); }
+.uebernehmen .werkzeile :is(.feld, .taste) { min-height: 2.75rem; }
+.uebernehmen .werkzeile input { width: min(18rem, 100%); }
+.uebernehmen ul {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: 0 1.5rem; max-height: 22rem; margin: 0; padding: 0.35rem 0;
+  overflow-y: auto; border-block: 1px solid var(--linie); list-style: none;
+}
+.uebernehmen li label { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; cursor: pointer; overflow-wrap: anywhere; }
+.uebernehmen li input { flex: none; width: 1.15rem; height: 1.15rem; margin: 0; accent-color: var(--gold); color-scheme: dark; }
+.uebernehmen li input:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.uebernehmen li small { display: block; color: var(--leise); }
 
 /* ---------- Kompakte Liste ---------- */
 .liste { margin: 0; padding: 0; border-top: 1px solid var(--rand); list-style: none; }
@@ -154,7 +172,7 @@ button.antwort:active { color: var(--gold); }
   .uebersicht > * { grid-column: 1 / -1; }
   /* „Neue Person“ steht neben der Überschrift, im Quelltext aber weiter hinter den Meldungen. */
   .uebersicht > .kopf { grid-area: 1 / 1; }
-  .uebersicht > .taste { grid-area: 1 / 2; align-self: center; margin: 0 0 0 1.5rem; }
+  .uebersicht > .anfang { grid-area: 1 / 2; align-self: center; justify-content: flex-end; margin: 0 0 0 1.5rem; }
   .suchen { flex: 0 1 26rem; }
   #anlegen .formular { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 0.9rem 1.25rem; }
   #anlegen .formular > label.breit, #anlegen .formular > fieldset { grid-column: span 3; }

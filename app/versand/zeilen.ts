@@ -3,7 +3,9 @@
 //
 // Das Modul läuft im Browser. Aus `lib/miniatur.ts` kommt deshalb nur der Typ.
 
+import { anlassZu, type Anlass } from '@/lib/anlass';
 import { antwortStand, leseAntwort, type Antwort } from '@/lib/antwort';
+import { leseEinstellung } from '@/lib/karte';
 import type { Miniaturbild } from '@/lib/miniatur';
 import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, zustand, type Empfaenger, type Zustand } from '@/lib/typen';
@@ -17,6 +19,8 @@ export type Sortierwerte = {
   status: number;
   /** Anzeigename, also „Deutsch“, „Englisch“ oder „Spanisch“. */
   sprache: string;
+  /** Anzeigename des Anlasses. */
+  anlass: string;
   verschickt: string;
   geoeffnet: string;
   aufrufe: number;
@@ -29,6 +33,7 @@ export type Sortierspalte = Exclude<keyof Sortierwerte, 'platz'>;
 
 export type Zeile = {
   e: Empfaenger;
+  anlass: Anlass;
   stand: Zustand;
   antwort: Antwort;
   bild: Miniaturbild;
@@ -97,10 +102,10 @@ export type Filter = 'alle' | Zustand;
 export const FILTER: Record<Filter, string> = { alle: 'Alle', ...ZUSTAENDE };
 
 /** Was gerade gezeigt werden soll. */
-export type Auswahl = { filter: Filter; suche: string };
+export type Auswahl = { filter: Filter; suche: string; anlass: 'alle' | Anlass };
 
 /** Ein Empfänger mit allem, was sich daraus einmal ausrechnen lässt. */
-export type Grundzeile = Pick<Zeile, 'e' | 'stand' | 'antwort'> & {
+export type Grundzeile = Pick<Zeile, 'e' | 'anlass' | 'stand' | 'antwort'> & {
   werte: Sortierwerte;
   suchtexte: readonly string[];
   /** Name der Sprache in Suchform. Er zählt nur als Wortanfang, siehe `pruefung`. */
@@ -120,13 +125,15 @@ export function liesZeilen(empfaenger: readonly Empfaenger[]): Grundzeile[] {
     const stand = zustand(e);
     const antwort = leseAntwort(e.antwort);
     const sprache = sprachName(e.sprache ?? STANDARD_SPRACHE);
+    const { anlass } = leseEinstellung(e.karte);
     return {
       e,
+      anlass,
       stand,
       antwort,
       werte: {
-        platz, name: e.name, status: STAENDE.indexOf(stand), sprache, verschickt: e.angeschrieben, geoeffnet: e.geoeffnet,
-        aufrufe: e.aufrufe, antwort: antwortStand(antwort), notiz: e.notiz,
+        platz, name: e.name, status: STAENDE.indexOf(stand), sprache, anlass: anlassZu(anlass).name,
+        verschickt: e.angeschrieben, geoeffnet: e.geoeffnet, aufrufe: e.aufrufe, antwort: antwortStand(antwort), notiz: e.notiz,
       },
       // Der gelesene Text, nicht das Rohfeld: Dessen Zeitstempel ist kein Treffer.
       suchtexte: [e.name, e.notiz, antwort.text].map(suchform),
@@ -135,19 +142,26 @@ export function liesZeilen(empfaenger: readonly Empfaenger[]): Grundzeile[] {
   });
 }
 
-export function zaehle(zeilen: readonly Grundzeile[]): Record<Filter, number> {
-  const zahlen: Record<Filter, number> = { alle: zeilen.length, neu: 0, kopiert: 0, verschickt: 0, geoeffnet: 0, geantwortet: 0 };
-  for (const { stand } of zeilen) zahlen[stand] += 1;
+const vomAnlass = (z: Grundzeile, anlass: Auswahl['anlass']) => anlass === 'alle' || z.anlass === anlass;
+
+/** Zählt nur, was der Filter nach Anlass zeigt. */
+export function zaehle(zeilen: readonly Grundzeile[], anlass: Auswahl['anlass']): Record<Filter, number> {
+  const zahlen: Record<Filter, number> = { alle: 0, neu: 0, kopiert: 0, verschickt: 0, geoeffnet: 0, geantwortet: 0 };
+  for (const z of zeilen) {
+    if (!vomAnlass(z, anlass)) continue;
+    zahlen.alle += 1;
+    zahlen[z.stand] += 1;
+  }
   return zahlen;
 }
 
 /** Eine Prüfung für viele Zeilen, damit die Suche nur einmal in ihre Form gebracht wird. */
-function pruefung({ filter, suche }: Auswahl): (z: Grundzeile) => boolean {
+function pruefung({ filter, suche, anlass }: Auswahl): (z: Grundzeile) => boolean {
   const gesucht = suchform(suche);
   // Die Sprache zählt nur als Wortanfang und erst ab drei Zeichen: „sch“ steckt in allen drei Namen, und wer
   // „Fischer“ sucht, soll unterwegs nicht jede englische und spanische Karte sehen.
   const nachSprache = gesucht.length >= SPRACHE_AB;
-  return (z) => (filter === 'alle' || z.stand === filter)
+  return (z) => vomAnlass(z, anlass) && (filter === 'alle' || z.stand === filter)
     && (z.suchtexte.some((text) => text.includes(gesucht)) || (nachSprache && z.sprache.startsWith(gesucht)));
 }
 
