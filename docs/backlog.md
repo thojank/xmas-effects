@@ -169,7 +169,9 @@ Von Thorsten am 25.12.2026 verlangt: Der Absender muss sich je Karte ändern las
 
 Stand 26.12.2026.
 
-1. Version 2.0 nach `docs/briefing-p0-v2.md`: seit dem 26.12.2026 in `main`. Offen sind der Umbau des Labors auf Einzelseiten und die Obergrenze für N1.
+1. Version 2.0 nach `docs/briefing-p0-v2.md`: seit dem 26.12.2026 in `main`, samt Labor auf Einzelseiten und umgebauter Prüfseite. Offen ist die Obergrenze für N1.
+
+Die Punkte 2, 3 und 5 und die Probe aus Punkt 4 laufen als ein Auftrag ohne Rückfragen: `docs/sammelauftrag-p0.md`. Der Rest von Punkt 4, also Hochladen und Speicher, wartet auf die Probe, den Test am iPhone und einen Blob-Store.
 2. Grundlage für Anlässe nach `docs/briefing-p0-anlaesse-grundlage.md`: Anlass je Karte, Vorschlag und Auswahl, Baustein „Zahlen“, freie Seiten, Absender je Karte. Darin steckt Punkt 10.
 3. Urlaubsgruß ohne Fotos nach `docs/briefing-p0-urlaub.md`: der erste Teil von Punkt 9.
 4. Punkt 7, eigene Bilder, mit dem Fenster für den Urlaubsgruß: der zweite Teil von Punkt 9, mit Vercel Blob als Speicher.
@@ -181,7 +183,8 @@ Stand 26.12.2026.
 
 - Neue Adresse „holahallohey“ bei Vercel einrichten, neben der alten. Ob der Name dort frei ist, zeigt erst der Versuch.
 - `docs/texte-v2.md`: Gegenlesen der englischen und spanischen Texte durch Muttersprachler, danach die Freigabe.
-- Texte, die Thorsten für die neuen Anlässe liefert: `docs/texte-ich-form.md`, `docs/texte-urlaub.md`, `docs/texte-geburtstag.md`.
+- `docs/texte-ich-form.md`, `docs/texte-urlaub.md`, `docs/texte-geburtstag.md`: Entwürfe von Claude vom 26.12.2026, auch im Deutschen. Thorsten liest gegen, danach Muttersprachler für die Zeilen mit „prüfen“.
+- In Baserow angelegt am 26.12.2026, alle leer: `Sprache`, `Geburtstag`, `Vorgaenger`.
 
 ## Offen aus den bisherigen Runden
 
