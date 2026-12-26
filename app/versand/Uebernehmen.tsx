@@ -51,7 +51,8 @@ export default function Uebernehmen({ zeilen, geburtstagsfeld }: { zeilen: reado
     <div className="uebernehmen">
       <p>
         Legt für die Ausgewählten neue Zeilen an, mit Name, Ansprache, Sprache, Geburtstag, Telefon, Link und Notiz. Kurzlink, Status und
-        Gestaltung beginnen leer. Die vorhandenen Zeilen bleiben, wie sie sind.
+        Gestaltung beginnen leer.
+        {anlassZu(anlass).braucht === 'ort' && ' Der Wohnort kommt mit, wenn alle Urlaubskarten mit genau diesem Namen denselben nennen.'} Die vorhandenen Zeilen bleiben, wie sie sind.
       </p>
       <div className="werkzeile">
         <label>Neuer Anlass

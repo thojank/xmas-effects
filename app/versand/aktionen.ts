@@ -5,9 +5,10 @@ import { KARTENANLAESSE, anlassZu, leseAnlass } from '@/lib/anlass';
 import { aendereEmpfaenger, empfaengerPerId, geburtstagsfeldDa, ladeTabelle, legeEmpfaengerAn } from '@/lib/baserow';
 import { GEBURTSTAG_LAENGE, geburtstagsfehler, leseGeburtstag, naechsterGeburtstag, ordneGeburtstag } from '@/lib/geburtstag';
 import { LAENGEN, folgekarte, leseEinstellung, neueKarte } from '@/lib/karte';
+import type { Wohnort } from '@/lib/ort';
 import { STANDARD_SPRACHE, leseSprache } from '@/lib/sprache';
 import { heuteInBerlin, jetztInBerlin, neuerCode } from '@/lib/text';
-import { ZUSTAENDE, zustand, type Typ } from '@/lib/typen';
+import { ZUSTAENDE, zustand, type Empfaenger, type Typ } from '@/lib/typen';
 import { istAngemeldet } from '@/lib/zugang';
 
 const NICHT_ANGEMELDET = 'Nicht angemeldet.';
@@ -69,8 +70,20 @@ const HOECHSTENS_UEBERNEHMEN = 100;
 export type UebernahmeStand = { fehler: string; angelegt: number };
 
 /**
+ * Der Wohnort für eine neue Urlaubskarte: der aus der gewählten Zeile, sonst der aus den Urlaubskarten mit genau
+ * demselben Namen. Trägt eine davon keinen oder einen anderen, bleibt er leer. Ein falscher wäre schlimmer als keiner.
+ */
+function wohnortFuer(quelle: Empfaenger, liste: readonly Empfaenger[]): Wohnort | null {
+  const eigener = leseEinstellung(quelle.karte).wohnort;
+  if (eigener) return eigener;
+  const wohnorte = liste.filter(({ name }) => name === quelle.name).map(({ karte }) => leseEinstellung(karte))
+    .filter(({ anlass }) => anlassZu(anlass).braucht === 'ort').map(({ wohnort }) => wohnort);
+  return new Set(wohnorte.map((wohnort) => JSON.stringify(wohnort))).size === 1 ? wohnorte[0] : null;
+}
+
+/**
  * Legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Übernommen wird nur, wer die Person ist und
- * wie man sie erreicht. Die vorhandenen Zeilen werden gelesen und nie geschrieben. Das Kürzel vergibt die Übersicht
+ * wie man sie erreicht, zum Urlaub auch der Wohnort. Die vorhandenen Zeilen werden gelesen und nie geschrieben. Das Kürzel vergibt die Übersicht
  * beim nächsten Laden, wie bei jeder Zeile ohne Kürzel.
  */
 export async function uebernimmEmpfaenger(ids: number[], anlass: string): Promise<UebernahmeStand> {
@@ -88,8 +101,9 @@ export async function uebernimmEmpfaenger(ids: number[], anlass: string): Promis
     const { liste } = tabelle;
     const quellen = liste.filter(({ id }) => gewaehlt.has(id));
     // Nacheinander: Baserow begrenzt gleichzeitige Anfragen, und so bleibt die Reihenfolge der Liste.
-    for (const { name, typ, sprache, geburtstag, telefon, link, notiz } of quellen) {
-      const karte = neueKarte(ziel, geburtstag ?? '', heute);
+    for (const quelle of quellen) {
+      const { name, typ, sprache, geburtstag, telefon, link, notiz } = quelle;
+      const karte = neueKarte(ziel, geburtstag ?? '', heute, anlassZu(ziel).braucht === 'ort' ? wohnortFuer(quelle, liste) : null);
       await legeEmpfaengerAn({
         name,
         ...(typ && { typ }),
