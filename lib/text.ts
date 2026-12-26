@@ -1,5 +1,6 @@
+import { schreiberVon, type AbsenderId } from './absender';
 import { texteZu, type Anlass } from './anlass';
-import { STANDARD_SPRACHE, anspracheVon, type Sprache } from './sprache';
+import { anspracheVon, type Sprache } from './sprache';
 import { CODE_MUSTER, CODE_ZEICHEN, type Empfaenger, type Typ } from './typen';
 import { WOERTERBUCH } from './woerterbuch';
 
@@ -34,31 +35,22 @@ export function jetztInBerlin(): string {
   }).format(new Date());
 }
 
-/** Je Sprache und Ansprache ausgeschrieben, damit niemand „euch“ per Ersetzung in „dir“ verwandelt. */
-export function standardAnschreiben(anlass: Anlass, typ: Typ, sprache: Sprache): string {
-  return texteZu(anlass, sprache).anschreiben[anspracheVon(typ)];
+/** Woran sich die Texte einer Karte neben Sprache und Ansprache unterscheiden. Jede Einstellung hat beides. */
+type Herkunft = { anlass: Anlass; absender: AbsenderId };
+
+/** Je Sprache, Absender und Ansprache ausgeschrieben, damit niemand „euch“ per Ersetzung in „dir“ verwandelt. */
+export function standardAnschreiben({ anlass, absender }: Herkunft, typ: Typ, sprache: Sprache): string {
+  return texteZu(anlass, sprache).anschreiben[schreiberVon(absender)][anspracheVon(typ)];
 }
 
 /** Frage nach dem Tipp auf „Danke“. Wie beim Anschreiben sind alle Fassungen ausgeschrieben. */
-export function rueckfrage(typ: Typ, sprache: Sprache): string {
-  return WOERTERBUCH[sprache].rueckfrage[anspracheVon(typ)];
+export function rueckfrage(absender: AbsenderId, typ: Typ, sprache: Sprache): string {
+  return WOERTERBUCH[sprache].rueckfrage[schreiberVon(absender)][anspracheVon(typ)];
 }
 
-/** Die deutsche Namenszeile. `NEXT_PUBLIC_ABSENDER` bleibt die Vorgabe für Deutsch, wie vor den Sprachen. */
-export const ABSENDER = process.env.NEXT_PUBLIC_ABSENDER?.trim() || WOERTERBUCH[STANDARD_SPRACHE].absender;
-
-/** Namenszeile einer Karte. Englisch und Spanisch kommen immer aus dem Wörterbuch: Die Variable kennt nur eine Sprache. */
-export function absenderIn(sprache: Sprache): string {
-  return sprache === STANDARD_SPRACHE ? ABSENDER : WOERTERBUCH[sprache].absender;
-}
-
-export type Absender = { gross: string; klein: string };
-
-/** Trennt am ersten Doppelpunkt: „Die Jankowskis“ steht groß, die einzelnen Namen stehen klein. */
-export function absenderTeile(text: string): Absender {
-  const stelle = text.indexOf(':');
-  if (stelle < 0) return { gross: text.trim(), klein: '' };
-  return { gross: text.slice(0, stelle).trim(), klein: text.slice(stelle + 1).trim() };
+/** Dank auf der allgemeinen Karte, die keine Antwort annimmt. */
+export function dankOhneAntwort(absender: AbsenderId, typ: Typ, sprache: Sprache): string {
+  return WOERTERBUCH[sprache].dank.ohneAntwort[schreiberVon(absender)][anspracheVon(typ)];
 }
 
 /** Zerlegt einen Text in Sätze. Getrennt wird nach . ! ? … und folgendem Leerraum. */

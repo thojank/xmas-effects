@@ -3,9 +3,11 @@
 // Reihenfolge beim Aufrufer: `ladeUmriss` → `richteLeinwand` → `plakatFeld` → `bauePlakat` (neu bei Station, Größe,
 // Name, Stichworten und Schrift) → je Bild `zeichneBild`. Neue Farben brauchen kein neues Plakat.
 
+import { istFreitext, type Freitext } from '@/lib/freitext';
 import type { BAUSTEINE, KartenDaten } from '@/lib/karte';
 import { baueErsatz } from './effekte/ersatz';
 import { echo } from './effekte/echo';
+import { freitext } from './effekte/freitext';
 import { kreis } from './effekte/kreis';
 import { kugel } from './effekte/kugel';
 import { auftakt, schluss } from './effekte/quergelesen';
@@ -40,6 +42,9 @@ const REGISTER: Readonly<Record<'auftakt' | 'schluss' | (typeof BAUSTEINE)[numbe
   echo,
   finden: zusammenfinden,
   zahlen,
+  text1: freitext,
+  text2: freitext,
+  text3: freitext,
 };
 
 /** Alle Stationen mit Plakat. `anschreiben` hat keines. */
@@ -100,26 +105,27 @@ function weicheImGanzen(z: Zeichner, feld: Feld): Zeichner {
 }
 
 /** Alles, was die Plakate einer Karte an Text zeigen können. `auftakt` steht im Auftakt groß, sonst überall `name`. */
-export type Plakattexte = Omit<Vorgabe, 'feld' | 'umriss'> & { auftakt: string };
+export type Plakattexte = Omit<Vorgabe, 'feld' | 'umriss' | 'zeilen'> & { auftakt: string; freitext: Freitext };
 export type PlakatVorgabe = Plakattexte & { feld: Feld; umriss: Umriss | null };
 
-export function plakattexte({ name, auftakt, worte, absender, sprache, grusswort, ersatzworte, zahlen: ziffern }: KartenDaten): Plakattexte {
+export function plakattexte({ name, auftakt, worte, absender, sprache, grusswort, ersatzworte, zahlen: ziffern, freitext: seiten }: KartenDaten): Plakattexte {
   return {
     // Vom Mac kopierte Namen tragen Akzente oft als eigenes Zeichen.
     name: name.normalize('NFC'), auftakt: auftakt.normalize('NFC'),
-    worte, absender: absender.gross, sprache, grusswort, ersatzworte, zahlen: ziffern,
+    worte, absender: absender.gross, sprache, grusswort, ersatzworte, zahlen: ziffern, freitext: seiten,
   };
 }
 
 /** Die Texte, deren Zeichen `ladeUmriss` kennen muss. Fehlt eines im Grundsatz, lädt es den erweiterten Satz nach. */
-export function texteZumLaden({ name, auftakt, absender, worte, grusswort, zahlen: ziffern }: Plakattexte): string[] {
-  return [name, auftakt, absender, ...worte, grusswort.ganz, ...ziffern];
+export function texteZumLaden({ name, auftakt, absender, worte, grusswort, zahlen: ziffern, freitext: seiten }: Plakattexte): string[] {
+  return [name, auftakt, absender, ...worte, grusswort.ganz, ...ziffern, ...Object.values(seiten).flat()];
 }
 
 /** Der Text, ohne den eine Station nichts zu zeigen hat. */
 function haupttext(station: string, v: Plakattexte): string {
   if (station === 'schluss') return v.absender;
   if (station === 'auftakt') return v.auftakt;
+  if (istFreitext(station)) return v.freitext[station]?.join(' ') ?? '';
   return station === 'zahlen' ? v.zahlen[0] ?? '' : v.name;
 }
 
@@ -130,7 +136,7 @@ function haupttext(station: string, v: Plakattexte): string {
 export function bauePlakat(station: string, v: PlakatVorgabe): Plakat | null {
   if (!Object.hasOwn(EFFEKTE, station)) return null;
   const { baue, ...zeiten } = EFFEKTE[station];
-  const { feld, umriss, auftakt: gross, ...texte } = v;
+  const { feld, umriss, auftakt: gross, freitext: seiten, ...texte } = v;
   const text = haupttext(station, v);
   const sichtbar = umriss ? nurZeichenbares(umriss, text) : '';
   if (!umriss || !sichtbar) {
@@ -146,6 +152,7 @@ export function bauePlakat(station: string, v: PlakatVorgabe): Plakat | null {
     absender: nurZeichenbares(umriss, v.absender),
     worte: zeichenbar(v.worte),
     zahlen: zeichenbar(v.zahlen),
+    zeilen: istFreitext(station) ? zeichenbar(seiten[station] ?? []) : [],
   });
   return { feld, ...zeiten, ...(station === 'schluss' && !zeichner.weiche ? weicheImGanzen(zeichner, feld) : zeichner) };
 }

@@ -1,5 +1,5 @@
 // Texte und Vorgaben für Weihnachten. Deutsch hat Thorsten freigegeben, Englisch und Spanisch stammen wortgetreu aus
-// `docs/texte-v2.md`. Hier wird nichts übersetzt und nichts geglättet, ein neuer Text kommt zuerst in jene Datei.
+// `docs/texte-v2.md`, die Ich-Form aus `docs/texte-ich-form.md`. Hier wird nichts übersetzt und nichts geglättet, ein neuer Text kommt zuerst in jene Datei.
 
 import type { AnlassEintrag, Anlasstexte } from '../anlass';
 
@@ -16,10 +16,16 @@ const de: Texte = {
   gruss: { ganz: 'Frohe Weihnachten', zeile1: 'Frohe', zeile2: 'Weihnachten', jahr: '{jahr} kann kommen' },
   titel: 'Für {name}',
   linkBild: '{gruss} · {absender}',
-  linkBeschreibung: 'Frohe Weihnachten von den Jankowskis',
+  linkBeschreibung: { alle: 'Frohe Weihnachten von den Jankowskis', andere: 'Frohe Weihnachten von {absender}' },
   anschreiben: {
-    person: 'Wir wünschen dir frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.',
-    mehrere: 'Wir wünschen euch frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.',
+    mehrere: {
+      person: 'Wir wünschen dir frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.',
+      mehrere: 'Wir wünschen euch frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.',
+    },
+    einer: {
+      person: 'Ich wünsche dir frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.',
+      mehrere: 'Ich wünsche euch frohe Weihnachten, ruhige Tage zwischen den Jahren und einen guten Start ins neue Jahr.',
+    },
   },
   worte: ['Ruhe', 'Plätzchen', 'Lametta', 'Kerzen', 'Zeit', 'Schnee', 'Punsch', 'Freunde', 'Lichter', 'Pause'],
   // Von Thorsten freigegebene Sprüche, wortgetreu aus docs/briefing-p0.md, Abschnitt 14.
@@ -57,10 +63,16 @@ const en: Texte = {
   gruss: { ganz: 'Merry Christmas', zeile1: 'Merry', zeile2: 'Christmas', jahr: 'Bring on {jahr}' },
   titel: 'For {name}',
   linkBild: '{gruss} · {absender}',
-  linkBeschreibung: 'Merry Christmas from the Jankowskis',
+  linkBeschreibung: { alle: 'Merry Christmas from the Jankowskis', andere: 'Merry Christmas from {absender}' },
   anschreiben: {
-    person: 'Merry Christmas from all of us. Here’s to a few quiet days and a very happy New Year.',
-    mehrere: 'Merry Christmas to all of you, from all of us. Here’s to a few quiet days and a very happy New Year.',
+    mehrere: {
+      person: 'Merry Christmas from all of us. Here’s to a few quiet days and a very happy New Year.',
+      mehrere: 'Merry Christmas to all of you, from all of us. Here’s to a few quiet days and a very happy New Year.',
+    },
+    einer: {
+      person: 'Wishing you a merry Christmas, a few quiet days and a very happy New Year.',
+      mehrere: 'Wishing you all a merry Christmas, a few quiet days and a very happy New Year.',
+    },
   },
   worte: ['Calm', 'Mince pies', 'Tinsel', 'Candles', 'Time', 'Snow', 'Mulled wine', 'Friends', 'Fairy lights', 'Pause'],
   sprueche: {
@@ -97,10 +109,16 @@ const es: Texte = {
   gruss: { ganz: 'Feliz Navidad', zeile1: 'Feliz', zeile2: 'Navidad', jahr: 'Que venga {jahr}' },
   titel: 'Para {name}',
   linkBild: '{gruss} · {absender}',
-  linkBeschreibung: 'Feliz Navidad de parte de los Jankowski',
+  linkBeschreibung: { alle: 'Feliz Navidad de parte de los Jankowski', andere: 'Feliz Navidad de parte de {absender}' },
   anschreiben: {
-    person: 'Feliz Navidad de parte de todos. Que tengas unos días tranquilos y un año nuevo estupendo.',
-    mehrere: 'Feliz Navidad de parte de todos. Que tengáis unos días tranquilos y un año nuevo estupendo.',
+    mehrere: {
+      person: 'Feliz Navidad de parte de todos. Que tengas unos días tranquilos y un año nuevo estupendo.',
+      mehrere: 'Feliz Navidad de parte de todos. Que tengáis unos días tranquilos y un año nuevo estupendo.',
+    },
+    einer: {
+      person: 'Feliz Navidad de mi parte. Que tengas unos días tranquilos y un año nuevo estupendo.',
+      mehrere: 'Feliz Navidad de mi parte. Que tengáis unos días tranquilos y un año nuevo estupendo.',
+    },
   },
   worte: ['Calma', 'Turrón', 'Espumillón', 'Velas', 'Tiempo', 'Nieve', 'Cava', 'Amigos', 'Luces', 'Sobremesa'],
   sprueche: {
@@ -140,6 +158,7 @@ export const weihnachten: AnlassEintrag = {
   szenen: ['baum', 'kranz', 'echo', 'worte', 'kugel', 'finden'],
   spruchIds: SPRUCH_IDS,
   // Der Spruch, der am besten zum Effekt passt.
+  nurMehrere: ['naechstes-jahr'],
   standardSpruch: { kranz: 'alle-jahre', worte: 'zaehlt', echo: 'nachhall', kugel: 'schuetteln', finden: 'tannenbaum', baum: 'lametta' },
   ki: { karte: 'Weihnachtskarte' },
   texte: { de, en, es },

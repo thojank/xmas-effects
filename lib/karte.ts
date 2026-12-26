@@ -1,12 +1,14 @@
 // Einstellungen einer Karte: was pro Empfänger wählbar ist und was daraus für die Darstellung folgt.
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete und ohne Serverzugriff.
 
+import { STANDARD_ABSENDER, absenderIn, leseAbsender, schreiberVon, type Absender, type AbsenderId } from './absender';
 import { STANDARD_ANLASS, anlassZu, grusswort, leseAnlass, texteZu, type Anlass, type Grusswort } from './anlass';
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
+import { FREITEXT_IDS, istFreitext, leseFreitext, type Freitext } from './freitext';
 import { SCHRIFTEN, STANDARD_SCHRIFT, hatKursive, schriftZu } from './schriften';
 import { SPRACHEN, STANDARD_SPRACHE, anspracheVon, type Ansprache, type Sprache } from './sprache';
 import { alteSprueche, kenntSpruch, spruchText, spruecheIn } from './sprueche';
-import { absenderIn, absenderTeile, rueckfrage, standardAnschreiben, type Absender } from './text';
+import { dankOhneAntwort, rueckfrage, standardAnschreiben } from './text';
 import { leseGrusswort, leseSaetze, leseZahlen, zahltexte, type Zahl, type Zahlwahl } from './stoff';
 import type { Empfaenger, Typ } from './typen';
 import { WOERTERBUCH, fuelle, type Woerterbuch } from './woerterbuch';
@@ -23,6 +25,8 @@ export type Spruchwahl = { id: string } | { text: string } | { kein: true };
 export type Einstellung = {
   /** Steht beim Anlegen fest. Fehlt die Angabe, ist es eine Weihnachtskarte. */
   anlass: Anlass;
+  /** Wer schreibt. Fehlt die Angabe, ist es die ganze Familie. */
+  absender: AbsenderId;
   eigenschaften: string[];
   /** Immer gültige Hex-Werte. Nur `akzent` darf leer sein, dann gilt die Schriftfarbe. */
   farben: Farben;
@@ -47,6 +51,8 @@ export type Einstellung = {
   saetze: string[];
   /** Inhalt des Bausteins „Zahlen“, die große Zahl zuerst. */
   zahlen: Zahlwahl[];
+  /** Die Zeilen der freien Seiten. Auch die einer abgewählten Seite bleiben stehen. */
+  freitext: Freitext;
   /** Instagram-Name alter Karten, dient nur noch als Vorgabe für den Link. */
   insta: string;
   saat: number;
@@ -85,6 +91,8 @@ export type KartenDaten = {
   gruss: string;
   /** Frage nach dem „Danke“, in der Ansprache der Karte. */
   rueckfrage: string;
+  /** Dank, wenn die Karte keine Antwort annimmt. */
+  dank: string;
   szenen: KartenSzene[];
   worte: string[];
   /** Der Gruß des Anlasses für die Plakate. */
@@ -93,6 +101,8 @@ export type KartenDaten = {
   ersatzworte: readonly string[];
   /** Texte des Bausteins „Zahlen“, der große zuerst. */
   zahlen: readonly string[];
+  /** Zeilen der freien Seiten, die die Karte zeigt. */
+  freitext: Freitext;
   look: Look;
 };
 
@@ -113,6 +123,9 @@ export const BAUSTEINE = [
   { id: 'finden', name: 'Zusammenfinden', familie: 'physik', text: 'Buchstaben finden zu Wörtern' },
   { id: 'baum', name: 'Textbaum', familie: 'layout', text: 'Laufschrift als Dreieck' },
   { id: 'zahlen', name: 'Zahlen', familie: 'layout', text: 'Ziffern laufen durch und bleiben stehen' },
+  { id: 'text1', name: 'Freitext', familie: 'layout', text: 'eigene Zeilen als Plakat' },
+  { id: 'text2', name: 'Freitext', familie: 'layout', text: 'eigene Zeilen als Plakat' },
+  { id: 'text3', name: 'Freitext', familie: 'layout', text: 'eigene Zeilen als Plakat' },
 ] as const;
 
 export type BausteinId = (typeof BAUSTEINE)[number]['id'];
@@ -140,6 +153,7 @@ const ALTE_PALETTEN: Record<string, Pick<Farben, 'grund' | 'schrift'>> = {
 /** Vorgabe einer neuen Weihnachtskarte. Für jeden Anlass: `standardFuer`. */
 export const STANDARD: Einstellung = {
   anlass: STANDARD_ANLASS,
+  absender: STANDARD_ABSENDER,
   eigenschaften: [],
   farben: { ...ALTE_PALETTEN.nacht, akzent: '' },
   schrift: STANDARD_SCHRIFT,
@@ -151,6 +165,7 @@ export const STANDARD: Einstellung = {
   grusswort: '',
   saetze: [],
   zahlen: [],
+  freitext: {},
   insta: '',
   saat: 1,
   notiz: '',
@@ -223,6 +238,7 @@ export function leseEinstellung(roh: unknown): Einstellung {
   const alteKarte = anlass === STANDARD_ANLASS && !istObjekt(d.spruch);
   return {
     anlass,
+    absender: leseAbsender(d.absender),
     // Karten aus der Zeit vor dem Spruch je Szene haben das Feld nicht und werden umgerechnet. Damals gab es nur Weihnachten.
     spruch: alteKarte ? ausAltenSpruechen(d, gewaehlt, saat, kennt(alteSprueche(), d.spruchwahl)) : leseSprueche(anlass, d.spruch),
     notiz: typeof d.notiz === 'string' ? d.notiz.slice(0, LAENGEN.notiz) : '',
@@ -237,6 +253,7 @@ export function leseEinstellung(roh: unknown): Einstellung {
     grusswort: leseGrusswort(d.grusswort),
     saetze: leseSaetze(d.saetze, LAENGEN.spruch),
     zahlen: leseZahlen(d.zahlen),
+    freitext: leseFreitext(d.freitext),
     insta: instaName(typeof d.insta === 'string' ? d.insta : ''),
     saat,
   };
@@ -352,17 +369,18 @@ export type SzeneMitSpruch = { effekt: string; spruch: string; art: 'standard' |
 
 /**
  * Die Szenen der Karte mit dem Text ihres Spruchs in der Sprache der Karte. Ohne Spruch ist der Text leer.
- * Fehlt der gewählte Spruch in dieser Sprache, gilt der Standardspruch des Bausteins. Fehlt auch der, bleibt die
+ * Fehlt der gewählte Spruch in dieser Sprache oder bei diesem Absender, gilt der Standardspruch des Bausteins. Fehlt auch der, bleibt die
  * Szene ohne Spruch. Eigene Texte bleiben, wie sie getippt sind.
  */
 export function szenenMitSpruch(e: Einstellung, sprache: Sprache): SzeneMitSpruch[] {
+  const textZu = (id: string) => spruchText(e.anlass, id, sprache, schreiberVon(e.absender));
   return e.szenen.map((effekt): SzeneMitSpruch => {
     const wahl = e.spruch[effekt];
-    const standard: SzeneMitSpruch = { effekt, spruch: spruchText(e.anlass, standardSpruch(e.anlass, effekt), sprache), art: 'standard' };
+    const standard: SzeneMitSpruch = { effekt, spruch: textZu(standardSpruch(e.anlass, effekt)), art: 'standard' };
     if (!wahl) return standard;
     if ('kein' in wahl) return { effekt, spruch: '', art: 'kein' };
     if ('text' in wahl) return { effekt, spruch: wahl.text, art: 'eigen' };
-    const spruch = spruchText(e.anlass, wahl.id, sprache);
+    const spruch = textZu(wahl.id);
     return spruch ? { effekt, spruch, art: 'liste' } : standard;
   });
 }
@@ -391,10 +409,11 @@ export function gerechneteZahlen(stand: Kartenstand): Zahl[] {
 
 const zahlenVon = (stand: Kartenstand) => zahltexte(stand.einstellung.zahlen, gerechneteZahlen(stand));
 
-/** Die Bausteine, die diese Karte zeigen kann. „Zahlen“ gibt es erst, wenn Zahlen gewählt sind. */
+/** Die Bausteine, die diese Karte zeigen kann. „Zahlen“ und „Freitext“ gibt es erst, wenn etwas darin steht. */
 export function bausteineFuer(stand: Kartenstand): readonly (typeof BAUSTEINE)[number][] {
   const ohneZahlen = zahlenVon(stand).length === 0;
-  return BAUSTEINE.filter(({ id }) => !(id === 'zahlen' && ohneZahlen));
+  const freitext = leseFreitext(stand.einstellung.freitext);
+  return BAUSTEINE.filter(({ id }) => (istFreitext(id) ? freitext[id] !== undefined : !(id === 'zahlen' && ohneZahlen)));
 }
 
 /** Der eigene Gruß der Karte, sonst der aus ihrem Stoff, sonst der des Anlasses. */
@@ -408,25 +427,31 @@ function grusswortFuer(stand: Kartenstand): Grusswort {
 /** Baut das Objekt für die öffentliche Karte, Feld für Feld, damit nichts Privates mitrutscht. */
 export function fuerKarte(stand: Kartenstand): KartenDaten {
   const { sprache, typ } = stand;
-  const { anlass } = stand.einstellung;
+  const { anlass, absender } = stand.einstellung;
   const { hinweis } = WOERTERBUCH[sprache];
   const zeigbar = new Set<string>(bausteineFuer(stand).map(({ id }) => id));
+  const szenen = szenenMitSpruch(stand.einstellung, sprache).filter(({ effekt }) => zeigbar.has(effekt));
+  // Was auf keiner Seite steht, soll auch nicht im Quelltext stehen.
+  const zeigt = (id: string) => szenen.some(({ effekt }) => effekt === id);
+  const freitext = leseFreitext(stand.einstellung.freitext);
   return {
     name: stand.name,
     auftakt: anlassZu(anlass).stoff?.auftakt?.(stand) || stand.name,
     sprache,
     ansprache: anspracheVon(typ),
-    anschreiben: stand.anschreiben.trim() || standardAnschreiben(anlass, typ, sprache),
-    absender: absenderTeile(absenderIn(sprache)),
+    anschreiben: stand.anschreiben.trim() || standardAnschreiben(stand.einstellung, typ, sprache),
+    absender: absenderIn(absender, sprache),
     gruss: stand.gruss.trim(),
-    rueckfrage: rueckfrage(typ, sprache),
-    szenen: szenenMitSpruch(stand.einstellung, sprache).filter(({ effekt }) => zeigbar.has(effekt)).map(({ effekt, spruch }) => ({
+    rueckfrage: rueckfrage(absender, typ, sprache),
+    dank: dankOhneAntwort(absender, typ, sprache),
+    szenen: szenen.map(({ effekt, spruch }) => ({
       effekt, spruch, hinweis: Object.hasOwn(HINWEISE, effekt) ? hinweis[HINWEISE[effekt]] : '',
     })),
     worte: stand.einstellung.worte,
     grusswort: grusswortFuer(stand),
     ersatzworte: texteZu(anlass, sprache).worte,
-    zahlen: zahlenVon(stand),
+    zahlen: zeigt('zahlen') ? zahlenVon(stand) : [],
+    freitext: Object.fromEntries(FREITEXT_IDS.filter(zeigt).map((id) => [id, freitext[id]])),
     look: ableiten(stand.einstellung),
   };
 }
@@ -435,12 +460,13 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
 export type Linktexte = { titel: string; beschreibung: string; bildzeile: string };
 
 export function linktexte(stand: Kartenstand): Linktexte {
-  const { name, sprache, einstellung: { anlass } } = stand;
+  const { name, sprache, einstellung: { anlass, absender } } = stand;
   const w = texteZu(anlass, sprache);
+  const { gross } = absenderIn(absender, sprache);
   return {
     titel: fuelle(w.titel, { name }),
-    beschreibung: w.linkBeschreibung,
-    bildzeile: fuelle(w.linkBild, { gruss: grusswortFuer(stand).ganz, absender: absenderTeile(absenderIn(sprache)).gross }),
+    beschreibung: fuelle(absender === STANDARD_ABSENDER ? w.linkBeschreibung.alle : w.linkBeschreibung.andere, { absender: gross }),
+    bildzeile: fuelle(w.linkBild, { gruss: grusswortFuer(stand).ganz, absender: gross }),
   };
 }
 
@@ -495,7 +521,7 @@ function entpackeEntwurf(roh: unknown, bisher: Kartenstand): Kartenstand | null 
 /**
  * Zufallsvorschlag: Stichworte, Notizen, Instagram-Name, Schneeschalter und die Auswahl der Stile bleiben.
  * Neu gewürfelt werden Stimmung, Farben, Schrift, die Reihenfolge der Szenen und ihre Sprüche. Zur Wahl stehen nur
- * Sprüche, die es in der Sprache der Karte gibt.
+ * Sprüche, die es in der Sprache der Karte gibt. Freie Seiten wandern mit, behalten aber ihren Spruch.
  */
 export function zufallsVorschlag(bisher: Einstellung, sprache: Sprache): Einstellung {
   const w = () => Math.random();
@@ -504,7 +530,7 @@ export function zufallsVorschlag(bisher: Einstellung, sprache: Sprache): Einstel
   const stimmungen = [['ruhig'], ['gediegen'], ['festlich'], ['verspielt'], ['progressiv'], ['minimalistisch'], ['ruhig', 'gediegen'], ['verspielt', 'festlich'], ['ruhig', 'minimalistisch'], []];
   const { grund, schrift } = mische(FARBVORLAGEN)[0];
   const szenen = mische(bisher.szenen);
-  const sprueche = mische(spruecheIn(bisher.anlass, sprache));
+  const sprueche = mische(spruecheIn(bisher.anlass, sprache, schreiberVon(bisher.absender)));
   const neueSchrift = mische(SCHRIFTEN)[0].id;
   return {
     ...bisher,
@@ -517,7 +543,7 @@ export function zufallsVorschlag(bisher: Einstellung, sprache: Sprache): Einstel
     // Je Szene ein anderer Spruch aus der Liste. Sprüche abgewählter Stile bleiben stehen.
     spruch: {
       ...bisher.spruch,
-      ...(sprueche.length > 0 && Object.fromEntries(szenen.map((effekt, i) => [effekt, { id: sprueche[i % sprueche.length].id }]))),
+      ...(sprueche.length > 0 && Object.fromEntries(szenen.filter((id) => !istFreitext(id)).map((effekt, i) => [effekt, { id: sprueche[i % sprueche.length].id }]))),
     },
   };
 }

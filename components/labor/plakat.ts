@@ -8,7 +8,7 @@ import type { Plakat } from '../szenen';
 import type { Umriss } from '../umriss';
 import type { Experiment, Hilfen, Werte } from './vertrag';
 
-type Laborvorgabe = Omit<Vorgabe, 'umriss' | 'zahlen'> & { umriss: Umriss | null };
+type Laborvorgabe = Omit<Vorgabe, 'umriss' | 'zahlen' | 'zeilen'> & { umriss: Umriss | null };
 
 export type Laborplakat = Plakat & { befund?: string };
 
@@ -19,5 +19,5 @@ export function baueLaborplakat(experiment: Experiment, werte: Werte, hilfen: Hi
   const name = umriss ? nurZeichenbares(umriss, v.name) : '';
   if (!umriss || !name) return { feld, ...zeiten, ...baueErsatz(v.name, feld) };
   const worte = v.worte.map((wort) => nurZeichenbares(umriss, wort)).filter(Boolean);
-  return { feld, ...zeiten, ...baue({ ...v, zahlen: [], feld, umriss, name, worte, absender: nurZeichenbares(umriss, v.absender) }) };
+  return { feld, ...zeiten, ...baue({ ...v, zahlen: [], zeilen: [], feld, umriss, name, worte, absender: nurZeichenbares(umriss, v.absender) }) };
 }
