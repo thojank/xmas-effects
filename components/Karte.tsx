@@ -585,6 +585,9 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const dankText = !gedankt ? '' : sendung === 'angekommen' ? fuelle(w.dank.angekommen, { name }) : rueckkanal ? karte.rueckfrage : w.dank.ohneAntwort[ansprache];
   const rest = ANTWORT.laenge - nachricht.length;
   const szene = szenen.find((s) => s.effekt === station);
+  // Der Name bleibt ein eigener Textknoten wie vor den Sprachen. In einem Stück setzt Chrome die Zeile um Bruchteile
+  // eines Pixels anders, und verschickte Karten sollen bildgleich bleiben.
+  const [vorName, nachName = ''] = w.titel.fuer.split('{name}');
   const werte = {
     '--grund': look.farben.grund, '--text': look.farben.schrift, '--akzent': look.farben.akzent, '--stationen': stationen.length,
   } as CSSProperties;
@@ -665,7 +668,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
             )}
             {amSchluss && <h1 className="nur-vorleser">{absender.gross}</h1>}
             <div className="kleintext">
-              {station === 'auftakt' && <h1 className="klein">{fuelle(w.titel.fuer, { name })}</h1>}
+              {station === 'auftakt' && <h1 className="klein">{vorName}{name}{nachName}</h1>}
               {szene?.spruch && (
                 <p className="klein spruch">
                   {saetze(szene.spruch).map((satz, i) => <Fragment key={i}><span>{satz}</span>{' '}</Fragment>)}
