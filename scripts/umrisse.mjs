@@ -49,9 +49,10 @@ const GRUNDSATZ = [
   ...bereich(0x41, 0x5a),
   ...bereich(0x61, 0x7a),
   ...bereich(0xc0, 0xff).filter((z) => z !== '×' && z !== '÷'),
-  ...'Œœ0123456789 &-–—.,:;!?()\'"„“”‚‘’…·ẞ',
+  ...'Œœ0123456789 &-–—.,:;!?¡¿()\'"„“”‚‘’…·ẞ',
 ];
-const ERWEITERT = [...bereich(0x100, 0x17f), ...bereich(0x218, 0x21b)].filter((z) => !GRUNDSATZ.includes(z));
+// « » braucht nur ein spanischer Spruch, und Sprüche stehen im Kleintext. Im Grundsatz kosteten sie jede Karte Platz.
+const ERWEITERT = [...bereich(0x100, 0x17f), ...bereich(0x218, 0x21b), ...'«»'].filter((z) => !GRUNDSATZ.includes(z));
 const PFLICHT = [...bereich(0x41, 0x5a), ...bereich(0x61, 0x7a), ...'ÄÖÜäöüß'];
 /** Wandern in die erweiterte Datei, wenn der Grundsatz sonst zu groß wird. */
 const SELTEN = [...'ÃÌÒÕÙÚÛÝÐÞðýþÿŒ\'"„“”‚‘():;—'];
