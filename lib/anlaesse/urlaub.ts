@@ -118,7 +118,7 @@ export const urlaub: AnlassEintrag = {
   // Der Textbaum ist wählbar, aber eine Tanne gehört nicht in jeden Urlaub.
   szenen: ['kranz', 'echo', 'worte', 'kugel', 'finden'],
   spruchIds: SPRUCH_IDS,
-  standardSpruch: { kranz: 'u-rundherum', worte: 'u-zaehlt', echo: 'u-von-weit', kugel: 'u-schneekugel', finden: 'u-angekommen', baum: 'u-hoch-hinaus' },
+  standardSpruch: { kranz: 'u-rundherum', worte: 'u-zaehlt', echo: 'u-von-weit', kugel: 'u-schneekugel', finden: 'u-angekommen', baum: 'u-hoch-hinaus', fenster: 'u-postkarte' },
   braucht: 'ort',
   ki: { karte: 'Urlaubskarte' },
   stoff: {

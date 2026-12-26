@@ -4,7 +4,7 @@
 // Name, Stichworten und Schrift) → je Bild `zeichneBild`. Neue Farben brauchen kein neues Plakat.
 
 import { istFreitext, type Freitext } from '@/lib/freitext';
-import type { BAUSTEINE, KartenDaten } from '@/lib/karte';
+import type { BausteinId, KartenDaten } from '@/lib/karte';
 import { baueErsatz } from './effekte/ersatz';
 import { echo } from './effekte/echo';
 import { freitext } from './effekte/freitext';
@@ -31,8 +31,9 @@ const SCHRITT = 1 / 60;
 
 // Achtung, Verwechslungsgefahr: Gespeicherte Karten verweisen auf die IDs aus Runde 1, Dateien und Anzeigenamen sind
 // neu. `kugel` war die Schneekugel und ist heute die Schwerkraft. Die heutige Kugel hat die ID `worte`.
-// Der Typ verlangt jede ID aus BAUSTEINE, ein neuer Baustein ohne Effekt fällt also beim Bauen auf.
-const REGISTER: Readonly<Record<'auftakt' | 'schluss' | (typeof BAUSTEINE)[number]['id'], Effekt>> = {
+// Der Typ verlangt jede ID aus BAUSTEINE, ein neuer Baustein ohne Effekt fällt also beim Bauen auf. Nur `fenster` fehlt
+// mit Absicht: Stünde es hier, lüde jede Karte seinen Code, auch ohne Bild.
+const REGISTER: Readonly<Record<'auftakt' | 'schluss' | Exclude<BausteinId, 'fenster'>, Effekt>> = {
   auftakt,
   schluss,
   kugel: schwerkraft,
