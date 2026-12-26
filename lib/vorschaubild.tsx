@@ -37,7 +37,8 @@ const kleinschrift = Promise.all(
  * damit nie ein leeres Bild entsteht.
  */
 export async function vorschaubild(stand: Kartenstand): Promise<ImageResponse> {
-  const { name, look, sprache } = fuerKarte(stand);
+  // Groß steht dasselbe wie im Auftakt.
+  const { auftakt: name, look, sprache } = fuerKarte(stand);
   const { grund, schrift } = look.farben;
   const [pfade, [latin, erweitert]] = await Promise.all([namensplakat(name, look, { feld: PLAKAT, stellen: 1, sprache }).catch(() => null), kleinschrift]);
   const { width, height } = BILDGROESSE;

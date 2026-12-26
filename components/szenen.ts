@@ -3,7 +3,7 @@
 // Reihenfolge beim Aufrufer: `ladeUmriss` → `richteLeinwand` → `plakatFeld` → `bauePlakat` (neu bei Station, Größe,
 // Name, Stichworten und Schrift) → je Bild `zeichneBild`. Neue Farben brauchen kein neues Plakat.
 
-import type { BAUSTEINE } from '@/lib/karte';
+import type { BAUSTEINE, KartenDaten } from '@/lib/karte';
 import { baueErsatz } from './effekte/ersatz';
 import { echo } from './effekte/echo';
 import { kreis } from './effekte/kreis';
@@ -13,6 +13,7 @@ import type { Schnee } from './effekte/schnee';
 import { schwerkraft } from './effekte/schwerkraft';
 import { textbaum } from './effekte/textbaum';
 import { nurZeichenbares, type Augenblick, type Ctx, type Effekt, type Vorgabe, type Zeichner } from './effekte/vertrag';
+import { zahlen } from './effekte/zahlen';
 import { zusammenfinden } from './effekte/zusammenfinden';
 import type { Feld, Umriss } from './umriss';
 
@@ -38,6 +39,7 @@ const REGISTER: Readonly<Record<'auftakt' | 'schluss' | (typeof BAUSTEINE)[numbe
   baum: textbaum,
   echo,
   finden: zusammenfinden,
+  zahlen,
 };
 
 /** Alle Stationen mit Plakat. `anschreiben` hat keines. */
@@ -96,7 +98,30 @@ function weicheImGanzen(z: Zeichner, feld: Feld): Zeichner {
     },
   };
 }
-export type PlakatVorgabe = Omit<Vorgabe, 'umriss'> & { umriss: Umriss | null };
+
+/** Alles, was die Plakate einer Karte an Text zeigen können. `auftakt` steht im Auftakt groß, sonst überall `name`. */
+export type Plakattexte = Omit<Vorgabe, 'feld' | 'umriss'> & { auftakt: string };
+export type PlakatVorgabe = Plakattexte & { feld: Feld; umriss: Umriss | null };
+
+export function plakattexte({ name, auftakt, worte, absender, sprache, grusswort, ersatzworte, zahlen: ziffern }: KartenDaten): Plakattexte {
+  return {
+    // Vom Mac kopierte Namen tragen Akzente oft als eigenes Zeichen.
+    name: name.normalize('NFC'), auftakt: auftakt.normalize('NFC'),
+    worte, absender: absender.gross, sprache, grusswort, ersatzworte, zahlen: ziffern,
+  };
+}
+
+/** Die Texte, deren Zeichen `ladeUmriss` kennen muss. Fehlt eines im Grundsatz, lädt es den erweiterten Satz nach. */
+export function texteZumLaden({ name, auftakt, absender, worte, grusswort, zahlen: ziffern }: Plakattexte): string[] {
+  return [name, auftakt, absender, ...worte, grusswort.ganz, ...ziffern];
+}
+
+/** Der Text, ohne den eine Station nichts zu zeigen hat. */
+function haupttext(station: string, v: Plakattexte): string {
+  if (station === 'schluss') return v.absender;
+  if (station === 'auftakt') return v.auftakt;
+  return station === 'zahlen' ? v.zahlen[0] ?? '' : v.name;
+}
 
 /**
  * Baut das Plakat einer Station, `null` für `anschreiben` und Unbekanntes. Ohne Umrisse, oder wenn die Schrift kein
@@ -105,15 +130,23 @@ export type PlakatVorgabe = Omit<Vorgabe, 'umriss'> & { umriss: Umriss | null };
 export function bauePlakat(station: string, v: PlakatVorgabe): Plakat | null {
   if (!Object.hasOwn(EFFEKTE, station)) return null;
   const { baue, ...zeiten } = EFFEKTE[station];
-  const { feld, umriss } = v;
-  const name = umriss ? nurZeichenbares(umriss, v.name) : '';
-  const absender = umriss ? nurZeichenbares(umriss, v.absender) : '';
-  if (!umriss || !(station === 'schluss' ? absender : name)) {
-    const ersatz = baueErsatz(station === 'schluss' ? v.absender : v.name, feld);
+  const { feld, umriss, auftakt: gross, ...texte } = v;
+  const text = haupttext(station, v);
+  const sichtbar = umriss ? nurZeichenbares(umriss, text) : '';
+  if (!umriss || !sichtbar) {
+    const ersatz = baueErsatz(text, feld);
     return { feld, ...zeiten, ...(station === 'schluss' ? weicheImGanzen(ersatz, feld) : ersatz) };
   }
-  const worte = v.worte.map((wort) => nurZeichenbares(umriss, wort)).filter(Boolean);
-  const zeichner = baue({ ...v, feld, umriss, name, worte, absender });
+  const zeichenbar = (teile: readonly string[]) => teile.map((teil) => nurZeichenbares(umriss, teil)).filter(Boolean);
+  const zeichner = baue({
+    ...texte,
+    feld,
+    umriss,
+    name: nurZeichenbares(umriss, station === 'auftakt' ? gross : v.name),
+    absender: nurZeichenbares(umriss, v.absender),
+    worte: zeichenbar(v.worte),
+    zahlen: zeichenbar(v.zahlen),
+  });
   return { feld, ...zeiten, ...(station === 'schluss' && !zeichner.weiche ? weicheImGanzen(zeichner, feld) : zeichner) };
 }
 

@@ -10,7 +10,7 @@ import { WOERTERBUCH, fuelle } from '@/lib/woerterbuch';
 import Brief, { ladeKartenschrift } from './Brief';
 import {
   KLEINSTES_PLAKAT, bauePlakat, baueSchnee, ladeErsatzschrift, plakatFeld, richteLeinwand, spuleVor, zeichneBild,
-  type Augenblick, type Plakat, type Schnee, type Zeiger,
+  plakattexte, texteZumLaden, type Augenblick, type Plakat, type Plakattexte, type Schnee, type Zeiger,
 } from './szenen';
 import { ladeUmriss, type Umriss } from './umriss';
 
@@ -115,8 +115,8 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const { anschreiben, absender, gruss, szenen, look, sprache, ansprache } = karte;
   // Jeder Text der Karte, der nicht von uns getippt ist, kommt von hier.
   const w = WOERTERBUCH[sprache];
-  // Vom Mac kopierte Namen tragen Akzente oft als eigenes Zeichen.
-  const name = karte.name.normalize('NFC');
+  const texte = plakattexte(karte);
+  const { name } = texte;
   const stationen = stationenVon(karte);
   const [station, setStation] = useState(() => (vorschau && ab && stationen.includes(ab) ? ab : 'auftakt'));
   const [gedankt, setGedankt] = useState(false);
@@ -130,7 +130,6 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const formular = useRef<HTMLFormElement>(null);
   /** Immer der neueste Stand, auch zwischen Ereignis und Rendern. */
   const jetzt = useRef({ station, stationen });
-  const texte = { name, worte: karte.worte, absender: absender.gross, sprache, grusswort: karte.grusswort, ersatzworte: karte.ersatzworte };
   const bild = useRef({ ...texte, look });
   const buehne = useRef<Buehne>({
     station, umriss: undefined, breite: 0, hoehe: 0, fuss: 0, rueck: 0, auftritt: true, baue: true, offen: true,
@@ -370,8 +369,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       // Beim Schriftwechsel in der Vorschau bleibt solange die bisherige Schrift stehen.
       if (buehne.current.umriss === undefined) uebernimm(null);
     }, WARTEZEIT);
-    const { name: text, worte, absender: gross } = JSON.parse(textSchluessel) as { name: string; worte: string[]; absender: string };
-    void ladeUmriss(look.schrift, [text, gross, ...worte]).then((umriss) => {
+    void ladeUmriss(look.schrift, texteZumLaden(JSON.parse(textSchluessel) as Plakattexte)).then((umriss) => {
       clearTimeout(frist);
       uebernimm(umriss);
     });
@@ -428,7 +426,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
         schnee = null;
         schneeZu = [];
         // Bei reduzierter Bewegung gibt es sonst kein weiteres Bild, wenn die Textschrift erst jetzt eintrifft.
-        void ladeErsatzschrift(texteJetzt.name + texteJetzt.absender).then(() => {
+        void ladeErsatzschrift(texteZumLaden(texteJetzt).join('')).then(() => {
           b.offen = true;
         });
       }

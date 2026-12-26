@@ -7,11 +7,15 @@ import { SCHRIFTEN, STANDARD_SCHRIFT, hatKursive, schriftZu } from './schriften'
 import { SPRACHEN, STANDARD_SPRACHE, anspracheVon, type Ansprache, type Sprache } from './sprache';
 import { alteSprueche, kenntSpruch, spruchText, spruecheIn } from './sprueche';
 import { absenderIn, absenderTeile, rueckfrage, standardAnschreiben, type Absender } from './text';
+import { leseGrusswort, leseSaetze, leseZahlen, zahltexte, type Zahl, type Zahlwahl } from './stoff';
 import type { Empfaenger, Typ } from './typen';
 import { WOERTERBUCH, fuelle, type Woerterbuch } from './woerterbuch';
 
 /** Höchstlängen der freien Texte. Formulare und Prüfung nutzen dieselben Werte. */
 export const LAENGEN = { name: 80, anschreiben: 400, gruss: 400, notiz: 800, link: 300, telefon: 40, spruch: 90 } as const;
+
+/** Grenzen der Stichworte. */
+export const WORTE = { anzahl: 8, laenge: 24 } as const;
 
 /** Der Spruch einer Szene: eine ID aus der Liste des Anlasses, ein eigener Text oder ausdrücklich keiner. */
 export type Spruchwahl = { id: string } | { text: string } | { kein: true };
@@ -37,6 +41,12 @@ export type Einstellung = {
    */
   spruch: Record<string, Spruchwahl>;
   worte: string[];
+  /** Eigener Gruß für die Plakate, ein oder zwei Wörter. Leer heißt: der des Anlasses. */
+  grusswort: string;
+  /** Ausgewählte Sätze, als Spruch jeder Szene wählbar. */
+  saetze: string[];
+  /** Inhalt des Bausteins „Zahlen“, die große Zahl zuerst. */
+  zahlen: Zahlwahl[];
   /** Instagram-Name alter Karten, dient nur noch als Vorgabe für den Link. */
   insta: string;
   saat: number;
@@ -65,6 +75,8 @@ export type KartenSzene = { effekt: string; spruch: string; hinweis: string };
  */
 export type KartenDaten = {
   name: string;
+  /** Was im Auftakt groß steht. Bei Weihnachten der Name. */
+  auftakt: string;
   /** Mit Sprache und Ansprache holt die Karte Knöpfe und Meldungen aus dem Wörterbuch. */
   sprache: Sprache;
   ansprache: Ansprache;
@@ -79,6 +91,8 @@ export type KartenDaten = {
   grusswort: Grusswort;
   /** Stichworte des Anlasses für Plakate, die ohne eigene Stichworte leer blieben. */
   ersatzworte: readonly string[];
+  /** Texte des Bausteins „Zahlen“, der große zuerst. */
+  zahlen: readonly string[];
   look: Look;
 };
 
@@ -98,6 +112,7 @@ export const BAUSTEINE = [
   { id: 'kugel', name: 'Schwerkraft', familie: 'physik', text: 'purzeln, Schütteln wirbelt' },
   { id: 'finden', name: 'Zusammenfinden', familie: 'physik', text: 'Buchstaben finden zu Wörtern' },
   { id: 'baum', name: 'Textbaum', familie: 'layout', text: 'Laufschrift als Dreieck' },
+  { id: 'zahlen', name: 'Zahlen', familie: 'layout', text: 'Ziffern laufen durch und bleiben stehen' },
 ] as const;
 
 export type BausteinId = (typeof BAUSTEINE)[number]['id'];
@@ -133,6 +148,9 @@ export const STANDARD: Einstellung = {
   szenen: [...anlassZu(STANDARD_ANLASS).szenen],
   spruch: {},
   worte: [],
+  grusswort: '',
+  saetze: [],
+  zahlen: [],
   insta: '',
   saat: 1,
   notiz: '',
@@ -162,7 +180,7 @@ function instaName(eingabe: string): string {
 
 export function leseWorte(eingabe: string | string[]): string[] {
   const teile = Array.isArray(eingabe) ? eingabe : String(eingabe ?? '').split(/[,;\n]/);
-  return teile.map((w) => String(w).trim().replace(/\s+/g, ' ').slice(0, 24)).filter(Boolean).slice(0, 8);
+  return teile.map((w) => String(w).trim().replace(/\s+/g, ' ').slice(0, WORTE.laenge)).filter(Boolean).slice(0, WORTE.anzahl);
 }
 
 /** Alte Karten haben oft keine feste Farbe. Diese Ableitung galt bei ihrer Entstehung und erhält ihr Aussehen. */
@@ -216,6 +234,9 @@ export function leseEinstellung(roh: unknown): Einstellung {
     schnee: d.schnee === true && anlassZu(anlass).schnee,
     szenen: gewaehlt,
     worte: leseWorte(Array.isArray(d.worte) ? d.worte.filter((w) => typeof w === 'string' || typeof w === 'number').map(String) : []),
+    grusswort: leseGrusswort(d.grusswort),
+    saetze: leseSaetze(d.saetze, LAENGEN.spruch),
+    zahlen: leseZahlen(d.zahlen),
     insta: instaName(typeof d.insta === 'string' ? d.insta : ''),
     saat,
   };
@@ -226,7 +247,7 @@ const einzeilig = (text: string) => text.trim().replace(/\s+/g, ' ').slice(0, LA
 /** ID des Standardspruchs eines Bausteins bei diesem Anlass. */
 export function standardSpruch(anlass: Anlass, effekt: string): string {
   const { standardSpruch: vorgaben } = anlassZu(anlass);
-  return Object.hasOwn(vorgaben, effekt) ? vorgaben[effekt as BausteinId] : '';
+  return (Object.hasOwn(vorgaben, effekt) && vorgaben[effekt as BausteinId]) || '';
 }
 
 /**
@@ -363,25 +384,49 @@ export function standVon(e: Empfaenger): Kartenstand {
   };
 }
 
+/** Alle Zahlen, die sich aus dem Stoff dieser Karte rechnen lassen. */
+export function gerechneteZahlen(stand: Kartenstand): Zahl[] {
+  return anlassZu(stand.einstellung.anlass).stoff?.zahlen?.(stand) ?? [];
+}
+
+const zahlenVon = (stand: Kartenstand) => zahltexte(stand.einstellung.zahlen, gerechneteZahlen(stand));
+
+/** Die Bausteine, die diese Karte zeigen kann. „Zahlen“ gibt es erst, wenn Zahlen gewählt sind. */
+export function bausteineFuer(stand: Kartenstand): readonly (typeof BAUSTEINE)[number][] {
+  const ohneZahlen = zahlenVon(stand).length === 0;
+  return BAUSTEINE.filter(({ id }) => !(id === 'zahlen' && ohneZahlen));
+}
+
+/** Der eigene Gruß der Karte, sonst der aus ihrem Stoff, sonst der des Anlasses. */
+function grusswortFuer(stand: Kartenstand): Grusswort {
+  const { anlass, grusswort: eigenes } = stand.einstellung;
+  const vomAnlass = grusswort(anlass, stand.sprache);
+  const ganz = eigenes || (anlassZu(anlass).stoff?.gruss?.(stand) ?? '');
+  return ganz ? { ...vomAnlass, ganz, zeilen: ganz.split(' ') } : vomAnlass;
+}
+
 /** Baut das Objekt für die öffentliche Karte, Feld für Feld, damit nichts Privates mitrutscht. */
 export function fuerKarte(stand: Kartenstand): KartenDaten {
   const { sprache, typ } = stand;
   const { anlass } = stand.einstellung;
   const { hinweis } = WOERTERBUCH[sprache];
+  const zeigbar = new Set<string>(bausteineFuer(stand).map(({ id }) => id));
   return {
     name: stand.name,
+    auftakt: anlassZu(anlass).stoff?.auftakt?.(stand) || stand.name,
     sprache,
     ansprache: anspracheVon(typ),
     anschreiben: stand.anschreiben.trim() || standardAnschreiben(anlass, typ, sprache),
     absender: absenderTeile(absenderIn(sprache)),
     gruss: stand.gruss.trim(),
     rueckfrage: rueckfrage(typ, sprache),
-    szenen: szenenMitSpruch(stand.einstellung, sprache).map(({ effekt, spruch }) => ({
+    szenen: szenenMitSpruch(stand.einstellung, sprache).filter(({ effekt }) => zeigbar.has(effekt)).map(({ effekt, spruch }) => ({
       effekt, spruch, hinweis: Object.hasOwn(HINWEISE, effekt) ? hinweis[HINWEISE[effekt]] : '',
     })),
     worte: stand.einstellung.worte,
-    grusswort: grusswort(anlass, sprache),
+    grusswort: grusswortFuer(stand),
     ersatzworte: texteZu(anlass, sprache).worte,
+    zahlen: zahlenVon(stand),
     look: ableiten(stand.einstellung),
   };
 }
@@ -389,12 +434,13 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
 /** Was Messenger und Browser über den Link erfahren: Titel, Beschreibung und die kleine Zeile im Vorschaubild. */
 export type Linktexte = { titel: string; beschreibung: string; bildzeile: string };
 
-export function linktexte({ name, sprache, einstellung: { anlass } }: Kartenstand): Linktexte {
+export function linktexte(stand: Kartenstand): Linktexte {
+  const { name, sprache, einstellung: { anlass } } = stand;
   const w = texteZu(anlass, sprache);
   return {
     titel: fuelle(w.titel, { name }),
     beschreibung: w.linkBeschreibung,
-    bildzeile: fuelle(w.linkBild, { gruss: w.gruss.ganz, absender: absenderTeile(absenderIn(sprache)).gross }),
+    bildzeile: fuelle(w.linkBild, { gruss: grusswortFuer(stand).ganz, absender: absenderTeile(absenderIn(sprache)).gross }),
   };
 }
 
