@@ -1,0 +1,74 @@
+Prüfseite /versand/labor/unschaerfe: Bildraten vorher und nachher
+=================================================================
+
+Gemessen am 26.12.2026 mit Chromium 1255 ohne Bildschirm, Apple M1 Max, Fenster 1440 × 1000,
+Pixeldichte 2, Karte 390 × 780 (Leinwand 780 × 1560), gebauter Stand (next build, next start),
+nur Beispieldaten. Gezählt werden die Bilder je Sekunde über requestAnimationFrame, acht
+Sekunden lang, angegeben ist die mittlere der acht Sekunden (Median), in Klammern die
+langsamste und die schnellste.
+
+„Vorher“ ist der Stand von Pull Request #9, „nachher“ dieser Stand.
+Nicht gemessen: iPhone und Safari. Dafür ist die Seite da, die Zahlen hier sagen nichts über das iPhone.
+
+
+1. Die Seite, wie sie sich öffnet (ohne Grafikkarte)
+----------------------------------------------------
+
+vorher, alle sechs Kacheln im Fenster (1440 × 2600), alle in Bewegung    17 Bilder/s (15–21)
+        jede Kachel zeigt 16 bis 17 Bilder/s, gleich auf welchem Weg
+vorher, Fenster 1440 × 1000, drei Kacheln in Bewegung                    30 Bilder/s (27–37)
+nachher, ein Weg in Bewegung (Stufen), drei Standbilder daneben          60 Bilder/s (60–60)
+
+Vorher maß jede Kachel die Last aller Kacheln. Erst die Großansicht maß einen Weg allein.
+
+
+2. Jeder Weg allein, in voller Kartengröße
+------------------------------------------
+
+                              ohne Grafikkarte          Hauptfaden halbiert   mit Grafikkarte
+Szene, Weg                    vorher       nachher      nachher               vorher  nachher
+Schärfe wandert, Stufen       60 (60–61)   60 (60–60)   60 (58–61)            60      60
+Schärfe wandert, ctx.filter   20 (19–25)   22 (20–27)   11 (9–11)             60      60
+Schärfe wandert, CSS          60 (60–60)   60 (60–61)   60 (60–61)            60      60
+Schärfe wandert, WebGL        43 (39–61)   54 (50–61)   52 (47–60)            60      60
+Schmelzen, Stufen             60 (60–61)   60 (60–61)   60 (60–61)            60      60
+Schmelzen, WebGL              46 (42–60)   54 (52–60)   52 (49–60)            60      60
+
+„Vorher“ ist hier die Großansicht, in der schon nur ein Weg lief. An den Wegen selbst hat sich
+nichts geändert. Warum WebGL ohne Grafikkarte jetzt 8 bis 11 Bilder/s mehr zeigt, habe ich nicht
+untersucht. Ohne Grafikkarte rechnet der Prozessor den Shader, die Zahl sagt wenig über ein Gerät
+mit Grafikkarte.
+ctx.filter bleibt ohne Grafikkarte bei rund 20 Bildern/s. Der Weg steht nur zum Vergleich da.
+
+
+3. Was auf der Seite zeichnet (ohne Grafikkarte, 5 s nach dem Laden und 6 s später)
+-----------------------------------------------------------------------------------
+
+Gezählt je Bild: ganze Bilder in 2D, Zeichenaufrufe in WebGL, Änderungen an den CSS-Ebenen.
+
+Stufen in Bewegung       großes Bild 281 → 641 Bilder, rAF 282 → 642
+                         Standbilder Stufen, ctx.filter, CSS, WebGL: je einmal gezeichnet, danach nichts mehr
+CSS in Bewegung          großes Bild: 1451 → 2785 Änderungen an den Ebenen, Standbilder unverändert
+WebGL in Bewegung        großes Bild: 4020 → 8814 Zeichenaufrufe, Standbild WebGL bleibt bei 14
+Schmelzen auf WebGL      großes Bild: 592 → 1573 Zeichenaufrufe, Standbild WebGL bleibt bei 1
+t=ruhe                   großes Bild 1 Bild, Standbilder je einmal, rAF 0, auch 6 s später
+t=1.3, WebGL             großes Bild 18 Zeichenaufrufe, danach nichts, rAF 0
+
+Es läuft also nie mehr als ein Bild. Bei festem Bild läuft keine Schleife.
+
+
+4. Bildvergleich
+----------------
+
+Je Szene und Weg zwei feste Bilder als Foto der Karte (780 × 1560): Schärfe wandert auf vier Wegen
+bei Ruhepunkt und t = 1,3 s, Schmelzen auf zwei Wegen bei Ruhepunkt und t = 1,8 s.
+12 von 12 bildgleich zu vorher (bildvergleich.jpg). Aufgenommen ohne Grafikkarte, WebGL also in
+Software gerechnet. Mit Grafikkarte nicht verglichen.
+
+
+5. Weiteres
+-----------
+
+Beispielkarten und Linkvorschauen: 32 von 32 Bildern gleich zum Stand von #9.
+Ablauf der Prüfseite: 28 von 28 Punkten bestanden. Ablauf von Übersicht und Einzelseiten: 21 von 21.
+Karte am Handy: bei 390 Breite jetzt 390 × 780 (Leinwand 780 × 1560), vorher auf den Einzelseiten 358 breit.

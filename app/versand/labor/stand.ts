@@ -1,8 +1,8 @@
 // Stand des Labors und seine Adresse. Name, Schrift, Farben, Zeit und Format kommen vom Musterbogen, dazu die
 // Reglerwerte je Experiment (`feld.dichte=24`) und der Weg der Unschärfe (`walze.weg=webgl`, oder `weg=css` für alle).
 // Übersicht (`/versand/labor`) und Einzelseiten (`/versand/labor/walze`) führen denselben Stand in der Adresse,
-// damit beim Wechsel nichts verloren geht. Die Großansicht (`gross=szene`) gibt es nur noch auf der Prüfseite für
-// Unschärfe. Läuft auf dem Server und im Browser.
+// damit beim Wechsel nichts verloren geht. Die Prüfseite für Unschärfe zeigt eine Szene auf einem Weg und führt
+// dafür `szene=schmelze` (früher `gross=schmelze`, das gilt weiter). Läuft auf dem Server und im Browser.
 
 import type { Weg } from '@/components/labor/unschaerfe/vertrag';
 import { STANDARD_WEG, leseWeg } from '@/components/labor/unschaerfe/wege';
@@ -12,8 +12,8 @@ import { alsAdresse, leseStand, type Stand } from '../muster/stand';
 export type Laborstand = {
   /** Name, Schrift, Farben, Zeit und Format. `gross` und `brief` des Musterbogens bleiben hier ungenutzt. */
   bogen: Stand;
-  /** Szene der Großansicht auf der Prüfseite. Übersicht und Einzelseiten kennen keine. */
-  gross: string | null;
+  /** Gewählte Szene der Prüfseite, `null` für die erste. Übersicht und Einzelseiten kennen keine. */
+  szene: string | null;
   /** Geprüfte Werte je Experiment. */
   werte: Readonly<Record<string, Werte>>;
   /** Weg der Unschärfe je Experiment. */
@@ -33,19 +33,20 @@ export function leseLaborstand(roh: Roh, experimente: readonly Experiment[]): La
     const eigene = Object.fromEntries([...experiment.regler, ...(experiment.wahlen ?? [])].map(({ id }) => [id, einzeln(roh[`${experiment.id}.${id}`])]));
     werte[experiment.id] = leseWerte(experiment, eigene);
   }
-  const gross = einzeln(roh.gross);
+  // Alte Adressen der Prüfseite nannten die Szene ihrer Großansicht `gross`.
+  const szene = einzeln(roh.szene) ?? einzeln(roh.gross);
   return {
     bogen: { ...leseStand(roh), gross: null, brief: 'kurz' },
-    gross: experimente.find(({ id }) => id === gross)?.id ?? null,
+    szene: experimente.find(({ id }) => id === szene)?.id ?? null,
     werte,
     wege,
   };
 }
 
 /** Gegenstück zu `leseLaborstand`, mit führendem Fragezeichen. Werte auf Standard stehen nicht in der Adresse. */
-export function alsLaboradresse({ bogen, gross, werte, wege }: Laborstand, experimente: readonly Experiment[]): string {
+export function alsLaboradresse({ bogen, szene, werte, wege }: Laborstand, experimente: readonly Experiment[]): string {
   const angaben = new URLSearchParams(alsAdresse({ ...bogen, gross: null, brief: 'kurz' }));
-  if (gross) angaben.set('gross', gross);
+  if (szene) angaben.set('szene', szene);
   for (const experiment of experimente) {
     const standard = standardwerte(experiment);
     if (experiment.weich && wege[experiment.id] !== STANDARD_WEG) angaben.set(`${experiment.id}.weg`, wege[experiment.id]);
@@ -59,12 +60,12 @@ export function alsLaboradresse({ bogen, gross, werte, wege }: Laborstand, exper
 /** Der Stand der Übersicht: Sie zeigt nur Standbilder am Ruhepunkt, eine Zeit hat sie nicht. */
 export function leseUebersicht(roh: Roh, experimente: readonly Experiment[]): Laborstand {
   const stand = leseLaborstand(roh, experimente);
-  return { ...stand, gross: null, bogen: { ...stand.bogen, t: null } };
+  return { ...stand, szene: null, bogen: { ...stand.bogen, t: null } };
 }
 
 /** Der Stand einer Einzelseite: Welches Experiment zu sehen ist, steht im Pfad. */
 export function leseEinzelstand(roh: Roh, experimente: readonly Experiment[]): Laborstand {
-  return { ...leseLaborstand(roh, experimente), gross: null };
+  return { ...leseLaborstand(roh, experimente), szene: null };
 }
 
 export const LABORPFAD = '/versand/labor';
@@ -74,6 +75,14 @@ export const LABORPFAD = '/versand/labor';
  * Wechsel zurück: Die Übersicht steht immer am Ruhepunkt, eine Einzelseite beginnt mit Bewegung.
  */
 export function laborlink(id: string | null, stand: Laborstand, experimente: readonly Experiment[]): string {
-  const ohneZeit = { ...stand, gross: null, bogen: { ...stand.bogen, t: null } };
+  const ohneZeit = { ...stand, szene: null, bogen: { ...stand.bogen, t: null } };
   return `${LABORPFAD}${id ? `/${id}` : ''}${alsLaboradresse(ohneZeit, experimente)}`;
+}
+
+/**
+ * Adresse zwischen Labor und Prüfseite (`pfad`). Mit wandern nur Name, Schrift, Farben und Format: Regler und Wege
+ * gehören den Experimenten der einen oder den Szenen der anderen Seite, und beide benutzen dieselben Namen.
+ */
+export function bogenlink(pfad: string, bogen: Stand): string {
+  return `${pfad}${alsAdresse({ ...bogen, t: null, gross: null, brief: 'kurz' })}`;
 }

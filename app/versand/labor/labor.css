@@ -7,10 +7,9 @@
 /* Schmal: Bild links, Beschreibung rechts, die Regler über die ganze Breite darunter. */
 .labor-kachel { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-content: start; gap: 0 1rem; min-width: 0; }
 .labor-kachel > .muster-kachel { grid-row: 1 / span 4; align-self: start; }
-.labor-kachel > .labor-pult { grid-column: 1 / -1; margin-top: 1rem; }
 .labor-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.15rem 0.75rem; }
-.labor-kopf h2, .labor-gross-kopf h2 { margin: 0; font-size: 1.25rem; line-height: 1.2; }
-.labor :is(.labor-kopf, .labor-gross-kopf) small { margin-left: 0.25rem; font-size: 0.8rem; font-weight: 400; color: var(--leise); }
+.labor-kopf h2 { margin: 0; font-size: 1.25rem; line-height: 1.2; }
+.labor .labor-kopf small { margin-left: 0.25rem; font-size: 0.8rem; font-weight: 400; color: var(--leise); }
 .labor-rate { font-size: 0.85rem; font-variant-numeric: tabular-nums; color: var(--gold); white-space: nowrap; }
 .labor .labor-satz { margin: 0.4rem 0 0; font-size: 0.9rem; line-height: 1.45; text-wrap: pretty; }
 .labor .labor-befund { margin: 0.4rem 0 0; font-size: 0.8rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
@@ -51,31 +50,36 @@
 /* Die Seite rückt unter die Karte, sobald neben ihr zu wenig Platz für die Regler bleibt. */
 .labor-einzel { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 1rem 2.5rem; }
 .labor-einzel-bild { flex: none; width: calc(var(--labor-b) * 1px); max-width: 100%; }
+/* Am Handy reicht die Karte bis an beide Ränder wie die echte Karte. Im Seitenrand bliebe sie kleiner als ihr
+   Format, und die Bildrate gälte für ein kleineres Bild. */
+@media (max-width: 27rem) {
+  .labor-einzel-bild { max-width: calc(100% + 2rem); margin-inline: max(-1rem, calc((100% - var(--labor-b) * 1px) / 2)); }
+  .labor-einzel-bild .muster-karte { border-radius: 0; }
+}
 .labor-einzel-seite { flex: 1 1 18rem; min-width: 0; max-width: 26rem; }
 .labor-einzel-seite .labor-satz { margin: 0 0 1rem; }
 .labor-einzel-seite .labor-pult { margin-top: 1rem; }
 
-/* ---------- Großansicht der Prüfseite: die Karte in echter Größe, nichts wird verkleinert ---------- */
-html:has(.labor-gross[open]) { overflow: hidden; }
-.labor-gross {
-  width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0 0 2rem; border: 0;
-  background: var(--grund); color: var(--text); overflow: hidden auto;
-}
-.labor-gross[open] { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; }
-.labor-gross-bild { order: 1; width: calc(var(--labor-b) * 1px); max-width: 100%; }
-.labor-gross .muster-karte { border-radius: 0; }
-/* Schmal steht der Kopf über der Karte, alles andere darunter. */
-.labor-gross-seite { display: contents; }
-.labor-gross-seite > * { order: 2; width: 100%; max-width: 26rem; padding-inline: 1rem; }
-.labor-gross-kopf { order: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.5rem; }
-.labor-gross-kopf .taste { min-height: 2.75rem; }
-.labor .labor-rate-gross { order: 0; margin: 0 0 0.5rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
-.labor-gross .labor-satz { margin-top: 1rem; }
-.labor-gross .labor-pult { margin-top: 1rem; }
+.labor .labor-rate-gross { margin: 0 0 0.5rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
 .labor-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1rem; }
 
+/* ---------- Prüfseite: die Wege einer Szene als Standbilder, zugleich der Umschalter ---------- */
+.labor-wegwahl { margin-bottom: 1rem; }
+.labor-wege { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0.6rem; }
+.labor-weg {
+  display: grid; align-content: start; gap: 0.15rem; min-width: 0; padding: 0.3rem; border: 1px solid var(--rand); border-radius: 0.5rem;
+  background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer;
+}
+.labor-weg[aria-pressed='true'] { border-color: var(--gold); box-shadow: 0 0 0 1px var(--gold); }
+.labor-weg:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+.labor-weg .muster-karte { border-radius: 0.3rem; }
+.labor-weg strong { margin-top: 0.3rem; font-size: 0.8rem; line-height: 1.2; }
+.labor-zustand { font-size: 0.75rem; line-height: 1.3; font-variant-numeric: tabular-nums; color: var(--leise); overflow-wrap: anywhere; }
+/* Die Meldungen über dem Bild sind für die volle Größe gesetzt. Hier steht der Zustand unter dem Bild. */
+.labor-weg :is(.labor-ausfall, .labor-panne) { display: none; }
+
 @media (hover: hover) {
-  .labor .taste:not([aria-disabled='true']):hover { border-color: var(--text); }
+  .labor .taste:not([aria-disabled='true']):hover, .labor-weg:not([aria-pressed='true']):hover { border-color: var(--text); }
   .labor-wechsel .chip:not([aria-current='page']):hover { border-color: var(--text); }
 }
 @media (min-width: 40rem) {
@@ -84,17 +88,3 @@ html:has(.labor-gross[open]) { overflow: hidden; }
   .labor-kachel > .muster-kachel { grid-row: auto; }
   .labor-kopf { margin-top: 0.75rem; }
 }
-@media (min-width: 60rem) {
-  .labor-gross { padding: 1rem 1.5rem; }
-  .labor-gross[open] { grid-template-columns: auto minmax(18rem, 26rem); justify-content: center; justify-items: stretch; gap: 0 2.5rem; }
-  .labor-gross-bild { order: 0; }
-  .labor-gross .muster-karte { border-radius: 0.5rem; }
-  .labor-gross-seite { display: block; }
-  .labor-gross-seite > * { padding-inline: 0; }
-  .labor-gross-kopf { padding-block: 0 0.5rem; }
-}
-
-/* ---------- Prüfseite für Unschärfe ---------- */
-.labor-szene + .labor-szene { margin-top: 3rem; }
-.labor-szene > h2 { margin: 1rem 0 0; font-size: 1.4rem; line-height: 1.2; }
-.labor-szene > .labor-pult { max-width: 26rem; margin: 1rem 0 1.5rem; }
