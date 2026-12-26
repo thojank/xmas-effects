@@ -4,7 +4,8 @@
 import { feld } from './experimente/feld';
 import { stapel } from './experimente/stapel';
 import { takt } from './experimente/takt';
+import { walze } from './experimente/walze';
 import { schmelzen } from './experimente/schmelzen';
 import type { Experiment } from './vertrag';
 
-export const EXPERIMENTE: readonly Experiment[] = [feld, stapel, takt, schmelzen];
+export const EXPERIMENTE: readonly Experiment[] = [feld, stapel, takt, walze, schmelzen];
