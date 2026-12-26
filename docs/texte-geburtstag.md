@@ -109,7 +109,7 @@ Die Zeilen der Seite „Zahlen“. Alles rechnet der Code.
 | `zahl.tage` | ja | {n} Tage auf der Welt | {n} days on the planet | {n} días en el mundo |
 
 - Steht das Alter groß, dann als Zahl allein. „{n} Jahre“ gehört in die Zeile darunter.
-- `zahl.alter.eins` ist die Einzahl für den ersten Geburtstag. Ergänzt am 26.12.2026, im Code noch nicht eingebaut.
+- `zahl.alter.eins` ist die Einzahl für den ersten Geburtstag. Ergänzt am 26.12.2026.
 - `zahl.wochentag` gilt nur für eine Person. Eine Geburtstagskarte an mehrere zeigt die Zeile nicht.
 - Wochentage und Monatsnamen in der Sprache der Karte. Im Spanischen stehen beide klein: „naciste un lunes“.
 - Tausender: Deutsch und Spanisch Punkt, Englisch Komma: „20.454 Tage“, „20,454 days“, „20.454 días“.

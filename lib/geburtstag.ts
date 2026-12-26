@@ -117,10 +117,10 @@ export function moeglicheSternzeichen({ tag, monat }: Tag): Sternzeichen[] {
 /* ---------- Was auf der Karte stehen kann ---------- */
 
 // Wortgetreu aus `docs/texte-geburtstag.md`, Abschnitt 6.
-const TEXTE: Readonly<Record<Sprache, { alter: string; wochentag: string; tage: string }>> = {
-  de: { alter: '{n} Jahre', wochentag: 'an einem {wochentag} geboren', tage: '{n} Tage auf der Welt' },
-  en: { alter: '{n} years', wochentag: 'born on a {wochentag}', tage: '{n} days on the planet' },
-  es: { alter: '{n} años', wochentag: 'naciste un {wochentag}', tage: '{n} días en el mundo' },
+const TEXTE: Readonly<Record<Sprache, { alter: string; alterEins: string; wochentag: string; tage: string }>> = {
+  de: { alter: '{n} Jahre', alterEins: '1 Jahr', wochentag: 'an einem {wochentag} geboren', tage: '{n} Tage auf der Welt' },
+  en: { alter: '{n} years', alterEins: '1 year', wochentag: 'born on a {wochentag}', tage: '{n} days on the planet' },
+  es: { alter: '{n} años', alterEins: '1 año', wochentag: 'naciste un {wochentag}', tage: '{n} días en el mundo' },
 };
 
 /** Ab Sonntag, wie `getUTCDay` zählt. */
@@ -171,8 +171,8 @@ export function geburtstagszahlen(stand: Kartenstand): Zahl[] {
   const alter = gezeigtesAlter(stand);
   if (alter === null || jahr === undefined || fuerJahr === null) return zahlen;
   const w = TEXTE[sprache];
-  // „1 Jahre“ gibt es nicht, und eine Einzahl steht nicht in den Texten.
-  if (alter > 1) zahlen.push({ id: 'alter', name: 'Alter', gross: String(alter), zusatz: fuelle(w.alter, { n: alter }), zeile: fuelle(w.alter, { n: alter }) });
+  const jahre = alter === 1 ? w.alterEins : fuelle(w.alter, { n: alter });
+  zahlen.push({ id: 'alter', name: 'Alter', gross: String(alter), zusatz: jahre, zeile: jahre });
   // Mehrere Menschen sind nicht am selben Wochentag geboren.
   if (anspracheVon(typ) === 'person') {
     const text = fuelle(w.wochentag, { wochentag: wochentagDerGeburt({ tag, monat, jahr }, sprache) });
