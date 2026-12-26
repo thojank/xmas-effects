@@ -8,6 +8,7 @@
 // An der Fußkante schmilzt, was fällt.
 
 import { schriftZu } from '@/lib/schriften';
+import { WOERTERBUCH } from '@/lib/woerterbuch';
 import {
   kaestenVon, kantenVon, mischeZeichen, pfad, setzeText, versalien, zeichneAufBahn,
   type Feld, type Form, type Umriss, type Umrisszeichen,
@@ -331,7 +332,7 @@ export const zusammenfinden: Effekt = {
   periode: PERIODE,
   standbild: (RUHE.von + RUHE.bis) / 2,
   ruhe: RUHE,
-  baue: ({ feld, umriss, name }) => {
+  baue: ({ feld, umriss, name, sprache }) => {
     const z = zufall(99);
     const gedreht = feld.w <= feld.h;
     const lang = gedreht ? feld.h : feld.w;
@@ -349,7 +350,7 @@ export const zusammenfinden: Effekt = {
     const luft = LUFT * quer;
     const grussPlatz = quer - luft - (kanten.oben - kanten.unten) * massstabBei((gedreht ? NAME_HOCH.hoch : NAME_HOCH.quer) * quer);
 
-    const worte = ['Frohe', 'Weihnachten'].map((wort) => versalien(umriss, wort));
+    const worte = [WOERTERBUCH[sprache].gruss.zeile1, WOERTERBUCH[sprache].gruss.zeile2].map((wort) => versalien(umriss, wort, sprache));
     // Hochformat: jedes Wort in seiner Bahn. Querformat: ein Wort je Zeile oder beide in einer, es gilt, was die
     // Buchstaben weniger verzerrt.
     const gruss = gedreht
@@ -363,7 +364,7 @@ export const zusammenfinden: Effekt = {
     const nameAb = -kanten.links * massstab;
     const kaesten = kaestenVon(namenssatz, () => breite, () => 1);
 
-    const buchstaben = setzeText(umriss, versalien(umriss, name)).zeichen
+    const buchstaben = setzeText(umriss, versalien(umriss, name, sprache)).zeichen
       .filter((zeichen) => {
         const form = mischeZeichen(zeichen, breite, normal);
         // Ein Bindestrich, auf eine ganze Zelle gestreckt, wäre ein Klotz und kein Buchstabe.

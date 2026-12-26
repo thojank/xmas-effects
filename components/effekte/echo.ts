@@ -44,9 +44,9 @@ export const echo: Effekt = {
   periode: PERIODE,
   standbild: 4.5,
   ruhe: RUHE,
-  baue: ({ feld, umriss, name }) => {
+  baue: ({ feld, umriss, name, sprache }) => {
     const { versal } = umriss.masse;
-    const teile = teileName(versalien(umriss, name)).map((teil) => setzeText(umriss, teil));
+    const teile = teileName(versalien(umriss, name, sprache)).map((teil) => setzeText(umriss, teil));
     const hoch = feld.w <= feld.h;
     // Hoch fehlt Breite, quer Höhe. Die Breitenachse nimmt einen Teil der Streckung ab.
     const breite = hoch ? 0 : 1;

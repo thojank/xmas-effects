@@ -113,7 +113,7 @@ export function bauePlakat(station: string, v: PlakatVorgabe): Plakat | null {
     return { feld, ...zeiten, ...(station === 'schluss' ? weicheImGanzen(ersatz, feld) : ersatz) };
   }
   const worte = v.worte.map((wort) => nurZeichenbares(umriss, wort)).filter(Boolean);
-  const zeichner = baue({ feld, umriss, name, worte, absender });
+  const zeichner = baue({ feld, umriss, name, worte, absender, sprache: v.sprache });
   return { feld, ...zeiten, ...(station === 'schluss' && !zeichner.weiche ? weicheImGanzen(zeichner, feld) : zeichner) };
 }
 

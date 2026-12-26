@@ -3,6 +3,7 @@
 // Zerlegt und nachgeschlagen wird nur in setzeText. Je Bild läuft nur, was geänderte Achsenwerte erzwingen.
 
 import { feinsteLage } from '@/lib/schriften';
+import type { Sprache } from '@/lib/sprache';
 import { UMRISSDATEIEN } from '@/lib/umrissdateien';
 
 type Ctx = CanvasRenderingContext2D;
@@ -188,7 +189,8 @@ async function ladeEinmal(adresse: string, lade: () => Promise<Umriss | null>): 
 
 /**
  * Lädt die Umrisse einer Schrift, die erweiterte Datei nur, wenn ein Zeichen aus `texte` im Grundsatz fehlt.
- * Großbuchstaben zählen mit, weil Effekte in Versalien setzen: ÿ liegt im Grundsatz, Ÿ nicht.
+ * Großbuchstaben zählen mit, weil Effekte in Versalien setzen: ÿ liegt im Grundsatz, Ÿ nicht. Geprüft wird mit
+ * den deutschen Versalien, sie sind die Obermenge: Nur dort kommt das ẞ dazu.
  * `hole` ist im Browser der Abruf über das Netz. Der Server liest die Dateien selbst, siehe `lib/vorschaubild.tsx`.
  */
 export async function ladeUmriss(schrift: string, texte: readonly string[], hole: Holer = holeJson): Promise<Umriss | null> {
@@ -196,7 +198,7 @@ export async function ladeUmriss(schrift: string, texte: readonly string[], hole
   const adressen = UMRISSDATEIEN[schrift];
   const grundsatz = await ladeEinmal(adressen.grundsatz, () => ladeGrundsatz(schrift, adressen.grundsatz, hole));
   if (!grundsatz) return null;
-  const fehlt = texte.some((text) => zerlege(text + versalien(grundsatz, text)).some((z) => !grundsatz.zeichen.has(z)));
+  const fehlt = texte.some((text) => zerlege(text + versalien(grundsatz, text, 'de')).some((z) => !grundsatz.zeichen.has(z)));
   if (!fehlt) return grundsatz;
   return (await ladeEinmal(adressen.erweitert, () => ladeErweitert(grundsatz, adressen.erweitert, hole))) ?? grundsatz;
 }
@@ -211,9 +213,12 @@ function zerlege(text: string): string[] {
   return Array.from(text.normalize('NFC').replace(/\s/g, ' '));
 }
 
-/** Schreibt groß und macht aus ß das große ẞ, wenn die Schrift es hat, sonst SS. */
-export function versalien(u: Umriss, text: string): string {
-  return text.normalize('NFC').replace(/ß/g, u.zeichen.has('ẞ') ? 'ẞ' : 'SS').toUpperCase();
+/**
+ * Schreibt groß. Aus ß wird das große ẞ nur im Deutschen und nur, wenn die Schrift es hat, sonst SS.
+ * Englisch und Spanisch kennen das ẞ nicht, „Strauß“ steht dort als STRAUSS.
+ */
+export function versalien(u: Umriss, text: string, sprache: Sprache): string {
+  return text.normalize('NFC').replace(/ß/g, sprache === 'de' && u.zeichen.has('ẞ') ? 'ẞ' : 'SS').toUpperCase();
 }
 
 /** Das Zeichen selbst oder sein Ersatz. Leer, wenn nichts Lesbares übrig bleibt. */

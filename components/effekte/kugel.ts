@@ -2,7 +2,8 @@
 // Äquator. Jeder Punkt jedes Zeichens liegt auf der Kugel, deshalb wölbt sich die Schrift. Gezeichnet wird nur die
 // vordere Hälfte. Zeilen und Wörter belegen eigene Flächen der Kugel und können sich dort nicht überlappen.
 
-import { STANDARD_WORTE } from '@/lib/karte';
+import type { Sprache } from '@/lib/sprache';
+import { WOERTERBUCH } from '@/lib/woerterbuch';
 import {
   kantenVon, laengeVon, mischeZeichen, pfad, setzeText, versalien,
   type Feld, type Form, type Satz, type Umriss, type Umrisszeichen,
@@ -84,8 +85,8 @@ const breiteFuer = (hoehe: number, brennweite: number) => {
   return Math.min(POLNAEHE, wert < 1 ? Math.asin(wert) - Math.atan(q) : POLNAEHE);
 };
 
-function messeWort(u: Umriss, text: string, breite: number): Wort {
-  const satz = setzeText(u, versalien(u, text));
+function messeWort(u: Umriss, text: string, breite: number, sprache: Sprache): Wort {
+  const satz = setzeText(u, versalien(u, text, sprache));
   const kanten = kantenVon(satz, () => breite, () => 1);
   return {
     satz,
@@ -193,7 +194,7 @@ function setzeNamen(worte: readonly Wort[], halb: number, brennweite: number, gr
 }
 
 function baueNamen(
-  u: Umriss, name: string, feld: Feld, brennweite: number, grenze: number,
+  u: Umriss, name: string, feld: Feld, brennweite: number, grenze: number, sprache: Sprache,
 ): { zeilen: Zeile[]; hoehe: number } {
   const teile = namenszeilen(name);
   let worte: Wort[] = [];
@@ -202,7 +203,7 @@ function baueNamen(
   const setze = (anteil: number) => setzeNamen(worte, (feld.w / 2) * anteil, brennweite, grenze, abstand);
   // Gerade so schmal, dass der Name die Mitte trägt.
   for (let stufe = 0; stufe <= (u.hatBreite ? BREITENSTUFEN : 0); stufe++) {
-    const schmaler = teile.map((teil) => messeWort(u, teil, u.normal.breite * (1 - stufe / BREITENSTUFEN)));
+    const schmaler = teile.map((teil) => messeWort(u, teil, u.normal.breite * (1 - stufe / BREITENSTUFEN), sprache));
     if (stufe && schmaler.some(({ laenge, satz }) => laenge < SCHMALSTES_ZEICHEN * satz.zeichen.length)) break;
     worte = schmaler;
     if (setze(NAMENSBREITE[0]).hoehe >= 2 * grenze * NAMENSANTEIL * 0.7) break;
@@ -241,8 +242,8 @@ function waehleWorte(vorrat: readonly Wort[], benutzt: Map<Wort, number>, platz:
   return beste;
 }
 
-function baueStichworte(u: Umriss, texte: readonly string[], rand: number, grenze: number): Zeile[] {
-  const vorrat = texte.map((text) => messeWort(u, text, u.normal.breite)).filter((wort) => wort.laenge > 0);
+function baueStichworte(u: Umriss, texte: readonly string[], rand: number, grenze: number, sprache: Sprache): Zeile[] {
+  const vorrat = texte.map((text) => messeWort(u, text, u.normal.breite, sprache)).filter((wort) => wort.laenge > 0);
   if (!vorrat.length) return [];
   const anzahl = Math.max(1, Math.round((grenze - rand) / ZEILENHOEHE));
   const zeilenhoehe = (grenze - rand) / anzahl;
@@ -319,7 +320,7 @@ export const kugel: Effekt = {
   periode: PERIODE,
   standbild: (RUHE.von + RUHE.bis) / 2,
   ruhe: RUHE,
-  baue: ({ feld, umriss, name, worte }) => {
+  baue: ({ feld, umriss, name, worte, sprache }) => {
     // Breiter als das Bild, damit sie es füllt. Oben und unten steht sie ganz im Feld.
     const radius = feld.w > feld.h ? feld.w * 0.52 : Math.min(feld.w * 0.85, feld.h / 2);
     const sicht: Sicht = {
@@ -328,8 +329,8 @@ export const kugel: Effekt = {
       brennweite: radius * Math.sqrt(AUGE * AUGE - 1),
     };
     const grenze = breiteFuer(feld.h / 2, sicht.brennweite);
-    const namen = baueNamen(umriss, name, feld, sicht.brennweite, grenze);
-    const rest = baueStichworte(umriss, worte.length ? worte : STANDARD_WORTE, namen.hoehe / 2, grenze);
+    const namen = baueNamen(umriss, name, feld, sicht.brennweite, grenze, sprache);
+    const rest = baueStichworte(umriss, worte.length ? worte : WOERTERBUCH[sprache].worte, namen.hoehe / 2, grenze, sprache);
     const zeilen = [...rest, ...namen.zeilen];
     return {
       zeichne: (ctx, a) => {

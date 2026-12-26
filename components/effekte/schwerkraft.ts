@@ -5,6 +5,7 @@
 //
 // Gerechnet wird um die Mitte des Felds. Längen der Bewegung zählen in `einheit`, der halben kurzen Seite.
 
+import type { Sprache } from '@/lib/sprache';
 import {
   kantenVon, laengeVon, mischeZeichen, pfad, setzeText, versalien,
   type Form, type Umriss, type Umrisszeichen,
@@ -111,8 +112,8 @@ type Namenszeile = { kaesten: Zeichenkasten[]; links: number; rechts: number; ob
 /** Namenszeile mit Maßstab und Oberkante relativ zur Feldmitte. */
 type Zeilenlage = { zeile: Namenszeile; massstab: number; y: number };
 
-function messeZeile(u: Umriss, text: string, breite: number): Namenszeile {
-  const satz = setzeText(u, versalien(u, text));
+function messeZeile(u: Umriss, text: string, breite: number, sprache: Sprache): Namenszeile {
+  const satz = setzeText(u, versalien(u, text, sprache));
   const weit = () => breite;
   const fett = () => 1;
   const kaesten = satz.zeichen.map((vorlage, i) => ({
@@ -127,14 +128,14 @@ function messeZeile(u: Umriss, text: string, breite: number): Namenszeile {
  * Der Name oben im Feld: jede Zeile über die volle Breite, linksbündig. Wird der Stapel höher als `NAMENSANTEIL`,
  * schrumpfen alle Zeilen gemeinsam. Schriften mit Breitenachse dürfen schmaler und damit höher werden.
  */
-function setzeNamen(u: Umriss, name: string, halb: Halb, luft: number): { zeilen: Zeilenlage[]; breite: number; unterkante: number } {
+function setzeNamen(u: Umriss, name: string, halb: Halb, luft: number, sprache: Sprache): { zeilen: Zeilenlage[]; breite: number; unterkante: number } {
   const teile = namenszeilen(name);
   const fugen = luft * (teile.length - 1);
   let beste = { zeilen: [] as Zeilenlage[], breite: u.normal.breite, unterkante: -halb.h };
   let groesste = 0;
   for (let stufe = 0; stufe <= (u.hatBreite ? BREITENSTUFEN : 0); stufe++) {
     const breite = u.normal.breite * (1 - stufe / BREITENSTUFEN);
-    const gemessen = teile.map((teil) => messeZeile(u, teil, breite));
+    const gemessen = teile.map((teil) => messeZeile(u, teil, breite, sprache));
     const zuSchmal = gemessen.some(({ kaesten, links, rechts }) => (
       rechts - links < 1000 * SCHMALSTES_ZEICHEN * kaesten.length
     ));
@@ -261,9 +262,9 @@ function baueKoerper(vorlage: Umrisszeichen, fett: Form, massstab: number, platz
 type Haufen = { koerper: Koerper[]; halb: Halb; einheit: number; breite: number; normal: number; unterkante: number };
 
 /** Ein Satz Buchstaben für den Namen, dazu kleinere Kopien, die den Raum darunter füllen. Mitte des Felds ist 0, 0. */
-function baueHaufen(u: Umriss, name: string, halb: Halb): Haufen {
+function baueHaufen(u: Umriss, name: string, halb: Halb, sprache: Sprache): Haufen {
   const einheit = Math.min(halb.b, halb.h);
-  const { zeilen, breite, unterkante } = setzeNamen(u, name, halb, LUFT * einheit);
+  const { zeilen, breite, unterkante } = setzeNamen(u, name, halb, LUFT * einheit, sprache);
   const anzahl = zeilen.reduce((summe, { zeile }) => summe + zeile.kaesten.length, 0);
   let nummer = 0;
   const vorrat: Scheibenvorrat = new Map();
@@ -575,9 +576,9 @@ export const schwerkraft: Effekt = {
   periode: null,
   standbild: (RUHE.von + RUHE.bis) / 2,
   ruhe: RUHE,
-  baue: ({ feld, umriss, name }) => {
+  baue: ({ feld, umriss, name, sprache }) => {
     const [cx, cy] = [feld.x + feld.w / 2, feld.y + feld.h / 2];
-    const haufen = baueHaufen(umriss, name, { b: feld.w / 2, h: feld.h / 2 });
+    const haufen = baueHaufen(umriss, name, { b: feld.w / 2, h: feld.h / 2 }, sprache);
     const wuerfel = zufall(SAAT);
     verteile(haufen, wuerfel);
     const lauf: Lauf = {
