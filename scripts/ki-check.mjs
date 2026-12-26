@@ -132,7 +132,7 @@ async function pruefeSprachen(gewaehlt, anlass) {
   for (const sprache of sprachen) {
     console.log(`\n=== ${sprache}, ${anlass} ===`);
     for (const typ of ['person', 'familie']) {
-      const stand = { name: alle[sprache][typ], typ, sprache, anschreiben: '', gruss: '', einstellung: { ...standardFuer(anlass), worte: alle[sprache].worte } };
+      const stand = { name: alle[sprache][typ], typ, sprache, anschreiben: '', gruss: '', geburtstag: '', einstellung: { ...standardFuer(anlass), worte: alle[sprache].worte } };
       // Der Standardtext dieser Sprache und Ansprache, wie ihn die Karte zeigt.
       const { anschreiben } = fuerKarte(stand);
       console.log(`${stand.name} (${typ})`);
