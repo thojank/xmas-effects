@@ -38,6 +38,12 @@ export const SCHRIFTEN: readonly Schrift[] = [
     grossesEszett: true,
   },
   {
+    id: 'schibsted-grotesk', name: 'Schibsted Grotesk', familie: 'Schibsted Grotesk Variable',
+    text: 'Ruhige Grotesk, normal bis sehr fett', beweglich: 'Beweglich: Stärke',
+    achsen: { breite: null, staerke: { min: 400, max: 900, normal: 400 } },
+    grossesEszett: true,
+  },
+  {
     id: 'big-shoulders-display', name: 'Big Shoulders Display', familie: 'Big Shoulders Display Variable',
     text: 'Schmale, fette Grotesk', beweglich: 'Beweglich: Stärke',
     achsen: { breite: null, staerke: { min: 100, max: 900, normal: 400 } },
@@ -62,6 +68,38 @@ export const SCHRIFTEN: readonly Schrift[] = [
     achsen: { breite: { min: 87.5, max: 112.5, normal: 100 }, staerke: { min: 300, max: 900, normal: 400 } },
     grossesEszett: true,
     kontrast: true,
+  },
+  {
+    id: 'newsreader', name: 'Newsreader', familie: 'Newsreader Variable',
+    text: 'Zeitungsserife, fein bis kräftig', beweglich: 'Beweglich: Stärke',
+    achsen: { breite: null, staerke: { min: 200, max: 800, normal: 400 } },
+    grossesEszett: true,
+    kontrast: true,
+  },
+  {
+    id: 'cinzel', name: 'Cinzel', familie: 'Cinzel Variable',
+    text: 'Römische Versalien, klein sind Kapitälchen', beweglich: 'Beweglich: Stärke',
+    achsen: { breite: null, staerke: { min: 400, max: 900, normal: 400 } },
+    grossesEszett: false,
+    kontrast: true,
+  },
+  {
+    id: 'roboto-slab', name: 'Roboto Slab', familie: 'Roboto Slab Variable',
+    text: 'Serifenbetonte, sachlich und stabil', beweglich: 'Beweglich: Stärke',
+    achsen: { breite: null, staerke: { min: 100, max: 900, normal: 400 } },
+    grossesEszett: true,
+  },
+  {
+    id: 'hepta-slab', name: 'Hepta Slab', familie: 'Hepta Slab Variable',
+    text: 'Serifenbetonte, haarfein bis sehr fett', beweglich: 'Beweglich: Stärke',
+    achsen: { breite: null, staerke: { min: 1, max: 900, normal: 400 } },
+    grossesEszett: true,
+  },
+  {
+    id: 'pixelify-sans', name: 'Pixelify Sans', familie: 'Pixelify Sans Variable',
+    text: 'Pixelschrift mit harten Kanten', beweglich: 'Beweglich: Stärke',
+    achsen: { breite: null, staerke: { min: 400, max: 700, normal: 400 } },
+    grossesEszett: true,
   },
 ];
 

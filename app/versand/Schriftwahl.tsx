@@ -6,17 +6,23 @@ import type { CSSProperties } from 'react';
 import '@fontsource-variable/bricolage-grotesque/standard.css';
 import '@fontsource-variable/anybody/wdth.css';
 import '@fontsource-variable/archivo/wdth.css';
+import '@fontsource-variable/schibsted-grotesk/wght.css';
 // Dieses Paket gibt seine CSS-Dateien nur ohne Endung frei.
 import '@fontsource-variable/big-shoulders-display/wght';
 import '@fontsource-variable/unbounded/wght.css';
 import '@fontsource-variable/fraunces/standard.css';
 import '@fontsource-variable/playfair/standard.css';
+import '@fontsource-variable/newsreader/opsz.css';
+import '@fontsource-variable/cinzel/wght.css';
+import '@fontsource-variable/roboto-slab/wght.css';
+import '@fontsource-variable/hepta-slab/wght.css';
+import '@fontsource-variable/pixelify-sans/wght.css';
 import { SCHRIFTEN, type Schrift } from '@/lib/schriften';
 
 const PROBE = 'Äpfel, Öl, Übermut, Straße, Zoë & René 24.12.';
 
 /** Schriftgröße des Musters in Prozent der Listenbreite. Schmale Schriften vertragen mehr, breite weniger. */
-const GROESSEN: Record<string, number> = { anybody: 9, 'big-shoulders-display': 12, unbounded: 7.6 };
+const GROESSEN: Record<string, number> = { anybody: 9, 'big-shoulders-display': 12, unbounded: 7.6, cinzel: 8.6, 'hepta-slab': 8.4 };
 const GROESSE = 9.3;
 /** Bis zu dieser Länge gilt die volle Größe („Familie Müller“), längere Namen werden kleiner. */
 const VOLLE_LAENGE = 14;

@@ -167,7 +167,7 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
 
 ### Schrift
 
-Jede Karte hat eine Schrift für alle Plakate: Bricolage Grotesque (Standard), Anybody, Archivo, Big Shoulders Display, Unbounded, Fraunces oder Playfair. Die Liste zeigt jede am Namen der Karte. Auch der Text des Anschreibens steht in dieser Schrift und füllt seinen Platz: kurze Texte groß, lange klein, was auch klein nicht passt, rollt. Sprüche, Absender, Gruß und Bedienung stehen immer in Instrument Serif. Das Vorschaubild im Messenger zeigt den Namen in der Schrift und den Farben der Karte.
+Jede Karte hat eine Schrift für alle Plakate. Zur Wahl stehen 13: Bricolage Grotesque (Standard), Anybody, Archivo, Schibsted Grotesk, Big Shoulders Display, Unbounded, Fraunces, Playfair, Newsreader, Cinzel, Roboto Slab, Hepta Slab und Pixelify Sans. Breite und Stärke bewegen Bricolage Grotesque, Anybody, Archivo und Playfair, die übrigen nur die Stärke. Cinzel kennt nur Versalien und kein großes ẞ, aus „Weiß“ wird dort „WEISS“. Die Liste zeigt jede am Namen der Karte. Auch der Text des Anschreibens steht in dieser Schrift und füllt seinen Platz: kurze Texte groß, lange klein, was auch klein nicht passt, rollt. Sprüche, Absender, Gruß und Bedienung stehen immer in Instrument Serif. Das Vorschaubild im Messenger zeigt den Namen in der Schrift und den Farben der Karte.
 
 ### Schnee und Eigenschaften
 
@@ -273,9 +273,10 @@ Die Plakate zeichnen keine Schriftdateien, sondern vorab berechnete Umrisse. Die
 1. Paket installieren: `npm install @fontsource-variable/<id>`
 2. In `scripts/umrisse.mjs` unter `SCHRIFTEN` eintragen: `id`, `paketdatei` mit allen nötigen Achsen und `stuetzen`, die Achsenpunkte in Sechzehnteln.
 3. `npm run umrisse` starten. Das Werkzeug schreibt `public/umrisse/` und `lib/umrissdateien.ts`. Es bricht ab, wenn Zwischenformen zu stark abweichen oder die Datei über 150 KB liegt. Dann andere `stuetzen` wählen.
-4. In `lib/schriften.ts` unter `SCHRIFTEN` mit Achsen und Beschreibung eintragen.
+4. In `lib/schriften.ts` unter `SCHRIFTEN` eintragen, mit den Achsen aus `metadata.json` des Pakets und einer Beschreibung. `kontrast` bekommt eine Schrift mit feinen Haarstrichen.
 5. In `app/versand/Schriftwahl.tsx` die CSS-Datei des Pakets einbinden, damit die Liste die Schrift zeigt. Passt das Muster nicht in die Zeile, dort in `GROESSEN` eine kleinere Größe setzen.
-6. Im Musterbogen mit kurzem und langem Namen, Umlauten und ß ansehen. Die Ergebnisse aus Schritt 3 mit einchecken, der Build rechnet sie nicht neu.
+6. In `components/kartenschriften.css` die beiden Schriftarten für `latin` und `latin-ext` eintragen. In dieser Schrift steht der Text des Anschreibens.
+7. Im Musterbogen mit kurzem und langem Namen, Umlauten und ß ansehen. Die Ergebnisse aus Schritt 3 mit einchecken, der Build rechnet sie nicht neu.
 
 ### Neuer Effekt
 

@@ -32,10 +32,16 @@ const SCHRIFTEN = [
       { breite: [0, 10, 16], staerke: [0, 2, 10, 13, 16] },
     ],
   },
+  { id: 'schibsted-grotesk', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 5, 16] }] },
   { id: 'big-shoulders-display', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 4, 6, 10, 16] }] },
   { id: 'unbounded', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 5, 7, 11, 16] }] },
   { id: 'fraunces', paketdatei: 'standard', stuetzen: [{ breite: [0], staerke: [0, 4, 6, 10, 12, 16] }] },
   { id: 'playfair', paketdatei: 'standard', stuetzen: [{ breite: [0, 8, 16], staerke: [0, 9, 16] }] },
+  { id: 'newsreader', paketdatei: 'opsz', stuetzen: [{ breite: [0], staerke: [0, 3, 5, 6, 13, 16] }] },
+  { id: 'cinzel', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 16] }] },
+  { id: 'roboto-slab', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 4, 6, 8, 16] }] },
+  { id: 'hepta-slab', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 2, 4, 9, 12, 14, 16] }] },
+  { id: 'pixelify-sans', paketdatei: 'wght', stuetzen: [{ breite: [0], staerke: [0, 16] }] },
 ];
 
 const bereich = (von, bis) => Array.from({ length: bis - von + 1 }, (_, i) => String.fromCodePoint(von + i));
