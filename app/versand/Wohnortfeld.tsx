@@ -37,11 +37,16 @@ function meldungZu(fund: Fund | null): string {
 
 /** Was aus dem Wohnort auf der Karte wird, oder warum nichts. */
 function entfernungstext(stand: Pick<Kartenstand, 'typ' | 'sprache' | 'einstellung'>): string {
-  const { ort } = stand.einstellung;
+  const { ort, zahlen, szenen } = stand.einstellung;
   if (!ort) return 'Keine Entfernung: Es fehlt noch der Urlaubsort.';
   if (!lesePunkt(ort.breite, ort.laenge)) return 'Keine Entfernung: Dem Urlaubsort fehlen Breite und Länge.';
   const zahl = ortszahlen(stand).find(({ id }) => id === 'entfernung');
-  return zahl ? `Entfernung: „${zahl.zeile}“. Zur Wahl steht sie unter „Zahlen“.` : 'Keine Entfernung: Bis zum Urlaubsort sind es weniger als zehn Kilometer.';
+  if (!zahl) return 'Keine Entfernung: Bis zum Urlaubsort sind es weniger als zehn Kilometer.';
+  // Der Haken allein reicht nicht. Mit der letzten Zahl fällt auch der Stil „Zahlen“ weg, und er kommt nicht von selbst zurück.
+  const fehlt = !zahlen.some((wahl) => 'id' in wahl && wahl.id === zahl.id) ? 'unter „Zahlen“ fehlt der Haken'
+    : !szenen.includes('zahlen') ? 'der Stil „Zahlen“ ist nicht gewählt'
+      : '';
+  return `Entfernung: „${zahl.zeile}“.${fehlt && ` Die Zeile steht noch nicht auf der Karte, ${fehlt}.`}`;
 }
 
 /** Sucht den Wohnort des Empfängers und hält den gewählten fest. Gespeichert werden nur Name und gerundete Lage. */
