@@ -45,7 +45,7 @@ export default function Standkachel({ experiment, werte, href, ...bild }: Props)
 
   return (
     <li className="labor-kachel" data-experiment={experiment.id}>
-      {/* Vorausladen holte beim Öffnen der Übersicht schon alle sechs Einzelseiten. */}
+      {/* Vorausladen holte beim Öffnen der Übersicht schon alle Einzelseiten. */}
       <Link ref={anker} href={href} prefetch={false} className="muster-kachel" aria-label={`${experiment.name}: Bewegung und Regler öffnen`}>
         {/* Der Weg der Unschärfe steht auf der Einzelseite zur Wahl. Das Standbild entsteht immer auf dem Weg, der nichts nachlädt. */}
         <Laborbild {...bild} experiment={experiment} werte={werte} weg={STANDARD_WEG} t="ruhe" ruhig aktiv={gesehen} meldeBefund={setBefund} />

@@ -9,9 +9,9 @@
 //
 // Jede Zeile ist eine weiche Fläche. Alles läuft über `hilfen.weich`, direkt gezeichnet wird nichts.
 
-import { namenszeilen, verbindeTeile } from '../../effekte/vertrag';
+import { namenszeilen } from '../../effekte/vertrag';
 import { versalien, type Feld, type Umriss } from '../../umriss';
-import { setzeZeilen, type Zeile } from '../satz';
+import { setzeZeilen, teilungen, type Zeile } from '../satz';
 import { wahl, zahl, type Experiment } from '../vertrag';
 
 const RUHE = 2.4;
@@ -40,20 +40,6 @@ const AM_STRICH = 0.8;
 function stelleScharf(x: number): number {
   const c = Math.max(0, Math.min(1, x)) ** ANLAUF - 1;
   return 1 + (SCHWUNG + 1) * c * c * c + SCHWUNG * c * c;
-}
-
-/** Alle Arten, Namensteile der Reihe nach auf Zeilen zu verteilen. Bei höchstens vier Teilen sind das acht. */
-function teilungen(teile: readonly string[]): string[][] {
-  const arten: string[][] = [];
-  for (let schnitte = 0; schnitte < 2 ** Math.max(0, teile.length - 1); schnitte++) {
-    const zeilen: string[][] = [[]];
-    teile.forEach((teil, i) => {
-      zeilen[zeilen.length - 1].push(teil);
-      if (i < teile.length - 1 && schnitte & (1 << i)) zeilen.push([]);
-    });
-    arten.push(zeilen.map(verbindeTeile));
-  }
-  return arten;
 }
 
 /**

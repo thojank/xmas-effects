@@ -11,7 +11,7 @@ import { useLaborstand } from './useLaborstand';
 import Zeitleiste from './Zeitleiste';
 
 /**
- * Die Übersicht: je Experiment ein Standbild am Ruhepunkt. Hier bewegt sich nichts, damit sechs Experimente den
+ * Die Übersicht: je Experiment ein Standbild am Ruhepunkt. Hier bewegt sich nichts, damit die Experimente den
  * Browser nicht gemeinsam auslasten. `sprache` kommt aus der Adresse (`sprache=en`), eine Auswahl im Pult gibt es
  * noch nicht.
  */

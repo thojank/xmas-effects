@@ -1,7 +1,7 @@
 // Zeilen für Experimente, die ganze Zeilen bewegen oder weichzeichnen: einmal setzen, dann als Ganzes malen.
 
 import { kantenVon, setzeText, stelleQuer, zeichneQuer, type Feld, type Umriss } from '../umriss';
-import type { Ctx } from '../effekte/vertrag';
+import { verbindeTeile, type Ctx } from '../effekte/vertrag';
 
 export type Zeile = {
   /** Linke obere Ecke und Größe der sichtbaren Zeile im Bild, logische Pixel. */
@@ -39,4 +39,18 @@ export function setzeZeilen(umriss: Umriss, texte: readonly string[], feld: Feld
       }),
     };
   });
+}
+
+/** Alle Arten, Namensteile der Reihe nach auf Zeilen zu verteilen. Bei höchstens vier Teilen sind das acht. */
+export function teilungen(teile: readonly string[]): string[][] {
+  const arten: string[][] = [];
+  for (let schnitte = 0; schnitte < 2 ** Math.max(0, teile.length - 1); schnitte++) {
+    const zeilen: string[][] = [[]];
+    teile.forEach((teil, i) => {
+      zeilen[zeilen.length - 1].push(teil);
+      if (i < teile.length - 1 && schnitte & (1 << i)) zeilen.push([]);
+    });
+    arten.push(zeilen.map(verbindeTeile));
+  }
+  return arten;
 }
