@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import { EXPERIMENTE } from '@/components/labor/experimente';
+import { leseSprache } from '@/lib/sprache';
 import { istAngemeldet, zugangEingerichtet } from '@/lib/zugang';
 import Anmeldung from '../Anmeldung';
 import Labor from './Labor';
@@ -20,5 +21,6 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
       </div>
     );
   }
-  return <Labor anfang={leseLaborstand(await searchParams, EXPERIMENTE)} />;
+  const anfrage = await searchParams;
+  return <Labor anfang={leseLaborstand(anfrage, EXPERIMENTE)} sprache={leseSprache(anfrage.sprache)} />;
 }

@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { EXPERIMENTE } from '@/components/labor/experimente';
-import { STANDARD_SPRACHE } from '@/components/labor/texte';
+import type { Sprache } from '@/components/labor/texte';
 import { schriftZu } from '@/lib/schriften';
 import Laborgross from './Laborgross';
 import Laborkachel, { kachelId } from './Laborkachel';
@@ -11,10 +11,8 @@ import type { Laborstand } from './stand';
 import { useLaborstand } from './useLaborstand';
 import Zeitleiste from './Zeitleiste';
 
-/** Die Sprache kommt mit Stufe 2 in die Auswahl. Bis dahin gilt die eine, die `texte.ts` kennt. */
-const sprache = STANDARD_SPRACHE;
-
-export default function Labor({ anfang }: { anfang: Laborstand }) {
+/** `sprache` kommt aus der Adresse (`sprache=en`). Eine Auswahl im Pult gibt es noch nicht. */
+export default function Labor({ anfang, sprache }: { anfang: Laborstand; sprache: Sprache }) {
   const { stand, vorlage, ruhig, laedt, aendereBogen, aendereWerte, waehleWeg, zeigeGross } = useLaborstand(anfang, EXPERIMENTE, sprache);
   const { bogen, gross } = stand;
   const offen = EXPERIMENTE.find(({ id }) => id === gross);
