@@ -41,6 +41,8 @@ export default async function Seite() {
             : 'Baserow ist nicht eingerichtet. Du siehst Beispieldaten, Änderungen werden nicht gespeichert.'}
         </p>
         <p><Link href="/versand/muster">Musterbogen: alle Effekte, Schriften und Farben ansehen</Link></p>
+        {/* Ohne Vorausladen: Die Übersicht soll vom Labor nichts mitladen, auch nicht im Hintergrund. */}
+        <p><Link href="/versand/labor" prefetch={false}>Typo-Labor: Schriftexperimente mit Reglern</Link></p>
       </header>
       {fehler && <p className="meldung" role="alert">Baserow antwortet nicht wie erwartet: {fehler}</p>}
       {fehlendeFelder.length > 0 && (

@@ -1,0 +1,86 @@
+/* Typo-Labor. Rahmen, Pult, Kartenbild und Fuß kommen aus versand.css und muster.css, hier steht nur das Neue. */
+.labor { --hauch: color-mix(in srgb, var(--text) 6%, transparent); }
+.labor :is(input[type='range'], .labor-zeile code):focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* ---------- Bogen ---------- */
+.labor-bogen { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.5rem 1.25rem; margin: 0; padding: 0; list-style: none; }
+/* Schmal: Bild links, Beschreibung rechts, die Regler über die ganze Breite darunter. */
+.labor-kachel { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); align-content: start; gap: 0 1rem; min-width: 0; }
+.labor-kachel > .muster-kachel { grid-row: 1 / span 4; align-self: start; }
+.labor-kachel > .labor-pult { grid-column: 1 / -1; margin-top: 1rem; }
+.labor-kopf { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.15rem 0.75rem; }
+.labor-kopf h2, .labor-gross-kopf h2 { margin: 0; font-size: 1.25rem; line-height: 1.2; }
+.labor :is(.labor-kopf, .labor-gross-kopf) small { margin-left: 0.25rem; font-size: 0.8rem; font-weight: 400; color: var(--leise); }
+.labor-rate { font-size: 0.85rem; font-variant-numeric: tabular-nums; color: var(--gold); white-space: nowrap; }
+.labor .labor-satz { margin: 0.4rem 0 0; font-size: 0.9rem; line-height: 1.45; text-wrap: pretty; }
+.labor .labor-befund { margin: 0.4rem 0 0; font-size: 0.8rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+.labor-buehne {
+  position: absolute; left: 0; top: 0; display: block; width: calc(var(--muster-b, 390) * 1px); overflow: hidden; pointer-events: none;
+  transform-origin: 0 0; transform: scale(tan(atan2(100cqw, var(--muster-b, 390) * 1px)));
+}
+.labor-ausfall {
+  position: absolute; inset: auto 0 0; padding: 0.6rem 0.75rem; background: var(--grund); color: var(--text); border-top: 2px solid var(--gold);
+  font-size: 0.85rem; line-height: 1.4; text-align: left;
+}
+.labor-panne {
+  position: absolute; inset: 0 0 auto; padding: 0.75rem; background: var(--grund); color: var(--text); border-bottom: 2px solid var(--akzent);
+  font-size: 0.85rem; line-height: 1.4; text-align: left; overflow-wrap: anywhere;
+}
+
+/* ---------- Regler ---------- */
+.labor-pult { display: grid; gap: 0.35rem; }
+.labor-regler { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 0.75rem; }
+.labor-regler label, .labor-wahl > span { font-size: 0.85rem; color: var(--leise); }
+.labor-regler output { font-size: 0.85rem; font-variant-numeric: tabular-nums; text-align: right; }
+/* Die Höhe ist die Fläche für den Finger, der Schieber selbst bleibt schmal. */
+.labor-regler input { grid-column: 1 / -1; width: 100%; height: 2.25rem; margin: 0; accent-color: var(--gold); color-scheme: dark; cursor: pointer; border-radius: 0.3rem; }
+.labor-wahl { display: grid; gap: 0.3rem; margin-top: 0.25rem; }
+.labor-zeile { display: grid; gap: 0.5rem; margin-top: 0.5rem; }
+.labor-zeile code {
+  display: block; padding: 0.6rem 0.75rem; border-radius: 0.4rem; background: var(--hauch);
+  font-family: ui-monospace, Menlo, monospace; font-size: 0.8rem; line-height: 1.45; overflow-wrap: anywhere; user-select: all; -webkit-user-select: all;
+}
+.labor-zeile .rueckmeldung { line-height: 1.4; }
+
+/* ---------- Großansicht: die Karte in echter Größe, nichts wird verkleinert ---------- */
+html:has(.labor-gross[open]) { overflow: hidden; }
+.labor-gross {
+  width: 100%; max-width: none; height: 100%; max-height: none; margin: 0; padding: 0 0 2rem; border: 0;
+  background: var(--grund); color: var(--text); overflow: hidden auto;
+}
+.labor-gross[open] { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; justify-items: center; }
+.labor-gross-bild { order: 1; width: calc(var(--labor-b) * 1px); max-width: 100%; }
+.labor-gross .muster-karte { border-radius: 0; }
+/* Schmal steht der Kopf über der Karte, alles andere darunter. */
+.labor-gross-seite { display: contents; }
+.labor-gross-seite > * { order: 2; width: 100%; max-width: 26rem; padding-inline: 1rem; }
+.labor-gross-kopf { order: 0; display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding-block: 0.5rem; }
+.labor-gross-kopf .taste { min-height: 2.75rem; }
+.labor .labor-rate-gross { order: 0; margin: 0 0 0.5rem; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.labor-gross .labor-satz { margin-top: 1rem; }
+.labor-gross .labor-pult { margin-top: 1rem; }
+.labor-fuss { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-top: 1rem; }
+
+@media (hover: hover) {
+  .labor .taste:not([aria-disabled='true']):hover { border-color: var(--text); }
+}
+@media (min-width: 40rem) {
+  .labor-bogen { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+  .labor-kachel { grid-template-columns: minmax(0, 1fr); }
+  .labor-kachel > .muster-kachel { grid-row: auto; }
+  .labor-kopf { margin-top: 0.75rem; }
+}
+@media (min-width: 60rem) {
+  .labor-gross { padding: 1rem 1.5rem; }
+  .labor-gross[open] { grid-template-columns: auto minmax(18rem, 26rem); justify-content: center; justify-items: stretch; gap: 0 2.5rem; }
+  .labor-gross-bild { order: 0; }
+  .labor-gross .muster-karte { border-radius: 0.5rem; }
+  .labor-gross-seite { display: block; }
+  .labor-gross-seite > * { padding-inline: 0; }
+  .labor-gross-kopf { padding-block: 0 0.5rem; }
+}
+
+/* ---------- Prüfseite für Unschärfe ---------- */
+.labor-szene + .labor-szene { margin-top: 3rem; }
+.labor-szene > h2 { margin: 1rem 0 0; font-size: 1.4rem; line-height: 1.2; }
+.labor-szene > .labor-pult { max-width: 26rem; margin: 1rem 0 1.5rem; }

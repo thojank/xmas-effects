@@ -13,6 +13,7 @@ Persönliche Weihnachtskarte im Browser: Plakate aus bewegter Schrift, ein Kurzl
 | `/versand/<id>` | Karte gestalten, mit Live-Vorschau. Ebenfalls geschützt. |
 | `/versand/miniatur/<id>` | Miniatur der Karte für die Übersicht, als SVG. Liest nur und zählt nie als Aufruf. Ohne Anmeldung kommt 404. |
 | `/versand/muster` | Musterbogen: Auftakt, Schluss und alle sechs Effekte nebeneinander, zum Prüfen von Name, Schrift und Farben. Ebenfalls geschützt, ohne Zugriff auf Baserow. |
+| `/versand/labor` | Typo-Labor: Schriftexperimente mit Reglern, neben der Karte. Dazu `/versand/labor/unschaerfe`, die Prüfseite für Unschärfe auf vier Wegen. Geschützt, ohne Zugriff auf Baserow. |
 
 Unbekannte Codes zeigen „Nicht gefunden“, ebenfalls in der Sprache des Browsers. Keine Seite soll in Suchmaschinen auftauchen, alle stehen auf `noindex`.
 
@@ -205,6 +206,17 @@ Jede Karte hat eine Schrift für alle Plakate. Zur Wahl stehen 13: Bricolage Gro
 
 `/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist.
 
+
+### Typo-Labor
+
+`/versand/labor` zeigt Schriftexperimente, die es in keiner Karte gibt. `BAUSTEINE`, `components/szenen.ts` und die sechs Effekte kennen das Labor nicht.
+
+- Jedes Experiment ist eine Datei unter `components/labor/experimente/` und hält den Vertrag der Effekte ein, damit es später in die Karte wandern kann. Die Anleitung steht am Kopf von `components/labor/vertrag.ts`, das Register in `components/labor/experimente.ts`.
+- Je Kachel: drei bis fünf Regler, die Werte als Zeile zum Kopieren (`feld: dichte=24 fleck=0.3 tempo=1 kante=0.35`), die gemessene Bildrate und die Rechenzeit je Bild. Ein Tipp zeigt das Experiment in voller Kartengröße, dort zählt die Messung.
+- Alles steht in der Adresse: `name`, `schrift`, Farben und `format` wie im Musterbogen, dazu `feld.dichte=28`, `gross=feld`, `t=<Sekunden>` oder `t=ruhe`. Dieselbe Adresse zeigt dasselbe Bild.
+- Unschärfe läuft über eine Schnittstelle mit vier Wegen (`components/labor/unschaerfe/vertrag.ts`): `stufen` (Standard, lädt nichts nach), `filter`, `css` und `webgl`. Der Weg steht je Experiment in der Adresse, etwa `walze.weg=webgl`. `/versand/labor/unschaerfe` zeigt dieselbe Szene auf allen vier Wegen.
+- three.js lädt nur hier und erst, wenn eine Kachel den Weg `webgl` wählt. Fehlt WebGL oder geht der Kontext verloren, zeigt die Kachel das Standbild des Ruhepunkts.
+- Gruß und Stichworte der Experimente kommen aus `components/labor/texte.ts`, der einen Stelle für weitere Sprachen.
 
 ## KI
 

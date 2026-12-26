@@ -24,3 +24,11 @@ Don't add a component, form or state library, and don't use another design syste
 - Only on `/versand`, never on the card or any other page. Only `app/versand/Tabelle.tsx` imports it, and `VersandListe.tsx` loads that file with `next/dynamic` from 720 px.
 - Register single modules, only those the table needs. Never register `AllCommunityModule`.
 - Its look comes from the variables in `app/versand/versand.css`, never from a stock AG Grid theme.
+
+three.js is the second exception, for the type lab only:
+
+- Only under `/versand/labor`, never on the card and never on the dispatch overview. Only `components/labor/unschaerfe/webgl.ts` imports it.
+- It is loaded on demand with a dynamic `import()` (`components/labor/unschaerfe/wege.ts`), only when a tile chooses the way `webgl` or an experiment really needs it. Never import it statically from a page, the lab frame or an experiment.
+- Import named exports, not the whole namespace, so the chunk stays small. `@types/three` is a dev dependency.
+- If WebGL is missing or the context is lost, the tile shows the still image of the rest point, drawn in 2D.
+- Type in WebGL comes from the outlines, drawn onto a canvas and used as a texture. Never use a fallback font.
