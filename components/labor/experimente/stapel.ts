@@ -180,9 +180,9 @@ export const stapel: Experiment = {
       periode,
       ruhe,
       standbild: (ruhe.von + ruhe.bis) / 2,
-      baue: ({ feld: f, umriss, name }) => {
+      baue: ({ feld: f, umriss, name, sprache }) => {
         const { versal } = umriss.masse;
-        const satz = setzeText(umriss, versalien(umriss, name));
+        const satz = setzeText(umriss, versalien(umriss, name, sprache));
         const zeile: Zeile = { satz, formen: satz.zeichen.map((z) => mischeZeichen(z, 0, 0)), x: new Float32Array(satz.zeichen.length), links: 0, rechts: 0 };
         if (!zeile.formen.some((form) => form.p)) return { zeichne: () => undefined };
 

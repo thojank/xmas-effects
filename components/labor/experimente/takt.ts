@@ -140,7 +140,7 @@ export const takt: Experiment = {
       periode,
       ruhe,
       standbild: (ruhe.von + ruhe.bis) / 2,
-      baue: ({ feld: f, umriss, name, worte }) => {
+      baue: ({ feld: f, umriss, name, worte, sprache }) => {
         const { versal } = umriss.masse;
         const W = f.w + 2 * f.x;
         const mitBreite = umriss.hatBreite;
@@ -196,11 +196,11 @@ export const takt: Experiment = {
         const blaetter: Blatt[] = plaetze.map(({ stelle: nr, art, schlaege }, i) => {
           const dabei = worte.length === 0 || worte.includes(stichworte[nr]);
           const wort = dabei ? stichworte[nr] : eigene[i % eigene.length];
-          const blatt: Blatt = { art: dabei ? art : 'schlag', von, dauer: schlaege * schlag, zeilen: setze([versalien(umriss, wort)]), name: false, wort };
+          const blatt: Blatt = { art: dabei ? art : 'schlag', von, dauer: schlaege * schlag, zeilen: setze([versalien(umriss, wort, sprache)]), name: false, wort };
           von += blatt.dauer;
           return blatt;
         });
-        blaetter.push({ art: 'schlag', von, dauer: periode - von, zeilen: setze(namenszeilen(versalien(umriss, name))), name: true, wort: name });
+        blaetter.push({ art: 'schlag', von, dauer: periode - von, zeilen: setze(namenszeilen(versalien(umriss, name, sprache))), name: true, wort: name });
 
         /** Rest des Wegs für ein Blatt, `seit` Sekunden nach seinem Schnitt. */
         const restweg = (art: Art, seit: number, dauer: number): number => {

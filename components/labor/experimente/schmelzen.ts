@@ -137,10 +137,10 @@ export const schmelzen: Experiment = {
       periode,
       ruhe,
       standbild: (ruhe.von + ruhe.bis) / 2,
-      baue: ({ feld, umriss, name }) => {
+      baue: ({ feld, umriss, name, sprache }) => {
         const raum = { x: 0, y: 0, w: feld.w, h: Math.max(1, feld.h - FUSSLUFT * radius) };
-        const grusszeilen = setzeZeilen(umriss, gruss.map((zeile) => versalien(umriss, zeile)), raum, STAERKE);
-        const namen = setzeZeilen(umriss, namenszeilen(versalien(umriss, name)), raum, STAERKE);
+        const grusszeilen = setzeZeilen(umriss, gruss.map((zeile) => versalien(umriss, zeile, sprache)), raum, STAERKE);
+        const namen = setzeZeilen(umriss, namenszeilen(versalien(umriss, name, sprache)), raum, STAERKE);
         const unten = (zeilen: readonly Zeile[]) => Math.max(0, ...zeilen.map((zeile) => zeile.y + zeile.hoehe));
         const hoehe = Math.max(1, unten(grusszeilen), unten(namen));
         const form = baueUebergang(weich, feld.w, hoehe, maleBlock(grusszeilen, feld.w, hoehe), maleBlock(namen, feld.w, hoehe), radius);
