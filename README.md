@@ -6,7 +6,7 @@ Persönliche Weihnachtskarte im Browser: Plakate aus bewegter Schrift, ein Kurzl
 
 | Adresse | Zweck |
 |---|---|
-| `/` | Allgemeine Karte ohne Namen. Kein „Danke“, zählt nicht. |
+| `/` | Allgemeine Karte ohne Namen, in der Sprache des Browsers: Englisch, Spanisch, sonst Deutsch. Kein „Danke“, zählt nicht. |
 | `/<code>` | Karte einer Person oder Familie, mit eigenem Vorschaubild für Messenger |
 | `/fuer/<kuerzel>` | Alte Links. Leitet auf `/<code>` weiter. |
 | `/versand` | Übersicht: anlegen, suchen, Link kopieren, Status sehen. Geschützt mit `VERSAND_CODE`. |
@@ -14,7 +14,7 @@ Persönliche Weihnachtskarte im Browser: Plakate aus bewegter Schrift, ein Kurzl
 | `/versand/miniatur/<id>` | Miniatur der Karte für die Übersicht, als SVG. Liest nur und zählt nie als Aufruf. Ohne Anmeldung kommt 404. |
 | `/versand/muster` | Musterbogen: Auftakt, Schluss und alle sechs Effekte nebeneinander, zum Prüfen von Name, Schrift und Farben. Ebenfalls geschützt, ohne Zugriff auf Baserow. |
 
-Unbekannte Codes zeigen „Nicht gefunden“. Keine Seite soll in Suchmaschinen auftauchen, alle stehen auf `noindex`.
+Unbekannte Codes zeigen „Nicht gefunden“, ebenfalls in der Sprache des Browsers. Keine Seite soll in Suchmaschinen auftauchen, alle stehen auf `noindex`.
 
 ## Ablauf
 
@@ -34,12 +34,25 @@ Auf der Karte:
 
 Wischen geht in beide Richtungen, am Rechner auch mit den Pfeiltasten. Nichts läuft von selbst weiter. Wer am Gerät reduzierte Bewegung eingestellt hat, sieht jedes Plakat als Standbild.
 
+## Sprachen
+
+Jede Karte gibt es auf Deutsch, Englisch und Spanisch. Die Sprache gehört zum Empfänger, der Kurzlink bleibt `/<code>`.
+
+- Gewählt wird beim Anlegen und in der Gestaltung unter „Angaben“. Die Vorschau folgt sofort.
+- Übersetzt ist alles, was der Empfänger sieht oder hört: Gruß, Standard-Anschreiben, Sprüche, Standard-Stichworte, Hinweise, Knöpfe, Antwortformular, Absenderzeile, Titel und Beschreibung des Links, die Zeile im Vorschaubild und `lang`.
+- Was du selbst tippst, bleibt, wie es ist: eigenes Anschreiben, eigener Spruch, Gruß am Schluss und Stichworte.
+- Spanisch spricht mit „tú“ und „vosotros“ an, nie mit „usted“. Das große ẞ gibt es nur auf deutschen Karten.
+- Die Texte stehen in `lib/woerterbuch.ts`, je Sprache mit denselben Schlüsseln. Vorlage ist `docs/texte-v2.md`.
+- Voraussetzung ist das Feld `Sprache` in Baserow. Ohne das Feld bleiben alle Karten deutsch, die Wahl ist gesperrt, und die Versandseite nennt das fehlende Feld.
+- `NEXT_PUBLIC_ABSENDER` gilt nur für deutsche Karten. Englisch und Spanisch nehmen die Namenszeile aus dem Wörterbuch.
+- Die Versandseite selbst bleibt deutsch.
+
 ## Übersicht
 
-Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Liste. Kopf, Filter, Suche und Kurzlinks sind in beiden gleich.
+Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Liste. Kopf, Filter, Suche und Kurzlinks sind in beiden gleich. Die Liste nennt die Sprache nur, wenn sie nicht Deutsch ist.
 
 - **Filter**: Die sechs Zahlen im Kopf filtern nach Status. Sie zählen immer alle Empfänger, auch während einer Suche.
-- **Suche**: findet Teile von Name, Notiz und Antwort. Groß- und Kleinschreibung zählt nicht. Suche und Filter wirken zusammen.
+- **Suche**: findet Teile von Name, Notiz und Antwort, dazu die Sprache ab drei Buchstaben vom Wortanfang, also „eng“ oder „Spanisch“. Groß- und Kleinschreibung zählt nicht. Suche und Filter wirken zusammen.
 - **Startordnung**: Karten mit Antwort stehen oben, die jüngste zuerst, danach gilt die Reihenfolge aus Baserow.
 - **Halten**: Nach „Kopieren“ oder „Verschickt“ bleibt die Zeile an ihrem Platz, auch wenn sie nicht mehr zum Filter passt. Erst ein neuer Filter, eine neue Suche oder eine neue Sortierung ordnet neu. Ein erneuter Klick auf denselben Filter genügt.
 - **Antworten**: Passt eine Antwort nicht in zwei Zeilen, öffnet ein Klick den ganzen Text.
@@ -47,7 +60,7 @@ Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Li
 Nur in der Tabelle:
 
 - **Festgehaltener Name**: „Name“ steht ganz links und bleibt beim seitlichen Rollen stehen. Mit den Standardbreiten sind Name, Karte, Status und Kurzlink ab 720 px ohne Rollen zu sehen.
-- **Sortieren**: Ein Klick auf den Spaltenkopf sortiert aufsteigend, der zweite absteigend, der dritte stellt die Startordnung wieder her. Leere Werte stehen immer am Ende. „Karte“, „Kurzlink“ und „Telefon“ lassen sich nicht sortieren.
+- **Sortieren**: Ein Klick auf den Spaltenkopf sortiert aufsteigend, der zweite absteigend, der dritte stellt die Startordnung wieder her. Leere Werte stehen immer am Ende. „Karte“, „Kurzlink“ und „Telefon“ lassen sich nicht sortieren. „Sprache“ steht gleich nach dem Kurzlink.
 - **Spalten**: Der Knopf neben der Suche blendet Spalten ein und aus, nur „Name“ bleibt immer stehen. „Notiz“ und „Telefon“ sind anfangs ausgeblendet. Auswahl und Breiten merkt sich der Browser unter dem Schlüssel `versand-spalten`. Filter, Suche und Sortierung beginnen bei jedem Laden neu.
 
 **Miniaturen** zeigen den Auftakt als Standbild, in Schrift und Farben der Karte. Der Browser behält sie, bis sich Name, Schrift oder Farben ändern. Gleichzeitig geladene Miniaturen teilen sich einen Lesevorgang in Baserow. Lädt ein Bild nicht, steht dort eine Fläche in der Grundfarbe der Karte, und der Link zur Gestaltung geht weiter.
@@ -70,7 +83,7 @@ Mit ausgefülltem `BASEROW_TOKEN` arbeitet auch der lokale Start mit der echten 
 | `BASEROW_TABLE_GRUESSE` | Nummer der Tabelle |
 | `VERSAND_CODE` | Zugangscode für `/versand`. Fehlt er, ist die Seite lokal offen und im Betrieb gesperrt. |
 | `NEXT_PUBLIC_BASIS_URL` | Öffentliche Adresse, Anfang aller Kurzlinks |
-| `NEXT_PUBLIC_ABSENDER` | Namenszeile auf der Karte. Fehlt sie, gilt „Die Jankowskis: Claudia, Thorsten, Arthur, Richard“. |
+| `NEXT_PUBLIC_ABSENDER` | Namenszeile auf deutschen Karten. Fehlt sie, gilt „Die Jankowskis: Claudia, Thorsten, Arthur, Richard“. |
 | `OPENROUTER_API_KEY` | Schlüssel für die KI, freiwillig. Fehlt er, sind nur die KI-Knöpfe gesperrt. |
 | `MODELL_ID` | Modell bei OpenRouter, freiwillig. Fehlt sie, gilt `openrouter/auto`. |
 
@@ -78,12 +91,13 @@ Auf Vercel stehen dieselben Variablen. Die beiden mit `NEXT_PUBLIC_` wirken erst
 
 ## Baserow-Tabelle
 
-Sechzehn Felder, alle als Text:
+Siebzehn Felder, alle als Text:
 
 | Feld | Typ | Inhalt |
 |---|---|---|
 | `Name` | Einzeiliger Text | Steht groß auf der Karte, also „Claudia“ oder „Familie Müller“ |
 | `Typ` | Einzeiliger Text | `Person` ergibt „dir“, `Familie` ergibt „euch“. Leer zählt als Familie. |
+| `Sprache` | Einzeiliger Text | `de`, `en` oder `es`. Leer zählt als Deutsch. Fehlt das Feld, bleiben alle Karten deutsch. |
 | `Telefon` | Einzeiliger Text | Freiwillig, nur für dich |
 | `Link` | Einzeiliger Text | Link zur Person, freiwillig. Material für die KI. |
 | `Kuerzel` | Einzeiliger Text | Code des Kurzlinks. Leer lassen, die Versandseite vergibt ihn. |
@@ -149,12 +163,12 @@ Greift eine der ersten beiden Sperren, nennt die Versandseite den Grund.
 
 Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Beide wandern zusammen. Jede Änderung erscheint sofort in der Vorschau, der Link zeigt sie erst nach „Speichern“.
 
-- **Auftakt**: Farben, Schrift, Schnee und sieben Eigenschaften, dazu Name, Ansprache, Link, Telefon, Stichworte und Notizen.
+- **Auftakt**: Farben, Schrift, Schnee und sieben Eigenschaften, dazu Name, Ansprache, Sprache, Link, Telefon, Stichworte und Notizen.
   - Stichworte laufen auf der Karte in Textbaum, Kreis und Kugel mit.
   - Notizen sind nur für die KI. Sie stehen im Feld `Karte`, nicht im Feld `Notiz`.
-- **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit der Ansprache.
+- **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit Ansprache und Sprache.
 - **Szenen**: sechs Effekte, siehe unten. Neue Karten beginnen mit allen sechs in der Reihenfolge Textbaum, Kreis, Echo, Kugel, Schwerkraft, Zusammenfinden. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
-- **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
+- **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Die Liste steht in der Sprache der Karte. Fehlt ein gewählter Spruch in einer Sprache, zeigt die Karte den Spruch, der zum Effekt gehört. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
 - **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI. Änderungen von Hand nimmt es nicht zurück.
 
@@ -187,9 +201,9 @@ Jede Karte hat eine Schrift für alle Plakate. Zur Wahl stehen 13: Bricolage Gro
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch.
 
-`/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`.
+`/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist.
 
 
 ## KI
@@ -198,14 +212,16 @@ Beide Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 
 | Knopf | Was er ändert | Was hinausgeht |
 |---|---|---|
-| „KI ändern lassen“ | Szenen, Sprüche, Farben, Schrift, Eigenschaften, Stichworte, Anschreiben, Gruß | Name, „dir“ oder „euch“, Link als Text, Notizen der Gestaltungsseite, der aktuelle Stand dieser Felder und deine Anweisung |
-| „Mit KI verbessern“ | nur das Anschreiben | das Anschreiben und „dir“ oder „euch“ |
+| „KI ändern lassen“ | Szenen, Sprüche, Farben, Schrift, Eigenschaften, Stichworte, Anschreiben, Gruß | Name, Sprache, „dir“ oder „euch“, Link als Text, Notizen der Gestaltungsseite, der aktuelle Stand dieser Felder und deine Anweisung |
+| „Mit KI verbessern“ | nur das Anschreiben | das Anschreiben, die Sprache und „dir“ oder „euch“ |
 
 - Telefon, Kurzcode und das Baserow-Feld `Notiz` gehen nie hinaus.
 - Den Link ruft die App nicht ab. Was das Modell über die Person wissen soll, gehört in die Notizen.
 - Ohne Anweisung macht die KI einen freien Vorschlag.
 - Das Ergebnis ist erst nach „Speichern“ fest. Unbrauchbare Antworten werden verworfen, dann bleibt alles, wie es war. Ist nur eine einzelne Farbe oder die Schrift ungültig, bleibt dort der bisherige Wert.
 - Den Schalter für Schnee ändert die KI nicht.
+- Texte kommen in der Sprache der Karte zurück. Zur Wahl stehen der KI nur Sprüche, die es in dieser Sprache gibt.
+- `npm run ki:check -- --sprache=es` (auch `de`, `en`, `alle`) schickt die echten Aufträge mit erfundenen Namen los und gibt die Antworten zum Lesen aus.
 
 ## Mit Beispieldaten prüfen
 
@@ -213,13 +229,15 @@ Beide Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 BASEROW_TOKEN= VERSAND_CODE= OPENROUTER_API_KEY= npm run dev
 ```
 
-Die leeren Werte schlagen `.env.local`. Die App läuft dann mit drei Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
+Die leeren Werte schlagen `.env.local`. Die App läuft dann mit sieben Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
 
 - `/k7m3xq`: Mara, Person, Standardkarte. Diese Seite zuerst öffnen. Kommt „Nicht gefunden“, läuft die App mit echten Daten.
 - `/versand`: Übersicht, oben steht „Du siehst Beispieldaten“
 - `/versand/muster`: Musterbogen, arbeitet immer ohne echte Daten
 - `/fuer/mueller-h4tz`: Familie Müller, alter Link
 - `/fuer/jonas-p7wd`: Jonas Beispiel, alte Karte mit eigenen Sprüchen
+- `/emc4rt` und `/hrt7fy`: Emily Carter und The Hartley Family, englisch
+- `/ucm8ra` und `/rtg9fa`: Lucía Romero und Familia Ortega, spanisch
 
 Ist `NEXT_PUBLIC_BASIS_URL` gesetzt, beginnen die Kurzlinks in der Übersicht damit. Für die Beispiele nur den Code übernehmen und an `http://localhost:3000/` hängen.
 
@@ -256,8 +274,7 @@ Karten, bei denen nie Szenen gespeichert wurden, zeigen danach sechs statt drei 
 
 ## Anpassen
 
-- Sprüche: `lib/sprueche.ts`. Texte lassen sich ändern, die IDs nicht, weil gespeicherte Karten darauf verweisen.
-- Standardanschreiben: `lib/text.ts`
+- Sprüche und alle anderen festen Texte: `lib/woerterbuch.ts`. Texte lassen sich ändern, die IDs nicht, weil gespeicherte Karten darauf verweisen.
 - Farbvorlagen und Kontrastgrenze: `lib/farben.ts`
 - Liste der Schriften: `lib/schriften.ts`
 - Eigenschaften, Liste der Effekte und Umrechnung alter Karten: `lib/karte.ts`
@@ -280,7 +297,7 @@ Die Plakate zeichnen keine Schriftdateien, sondern vorab berechnete Umrisse. Die
 
 ### Neuer Effekt
 
-1. In `lib/karte.ts` unter `BAUSTEINE` eintragen: `id`, `name`, `familie`, `spruch` und `text`. Dazu in `HINWEISE` ein Satz unter dem Plakat, falls man etwas tun kann.
+1. In `lib/karte.ts` unter `BAUSTEINE` eintragen: `id`, `name`, `familie`, `spruch` und `text`. Dazu in `HINWEISE` der Schlüssel eines Satzes unter dem Plakat, falls man etwas tun kann. Der Satz selbst steht je Sprache im Wörterbuch.
 2. Eine Datei in `components/effekte/` anlegen, nach dem Vertrag in `components/effekte/vertrag.ts`. `baue` rechnet einmal vor, `zeichne` malt nur. Die Schleife dauert neun Sekunden und endet, wie sie beginnt. In der Ruhezeit steht der Name lesbar.
 3. In `components/szenen.ts` im `REGISTER` eintragen. Fehlt der Eintrag, schlägt der Build fehl.
 4. Im Musterbogen in mehreren Schriften, hoch und quer, ansehen.
