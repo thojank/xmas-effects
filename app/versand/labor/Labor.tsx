@@ -15,7 +15,7 @@ import Zeitleiste from './Zeitleiste';
 const sprache = STANDARD_SPRACHE;
 
 export default function Labor({ anfang }: { anfang: Laborstand }) {
-  const { stand, vorlage, ruhig, laedt, aendereBogen, aendereWerte, zeigeGross } = useLaborstand(anfang, EXPERIMENTE, sprache);
+  const { stand, vorlage, ruhig, laedt, aendereBogen, aendereWerte, waehleWeg, zeigeGross } = useLaborstand(anfang, EXPERIMENTE, sprache);
   const { bogen, gross } = stand;
   const offen = EXPERIMENTE.find(({ id }) => id === gross);
   const bild = { vorlage, farben: bogen.farben, sprache, t: bogen.t, ruhig, format: bogen.format };
@@ -35,7 +35,9 @@ export default function Labor({ anfang }: { anfang: Laborstand }) {
       <Pult bogen={bogen} aendere={aendereBogen} />
 
       <main>
-        <Zeitleiste bogen={bogen} ruhig={ruhig} aendere={aendereBogen} />
+        <Zeitleiste bogen={bogen} ruhig={ruhig} aendere={aendereBogen}>
+          <Link href="/versand/labor/unschaerfe" prefetch={false}>Unschärfe prüfen: vier Wege im Vergleich</Link>
+        </Zeitleiste>
         <div role="status">
           {vorlage && !vorlage.umriss && (
             <p className="meldung">Die Umrisse für {schriftZu(vorlage.schrift).name} ließen sich nicht laden. Zu sehen ist das Ersatzplakat.</p>
@@ -49,6 +51,8 @@ export default function Labor({ anfang }: { anfang: Laborstand }) {
               experiment={experiment}
               werte={stand.werte[experiment.id]}
               aendere={(werte) => aendereWerte(experiment, werte)}
+              weg={stand.wege[experiment.id]}
+              waehleWeg={(weg) => waehleWeg(experiment, weg)}
               verdeckt={gross !== null}
               oeffne={() => zeigeGross(experiment.id)}
             />
@@ -63,6 +67,8 @@ export default function Labor({ anfang }: { anfang: Laborstand }) {
           experiment={offen}
           werte={stand.werte[offen.id]}
           aendere={(werte) => aendereWerte(offen, werte)}
+          weg={stand.wege[offen.id]}
+          waehleWeg={(weg) => waehleWeg(offen, weg)}
           geschlossen={() => {
             zeigeGross(null);
             document.getElementById(kachelId(offen.id))?.focus();

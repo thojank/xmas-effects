@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
+import type { Weg } from '@/components/labor/unschaerfe/vertrag';
+import { WEGE } from '@/components/labor/unschaerfe/wege';
 import { alsZeile, standardwerte, type Experiment, type Werte } from '@/components/labor/vertrag';
 
 type Props = {
@@ -8,15 +10,18 @@ type Props = {
   werte: Werte;
   /** Bekommt ungeprüfte Werte, geprüft wird beim Übernehmen in den Stand. */
   aendere: (werte: Readonly<Record<string, number | string>>) => void;
+  weg: Weg;
+  /** Fehlt bei Kacheln, deren Weg feststeht. */
+  waehleWeg?: (weg: Weg) => void;
 };
 
 /** Die Stellschrauben eines Experiments, dazu die Werte als eine Zeile zum Kopieren. */
-export default function Reglerpult({ experiment, werte, aendere }: Props) {
+export default function Reglerpult({ experiment, werte, aendere, weg, waehleWeg }: Props) {
   const gruppe = useId();
   const zeilentext = useRef<HTMLElement>(null);
   const [meldung, setMeldung] = useState('');
   const [kopien, setKopien] = useState(0);
-  const zeile = alsZeile(experiment, werte);
+  const zeile = alsZeile(experiment, werte, experiment.weich ? { weg } : {});
   const standard = standardwerte(experiment);
   const verstellt = Object.entries(standard).some(([id, wert]) => werte[id] !== wert);
 
@@ -71,6 +76,16 @@ export default function Reglerpult({ experiment, werte, aendere }: Props) {
           </div>
         </div>
       ))}
+      {experiment.weich && waehleWeg && (
+        <div className="labor-wahl" role="group" aria-labelledby={`${gruppe}-weg`}>
+          <span id={`${gruppe}-weg`}>Weg der Unschärfe</span>
+          <div className="chips">
+            {WEGE.map((wahl) => (
+              <button key={wahl.weg} type="button" className="chip" aria-pressed={wahl.weg === weg} title={wahl.text} onClick={() => waehleWeg(wahl.weg)}>{wahl.name}</button>
+            ))}
+          </div>
+        </div>
+      )}
       <div className="labor-zeile">
         <code ref={zeilentext}>{zeile}</code>
         <div className="tasten">

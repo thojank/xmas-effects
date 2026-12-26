@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import type { Sprache } from '@/components/labor/texte';
+import type { Weg } from '@/components/labor/unschaerfe/vertrag';
 import type { Experiment, Werte } from '@/components/labor/vertrag';
 import type { Farben } from '@/lib/farben';
 import type { Vorlage } from '../muster/Kartenbild';
@@ -23,15 +24,24 @@ type Props = Bildangaben & {
   experiment: Experiment;
   werte: Werte;
   aendere: (werte: Readonly<Record<string, number | string>>) => void;
+  weg: Weg;
+  /** Fehlt, wo der Weg feststeht, etwa auf der Prüfseite. */
+  waehleWeg?: (weg: Weg) => void;
   /** Eine Großansicht liegt darüber. */
   verdeckt: boolean;
   oeffne: () => void;
+  /** Überschrift der Kachel, wenn sie nicht nach dem Experiment heißt. */
+  titel?: string;
+  /** Ein Satz unter der Überschrift statt des Satzes zum Experiment. */
+  text?: string;
+  /** Ohne Regler, etwa wenn mehrere Kacheln dasselbe Experiment zeigen und die Regler darüber stehen. */
+  ohneRegler?: boolean;
 };
 
 /** Nach der Großansicht geht der Fokus an diese Stelle zurück, auch wenn sie aus der Adresse kam. */
-export const kachelId = (experiment: string) => `labor-${experiment}`;
+export const kachelId = (experiment: string, weg?: Weg) => `labor-${experiment}${weg ? `-${weg}` : ''}`;
 
-export default function Laborkachel({ experiment, werte, aendere, verdeckt, oeffne, ...bild }: Props) {
+export default function Laborkachel({ experiment, werte, aendere, weg, waehleWeg, verdeckt, oeffne, titel, text, ohneRegler = false, ...bild }: Props) {
   const knopf = useRef<HTMLButtonElement>(null);
   const rate = useRef<HTMLSpanElement>(null);
   const [sichtbar, setSichtbar] = useState(false);
@@ -45,25 +55,25 @@ export default function Laborkachel({ experiment, werte, aendere, verdeckt, oeff
   }, []);
 
   return (
-    <li className="labor-kachel" data-experiment={experiment.id}>
+    <li className="labor-kachel" data-experiment={experiment.id} data-weg={weg}>
       <button
         ref={knopf}
-        id={kachelId(experiment.id)}
+        id={kachelId(experiment.id, waehleWeg ? undefined : weg)}
         type="button"
         className="muster-kachel"
         aria-haspopup="dialog"
-        aria-label={`${experiment.name} in voller Kartengröße zeigen`}
+        aria-label={`${titel ?? experiment.name} in voller Kartengröße zeigen`}
         onClick={oeffne}
       >
-        <Laborbild {...bild} experiment={experiment} werte={werte} aktiv={sichtbar && !verdeckt} anzeige={rate} meldeBefund={setBefund} />
+        <Laborbild {...bild} experiment={experiment} werte={werte} weg={weg} aktiv={sichtbar && !verdeckt} anzeige={rate} meldeBefund={setBefund} />
       </button>
       <div className="labor-kopf">
-        <h2>{experiment.name} <small>{experiment.punkt}</small></h2>
+        <h2>{titel ?? experiment.name} <small>{experiment.punkt}</small></h2>
         <span className="labor-rate" ref={rate} />
       </div>
-      <p className="labor-satz">{experiment.satz}</p>
+      <p className="labor-satz">{text ?? experiment.satz}</p>
       {befund && <p className="labor-befund">{befund}</p>}
-      <Reglerpult experiment={experiment} werte={werte} aendere={aendere} />
+      {!ohneRegler && <Reglerpult experiment={experiment} werte={werte} aendere={aendere} weg={weg} waehleWeg={waehleWeg} />}
     </li>
   );
 }

@@ -4,7 +4,10 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties, RefObject } from 'react';
 import { baueLaborplakat, type Laborplakat } from '@/components/labor/plakat';
 import { laborTexte, type Sprache } from '@/components/labor/texte';
-import type { Experiment, Werte } from '@/components/labor/vertrag';
+import { baueStufenwerk } from '@/components/labor/unschaerfe/stufen';
+import type { Weg, Weichwerk } from '@/components/labor/unschaerfe/vertrag';
+import { ladeWeg, wegName } from '@/components/labor/unschaerfe/wege';
+import type { Experiment, Hilfen, Werte } from '@/components/labor/vertrag';
 import { plakatFeld, richteLeinwand, spuleVor, zeichneBild, type Augenblick } from '@/components/szenen';
 import type { Farben } from '@/lib/farben';
 import { absenderTeile } from '@/lib/text';
@@ -27,6 +30,8 @@ type Props = {
   /** `akzent` darf leer sein, dann gilt die Schriftfarbe. */
   farben: Farben;
   sprache: Sprache;
+  /** Weg der Unschärfe. Ohne Bedeutung für Experimente, die `hilfen.weich` nicht benutzen. */
+  weg: Weg;
   t: Zeitwahl;
   /** Reduzierte Bewegung. */
   ruhig: boolean;
@@ -49,7 +54,12 @@ type Szene = {
   uhr: number;
   /** Bis hierher ist die Physik für ein festes Bild vorgerechnet, `null` nach laufender Bewegung. */
   fest: number | null;
+  /** Der Weg fiel aus, zu sehen ist das Standbild des Ruhepunkts in 2D. */
+  ersatz: boolean;
 };
+
+/** Ein Weg, der auf diesem Gerät nicht geht, und warum. */
+type Ausfall = { weg: Weg; grund: string };
 
 /** Über so viele Millisekunden wird die Bildrate gemittelt. */
 const MESSFENSTER = 1000;
@@ -61,10 +71,12 @@ const alsZahl = (wert: number, stellen: number) => wert.toFixed(stellen).replace
 const fehlertext = (fehler: unknown) => (fehler instanceof Error ? fehler.message : String(fehler));
 
 /** Ein Experiment in Kartengröße, verkleinert auf die Breite des Elternelements. Nur `span`, passt in Knöpfe. */
-export default function Laborbild({ experiment, werte, vorlage, farben, sprache, t, ruhig, aktiv, format, anzeige, meldeBefund, griff }: Props) {
+export default function Laborbild({ experiment, werte, vorlage, farben, sprache, weg, t, ruhig, aktiv, format, anzeige, meldeBefund, griff }: Props) {
   const { b: BREITE, h: HOEHE } = format;
   const leinwand = useRef<HTMLCanvasElement>(null);
   const fuss = useRef<HTMLSpanElement>(null);
+  const buehne = useRef<HTMLSpanElement>(null);
+  const [ausfall, setAusfall] = useState<Ausfall | null>(null);
   const [masse, setMasse] = useState<{ breite: number; fuss: number } | null>(null);
   const [szene, setSzene] = useState<Szene | null>(null);
   const [panne, setPanne] = useState('');
@@ -94,38 +106,86 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
     maleFest.current?.();
   }, [bildfarben]);
 
-  // Bauen: bei neuer Größe, neuem Namen, neuer Schrift und nach jedem Regler. Nur, solange die Kachel zu sehen ist.
+  // Bauen: bei neuer Größe, neuem Namen, neuer Schrift, neuem Weg und nach jedem Regler. Nur, solange die Kachel zu sehen ist.
   useEffect(() => {
     const cv = leinwand.current;
     if (!aktiv || !cv || !masse?.breite || !vorlage) return;
     const ctx = richteLeinwand(cv, BREITE, HOEHE, masse.breite / BREITE);
     if (!ctx) return;
     const feld = plakatFeld(BREITE, HOEHE, masse.fuss);
-    const hilfen = { gruss: texte.gruss, sprache };
-    const baue = () => baueLaborplakat(experiment, werte, hilfen, {
+    const kante = feld.y + feld.h;
+    const dichte = cv.width / BREITE;
+    if (buehne.current) buehne.current.style.height = `${kante}px`;
+    const gefallen = ausfall?.weg === weg ? ausfall : null;
+    let gilt = true;
+    let werk: Weichwerk | null = null;
+
+    const richteEin = async () => {
+      // Fällt WebGL aus, zeigt die Kachel das Standbild in 2D. Den Filter ersetzt nichts: Er ist nur der Vergleich.
+      const bau = await ladeWeg(gefallen ? 'stufen' : weg).catch(() => null);
+      if (!gilt) return;
+      if (gefallen && weg !== 'webgl') {
+        ctx.fillStyle = aktuelleFarben.current.grund;
+        ctx.fillRect(0, 0, BREITE, HOEHE);
+        return;
+      }
+      if (!bau || !bau.verfuegbar()) {
+        setAusfall({ weg, grund: bau ? 'nicht verfügbar' : 'ließ sich nicht laden' });
+        return;
+      }
+      try {
+        werk = bau.baue({
+          dichte, breite: BREITE, hoehe: kante, buehne: buehne.current,
+          verloren: () => gilt && setAusfall({ weg, grund: 'Kontext verloren' }),
+        });
+      } catch {
+        setAusfall({ weg, grund: 'nicht verfügbar' });
+        return;
+      }
+      const hilfen: Hilfen = { gruss: texte.gruss, sprache, weich: werk };
+      const fertig = werk;
+      const baue = () => {
+        fertig.leere();
+        return baueLaborplakat(experiment, werte, hilfen, {
+          feld, umriss: vorlage.umriss, name: vorlage.name, worte: texte.worte, absender: absenderTeile().gross,
+        });
+      };
+      try {
+        const plakat = baue();
+        setSzene({ ctx, baue, plakat, uhr: 0, fest: null, ersatz: Boolean(gefallen) });
+        setPanne('');
+        meldeBefund?.(plakat.befund ?? '');
+      } catch (fehler) {
+        // Ein Fehler im Experiment soll die Seite nicht mitnehmen: Die anderen Kacheln laufen weiter.
+        setPanne(fehlertext(fehler));
+      }
+    };
+    void richteEin();
+    return () => {
+      gilt = false;
+      setSzene(null);
+      werk?.raeume();
+    };
+  }, [aktiv, masse, vorlage, experiment, werte, weg, ausfall, texte, sprache, meldeBefund, BREITE, HOEHE]);
+
+  // Zählt mit einem eigenen Werk auf dem Weg `stufen`: Nur der zeichnet ganz in die Fläche, die gezählt wird.
+  const zaehle = useMemo(() => () => {
+    if (!masse || !vorlage) return null;
+    const feld = plakatFeld(BREITE, HOEHE, masse.fuss);
+    const werk = baueStufenwerk({ dichte: 1, breite: BREITE, hoehe: feld.y + feld.h, buehne: null });
+    const baue = () => baueLaborplakat(experiment, werte, { gruss: texte.gruss, sprache, weich: werk }, {
       feld, umriss: vorlage.umriss, name: vorlage.name, worte: texte.worte, absender: absenderTeile().gross,
     });
-    try {
-      const plakat = baue();
-      setSzene({ ctx, baue, plakat, uhr: 0, fest: null });
-      setPanne('');
-      meldeBefund?.(plakat.befund ?? '');
-    } catch (fehler) {
-      // Ein Fehler im Experiment soll die Seite nicht mitnehmen: Die anderen Kacheln laufen weiter.
-      setPanne(fehlertext(fehler));
-    }
-    return () => setSzene(null);
-  }, [aktiv, masse, vorlage, experiment, werte, texte, sprache, meldeBefund, BREITE, HOEHE]);
+    return zaehleUnterFuss(baue, BREITE, HOEHE, aktuelleFarben.current, PRUEFBILDER);
+  }, [masse, vorlage, experiment, werte, texte, sprache, BREITE, HOEHE]);
 
   useEffect(() => {
     if (!griff) return;
-    griff.current = {
-      zaehleFuss: () => (szene ? zaehleUnterFuss(szene.baue, BREITE, HOEHE, aktuelleFarben.current, PRUEFBILDER) : null),
-    };
+    griff.current = { zaehleFuss: zaehle };
     return () => {
       griff.current = null;
     };
-  }, [griff, szene, BREITE, HOEHE]);
+  }, [griff, zaehle]);
 
   // Zeichnen: ein festes Bild oder die gemeinsame Schleife aller Kacheln.
   useEffect(() => {
@@ -133,7 +193,7 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
       if (anzeige?.current) anzeige.current.textContent = text;
     };
     if (!szene) {
-      schreibe(aktiv ? '…' : 'pausiert');
+      schreibe(!aktiv ? 'pausiert' : ausfall?.weg === weg && weg !== 'webgl' ? 'nicht verfügbar' : '…');
       return;
     }
     const s = szene;
@@ -150,7 +210,7 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
       setSzene(null);
     };
 
-    const zeitpunkt = t === 'ruhe' || (t === null && ruhig) ? s.plakat.standbild : t;
+    const zeitpunkt = s.ersatz || t === 'ruhe' || (t === null && ruhig) ? s.plakat.standbild : t;
     if (zeitpunkt !== null) {
       if (s.plakat.rechne && s.fest !== zeitpunkt) {
         // Nur ein frisches Plakat ergibt bei gleichem Zeitpunkt immer dasselbe Bild.
@@ -194,7 +254,7 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
       seit = jetzt;
     });
     return melde;
-  }, [szene, aktiv, anzeige, t, ruhig, BREITE, HOEHE]);
+  }, [szene, aktiv, anzeige, ausfall, weg, t, ruhig, BREITE, HOEHE]);
 
   return (
     <span
@@ -202,6 +262,8 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
       style={{ '--muster-grund': farben.grund, '--muster-schrift': farben.schrift, '--muster-b': BREITE, '--muster-h': HOEHE } as CSSProperties}
     >
       <canvas ref={leinwand} aria-hidden="true" />
+      {/* Hier liegen die Ebenen der Wege `css` und `webgl`, in logischen Pixeln und bis zur Fußkante. */}
+      <span className="labor-buehne" ref={buehne} aria-hidden="true" />
       {/* Nachgestellt, damit das Feld so hoch ist wie auf einer Karte. Hier ist nichts zu bedienen. */}
       <span className="muster-fuss" ref={fuss}>
         <span className="muster-klein">{texte.fuss}</span>
@@ -210,6 +272,13 @@ export default function Laborbild({ experiment, werte, vorlage, farben, sprache,
           <span className="muster-worte"><span>Weiter</span></span>
         </span>
       </span>
+      {ausfall?.weg === weg && (
+        <span className="labor-ausfall" role="status">
+          {weg === 'webgl'
+            ? `WebGL: ${ausfall.grund}. Zu sehen ist das Standbild des Ruhepunkts.`
+            : `${wegName(weg)}: ${ausfall.grund} in diesem Browser.`}
+        </span>
+      )}
       {panne && <span className="labor-panne" role="alert">Das Experiment meldet einen Fehler: {panne}</span>}
     </span>
   );

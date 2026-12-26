@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from 'react';
 import { laborTexte, type Sprache } from '@/components/labor/texte';
+import type { Weg } from '@/components/labor/unschaerfe/vertrag';
 import { leseWerte, type Experiment } from '@/components/labor/vertrag';
 import { ladeErsatzschrift } from '@/components/szenen';
 import { ladeUmriss } from '@/components/umriss';
@@ -63,7 +64,10 @@ export function useLaborstand(anfang: Laborstand, experimente: readonly Experime
   const aendereWerte = useCallback((experiment: Experiment, roh: Readonly<Record<string, number | string>>) => {
     setStand((bisher) => ({ ...bisher, werte: { ...bisher.werte, [experiment.id]: leseWerte(experiment, roh) } }));
   }, []);
+  const waehleWeg = useCallback((experiment: Experiment, weg: Weg) => {
+    setStand((bisher) => ({ ...bisher, wege: { ...bisher.wege, [experiment.id]: weg } }));
+  }, []);
   const zeigeGross = useCallback((gross: string | null) => setStand((bisher) => ({ ...bisher, gross })), []);
 
-  return { stand, name, vorlage, ruhig, laedt: vorlage?.name !== name || vorlage.schrift !== schrift, aendereBogen, aendereWerte, zeigeGross };
+  return { stand, name, vorlage, ruhig, laedt: vorlage?.name !== name || vorlage.schrift !== schrift, aendereBogen, aendereWerte, waehleWeg, zeigeGross };
 }

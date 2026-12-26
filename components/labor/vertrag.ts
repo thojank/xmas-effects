@@ -4,7 +4,7 @@
 //
 // So entsteht ein Experiment
 // 1. Eine Datei `components/labor/experimente/<name>.ts`, die ein `Experiment` unter dem Dateinamen ausführt.
-//    Sie importiert nur aus `../vertrag`, `../../effekte/vertrag`, `../../umriss` und `@/lib/*`,
+//    Sie importiert nur aus `../vertrag`, `../satz`, `../../effekte/vertrag`, `../../umriss` und `@/lib/*`,
 //    nie aus `szenen.ts`, aus einem Effekt der Karte oder aus einem anderen Experiment.
 // 2. Ein Eintrag in `components/labor/experimente.ts`. Die Reihenfolge dort ist die der Kacheln.
 // 3. Ansehen unter `/versand/labor?gross=<id>&t=ruhe`, dann mit `t=0`, `t=<periode>` und zwei Zeiten dazwischen.
@@ -33,6 +33,9 @@
 //
 // Erlaubt, anders als in der Karte
 // - Eine eigene `periode`, auch kürzer als neun. Weiche Übergänge zwischen Grund, Schrift und Akzent.
+// - Unschärfe und Schmelzen über `hilfen.weich`, siehe den Kopf von `unschaerfe/vertrag.ts`. Wer es benutzt,
+//   setzt `weich: true`, dann bietet die Kachel die vier Wege an (`<id>.weg=stufen` in der Adresse).
+//   Zeilen für eine Fläche setzt `setzeZeilen` aus `satz.ts`.
 //
 // Regler
 // - Drei bis fünf je Experiment. `id` ist kurz und ASCII, sie steht in der Adresse (`feld.dichte=24`) und in der
@@ -40,6 +43,7 @@
 
 import type { Effekt, Vorgabe, Zeichner } from '../effekte/vertrag';
 import type { Sprache } from './texte';
+import type { Weichzeichner } from './unschaerfe/vertrag';
 
 export type Regler = {
   id: string;
@@ -67,6 +71,8 @@ export type Hilfen = {
   /** Die Zeilen des Grußes in der Sprache der Kachel, heute „Frohe“ und „Weihnachten“. */
   gruss: readonly string[];
   sprache: Sprache;
+  /** Unschärfe auf dem Weg, den die Kachel gewählt hat. Flächen nur in `baue` anlegen. */
+  weich: Weichzeichner;
 };
 
 /** `befund` ist eine Zeile über den Bau, die die Kachel anzeigt. */
@@ -87,6 +93,8 @@ export type Experiment = {
   wahlen?: readonly Wahl[];
   /** Aus Reglerwerten wird ein Effekt nach dem Vertrag der Karte. */
   effekt: (werte: Werte, hilfen: Hilfen) => Laboreffekt;
+  /** Das Experiment benutzt `hilfen.weich`. Die Kachel bietet dann die Wege an. */
+  weich?: boolean;
   /** Was das Experiment über den Kern hinaus nachlädt, für den Bericht. Leer heißt: nichts. */
   braucht?: readonly ('webgl' | 'three')[];
 };
