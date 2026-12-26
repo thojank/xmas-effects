@@ -15,3 +15,12 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## UI libraries
+
+Don't add a component, form or state library, and don't use another design system. The only exception is AG Grid for the table on `/versand`, within these limits:
+
+- Community edition only. Never add `ag-grid-enterprise` or a licence key.
+- Only on `/versand`, never on the card or any other page. Only `app/versand/Tabelle.tsx` imports it, and `VersandListe.tsx` loads that file with `next/dynamic` from 720 px.
+- Register single modules, only those the table needs. Never register `AllCommunityModule`.
+- Its look comes from the variables in `app/versand/versand.css`, never from a stock AG Grid theme.

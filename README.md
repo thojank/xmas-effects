@@ -46,6 +46,7 @@ Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Li
 
 Nur in der Tabelle:
 
+- **Festgehaltener Name**: „Name“ steht ganz links und bleibt beim seitlichen Rollen stehen. Mit den Standardbreiten sind Name, Karte, Status und Kurzlink ab 720 px ohne Rollen zu sehen.
 - **Sortieren**: Ein Klick auf den Spaltenkopf sortiert aufsteigend, der zweite absteigend, der dritte stellt die Startordnung wieder her. Leere Werte stehen immer am Ende. „Karte“, „Kurzlink“ und „Telefon“ lassen sich nicht sortieren.
 - **Spalten**: Der Knopf neben der Suche blendet Spalten ein und aus, nur „Name“ bleibt immer stehen. „Notiz“ und „Telefon“ sind anfangs ausgeblendet. Auswahl und Breiten merkt sich der Browser unter dem Schlüssel `versand-spalten`. Filter, Suche und Sortierung beginnen bei jedem Laden neu.
 
