@@ -26,7 +26,7 @@ const ANLAUF = 1.5;
 /** Nähe der Kamera: Um diesen Anteil ist die Zeile am Horizont weiter weg als die vorn. */
 const TIEFE = 0.5;
 /** Anteil des Platzes zwischen zwei Rasten, den die vordere Zeile höchstens füllt. */
-const FUELLUNG = 0.9;
+const FUELLUNG = 0.8;
 /** Mitte der Walze als Anteil der Feldhöhe, etwas über der rechnerischen Mitte. */
 const MITTE = 0.48;
 /** Ab diesem Anteil des Wegs zum Horizont ist die Unschärfe voll. */
