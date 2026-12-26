@@ -12,7 +12,7 @@ import { plakatFeld, richteLeinwand, spuleVor, zeichneBild, type Augenblick } fr
 import type { Farben } from '@/lib/farben';
 import { absenderIn, absenderTeile } from '@/lib/text';
 import { PRUEFBILDER, zaehleUnterFuss, type Befund } from '../muster/fusskante';
-import type { Vorlage } from '../muster/Kartenbild';
+import type { Vorlage } from './useLaborstand';
 import { meldeAn } from '../muster/schleife';
 import type { Format, Zeitwahl } from '../muster/stand';
 

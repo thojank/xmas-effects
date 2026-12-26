@@ -7,7 +7,7 @@ import type { Weg } from '@/components/labor/unschaerfe/vertrag';
 import type { Experiment, Werte } from '@/components/labor/vertrag';
 import { schriftZu } from '@/lib/schriften';
 import type { Befund } from '../muster/fusskante';
-import type { Vorlage } from '../muster/Kartenbild';
+import type { Vorlage } from './useLaborstand';
 import type { Stand } from '../muster/stand';
 import Laborbild, { type Bildgriff } from './Laborbild';
 import Reglerpult from './Reglerpult';

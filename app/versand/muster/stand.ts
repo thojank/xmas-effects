@@ -1,9 +1,10 @@
 // Stand des Musterbogens und seine Adresse. Läuft auf dem Server (erstes Bild) und im Browser (Nachführen).
 
-import { ANLAESSE, STANDARD_ANLASS, leseAnlass, type Anlass } from '@/lib/anlass';
+import { ANLAESSE, STANDARD_ANLASS, anlassZu, leseAnlass, type Anlass } from '@/lib/anlass';
 import { FARBVORLAGEN, leseHex, type Farben } from '@/lib/farben';
-import { BAUSTEINE, LAENGEN, standardFuer, type Kartenstand } from '@/lib/karte';
+import { BAUSTEINE, LAENGEN, bausteineFuer, leseWorte, standardFuer, type Einstellung, type Kartenstand } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
+import { leseGrusswort, leseSaetze, leseZahlen } from '@/lib/stoff';
 import { STANDARD_SPRACHE, leseSprache, type Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
 
@@ -18,6 +19,8 @@ export type Stand = {
   anlass: Anlass;
   /** Sprache von Gruß, Sprüchen, Stichworten und Bedienung in den Kacheln. */
   sprache: Sprache;
+  /** Auswahl aus der Vorschlagsliste, nur bei Anlässen mit Stoff. */
+  stoff: Pick<Einstellung, 'grusswort' | 'worte' | 'saetze' | 'zahlen'>;
   /** `akzent` darf leer sein. */
   farben: Farben;
   t: Zeitwahl;
@@ -69,12 +72,13 @@ export const BRIEFTEXTE = {
 export type Brieflaenge = keyof typeof BRIEFTEXTE;
 const leseBrief = (wert: string | undefined): Brieflaenge => (wert !== undefined && Object.hasOwn(BRIEFTEXTE, wert) ? (wert as Brieflaenge) : 'kurz');
 
-/** Alle Kacheln in der Reihenfolge des Bogens. */
-export const STATIONEN: readonly { id: string; name: string }[] = [
-  { id: 'auftakt', name: 'Auftakt' },
-  ...BAUSTEINE.map(({ id, name }) => ({ id, name })),
-  { id: 'schluss', name: 'Schluss' },
+type Station = { id: string; name: string };
+const umrahmt = (bausteine: readonly Station[]): Station[] => [
+  { id: 'auftakt', name: 'Auftakt' }, ...bausteine.map(({ id, name }) => ({ id, name })), { id: 'schluss', name: 'Schluss' },
 ];
+const ALLE_STATIONEN = umrahmt(BAUSTEINE);
+/** Alle Kacheln, die diese Karte zeigen kann, in der Reihenfolge des Bogens. */
+export const stationenFuer = (karte: Kartenstand) => umrahmt(bausteineFuer(karte));
 
 export const SCHNELLWAHL = ['Mara', 'Familie Müller', 'Annemarie Schönefeld'] as const;
 const ANFANGSNAME = 'Familie Müller';
@@ -90,6 +94,19 @@ export function gezeigterName(name: string): string {
 /** In der Adresse stehen Farben ohne Raute, weil sie dort sonst `%23` hieße. Mit Raute gilt auch. */
 function leseFarbe(wert: string | undefined): string | null {
   return wert === undefined ? null : leseHex(wert.startsWith('#') ? wert : `#${wert}`);
+}
+
+/** Mehrere Texte in einer Angabe. Eine Zahl beginnt mit `=`, wenn sie getippt ist, sonst ist es die ID einer gerechneten. */
+const TRENNER = '|';
+const teile = (wert: string | undefined) => (wert ? wert.split(TRENNER) : []);
+
+function leseStoff(wert: (schluessel: string) => string | undefined): Stand['stoff'] {
+  return {
+    grusswort: leseGrusswort(wert('gruss')),
+    worte: leseWorte(teile(wert('worte'))),
+    saetze: leseSaetze(teile(wert('saetze')), LAENGEN.spruch),
+    zahlen: leseZahlen(teile(wert('zahlen')).map((zahl) => (zahl.startsWith('=') ? { text: zahl.slice(1) } : { id: zahl }))),
+  };
 }
 
 function leseZeit(wert: string | undefined): Zeitwahl {
@@ -110,24 +127,30 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
     schrift: schriftZu(wert('schrift')).id,
     anlass: leseAnlass(wert('anlass'), ANLAESSE),
     sprache: leseSprache(wert('sprache')),
+    stoff: leseStoff(wert),
     farben: {
       grund: leseFarbe(wert('grund')) ?? NACHT.grund,
       schrift: leseFarbe(wert('farbe')) ?? NACHT.schrift,
       akzent: leseFarbe(wert('akzent')) ?? '',
     },
     t: leseZeit(wert('t')),
-    gross: STATIONEN.find(({ id }) => id === wert('gross'))?.id ?? null,
+    gross: ALLE_STATIONEN.find(({ id }) => id === wert('gross'))?.id ?? null,
     brief: leseBrief(wert('brief')),
     format: leseFormat(wert('format')),
   };
 }
 
 /** Gegenstück zu `leseStand`, mit führendem Fragezeichen. */
-export function alsAdresse({ name, schrift, anlass, sprache, farben, t, gross, brief, format }: Stand): string {
+export function alsAdresse({ name, schrift, anlass, sprache, stoff, farben, t, gross, brief, format }: Stand): string {
   const angaben = new URLSearchParams({ name, schrift, grund: farben.grund.slice(1), farbe: farben.schrift.slice(1) });
   if (farben.akzent) angaben.set('akzent', farben.akzent.slice(1));
   if (anlass !== STANDARD_ANLASS) angaben.set('anlass', anlass);
   if (sprache !== STANDARD_SPRACHE) angaben.set('sprache', sprache);
+  const zahlen = stoff.zahlen.map((wahl) => ('id' in wahl ? wahl.id : `=${wahl.text}`));
+  if (stoff.grusswort) angaben.set('gruss', stoff.grusswort);
+  if (stoff.worte.length) angaben.set('worte', stoff.worte.join(TRENNER));
+  if (stoff.saetze.length) angaben.set('saetze', stoff.saetze.join(TRENNER));
+  if (zahlen.length) angaben.set('zahlen', zahlen.join(TRENNER));
   if (t !== null) angaben.set('t', String(t));
   if (gross) angaben.set('gross', gross);
   if (brief !== 'kurz') angaben.set('brief', brief);
@@ -136,9 +159,15 @@ export function alsAdresse({ name, schrift, anlass, sprache, farben, t, gross, b
 }
 
 /** Der Stand einer Karte, die alle Bausteine zeigt. Derselbe Weg wie bei einer echten Karte. */
-export function musterkarte({ name, anlass, sprache, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'farben' | 'schrift'>): Kartenstand {
+export function musterkarte({ name, anlass, sprache, stoff, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'stoff' | 'farben' | 'schrift'>): Kartenstand {
+  const [satz] = stoff.saetze;
   return {
     name: gezeigterName(name), typ: '', sprache, anschreiben: '', gruss: '',
-    einstellung: { ...standardFuer(anlass), farben, schrift, szenen: BAUSTEINE.map(({ id }) => id) },
+    einstellung: {
+      ...standardFuer(anlass), farben, schrift, szenen: BAUSTEINE.map(({ id }) => id),
+      ...(anlassZu(anlass).stoff && stoff),
+      // Der erste gewählte Satz steht zur Ansicht unter dem ersten Plakat.
+      ...(anlassZu(anlass).stoff && satz && { spruch: { [BAUSTEINE[0].id]: { text: satz } } }),
+    },
   };
 }

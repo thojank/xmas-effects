@@ -5,18 +5,13 @@ import type { CSSProperties, PointerEvent as ZeigerEreignis } from 'react';
 import {
   bauePlakat, plakatFeld, richteLeinwand, spuleVor, zeichneBild, type Augenblick, type Plakat, type Zeiger,
 } from '@/components/szenen';
-import type { Umriss } from '@/components/umriss';
 import type { KartenDaten } from '@/lib/karte';
 import { saetze } from '@/lib/text';
 import { WOERTERBUCH, fuelle } from '@/lib/woerterbuch';
 import { meldeAn } from './schleife';
-import type { Zeitwahl } from './stand';
-
 import { PRUEFBILDER, zaehleUnterFuss, type Befund } from './fusskante';
-import type { Format } from './stand';
-
-/** Name und Umrisse, die zusammen geladen sind. `umriss: null` ergibt das Ersatzplakat. */
-export type Vorlage = { name: string; schrift: string; umriss: Umriss | null };
+import type { Format, Zeitwahl } from './stand';
+import type { Vorlage } from './useVorlage';
 
 type Props = {
   karte: KartenDaten;
@@ -49,9 +44,8 @@ type Szene = {
 /** Eine Station der Karte in Handygröße, verkleinert auf die Breite des Elternelements. Nur `span`, passt in Knöpfe. */
 export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, beruehrbar = false, format, pruefe }: Props) {
   const { b: BREITE, h: HOEHE } = format;
-  const { look, worte, sprache, grusswort, ersatzworte } = karte;
+  const { look, sprache } = karte;
   const { farben, unruhe } = look;
-  const absender = karte.absender.gross;
   const leinwand = useRef<HTMLCanvasElement>(null);
   const fuss = useRef<HTMLSpanElement>(null);
   const [masse, setMasse] = useState<{ breite: number; fuss: number } | null>(null);
@@ -84,16 +78,16 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
   // Gebaut wird erst unten, wenn die Kachel zu sehen ist.
   useEffect(() => {
     szene.current = null;
-  }, [masse, vorlage, station, worte, absender, sprache, grusswort, ersatzworte, BREITE, HOEHE]);
+  }, [masse, vorlage, station, BREITE, HOEHE]);
 
   useEffect(() => {
     if (!pruefe || !masse?.breite || !vorlage) return;
     const feld = plakatFeld(BREITE, HOEHE, masse.fuss);
-    const baue = () => bauePlakat(station, { feld, umriss: vorlage.umriss, name: vorlage.name, worte, absender, sprache, grusswort, ersatzworte });
+    const baue = () => bauePlakat(station, { ...vorlage.texte, feld, umriss: vorlage.umriss });
     // Nach dem ersten Bild der Kachel, damit die Seite beim Zählen nicht leer steht.
     const warte = setTimeout(() => pruefe(zaehleUnterFuss(baue, BREITE, HOEHE, aktuelleFarben.current, PRUEFBILDER)), 50);
     return () => clearTimeout(warte);
-  }, [pruefe, masse, vorlage, station, worte, absender, sprache, grusswort, ersatzworte, BREITE, HOEHE]);
+  }, [pruefe, masse, vorlage, station, BREITE, HOEHE]);
 
   useEffect(() => {
     const cv = leinwand.current;
@@ -103,7 +97,7 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
       const ctx = richteLeinwand(cv, BREITE, HOEHE, masse.breite / BREITE);
       if (!ctx) return;
       const feld = plakatFeld(BREITE, HOEHE, masse.fuss);
-      const baue = () => bauePlakat(station, { feld, umriss: vorlage.umriss, name: vorlage.name, worte, absender, sprache, grusswort, ersatzworte });
+      const baue = () => bauePlakat(station, { ...vorlage.texte, feld, umriss: vorlage.umriss });
       szene.current = { ctx, baue, plakat: baue(), uhr: 0, fest: null };
     }
     const s = szene.current;
@@ -139,7 +133,7 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
       zeiger.current.vx *= 0.8;
       zeiger.current.vy *= 0.8;
     });
-  }, [masse, vorlage, station, worte, absender, sprache, grusswort, ersatzworte, unruhe, t, ruhig, aktiv, BREITE, HOEHE]);
+  }, [masse, vorlage, station, unruhe, t, ruhig, aktiv, BREITE, HOEHE]);
 
   const bewegt = (e: ZeigerEreignis<HTMLElement>) => {
     const { left, top, width } = e.currentTarget.getBoundingClientRect();

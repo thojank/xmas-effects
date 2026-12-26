@@ -2,7 +2,8 @@
 
 import { useEffect, useId, useRef } from 'react';
 import type { KartenDaten } from '@/lib/karte';
-import Kartenbild, { type Vorlage } from './Kartenbild';
+import Kartenbild from './Kartenbild';
+import type { Vorlage } from './useVorlage';
 import type { Format, Zeitwahl } from './stand';
 
 type Props = {
