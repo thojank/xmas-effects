@@ -1,6 +1,8 @@
 'use client';
 
+import { schreiberVon, type AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
+import { istFreitext, leseZeilen } from '@/lib/freitext';
 import {
   BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, leseWorte, standardSpruch, szenenMitSpruch, type Einstellung, type Spruchwahl,
 } from '@/lib/karte';
@@ -9,7 +11,9 @@ import { ANREDEN, SPRACHEN, leseSprache, type Sprache } from '@/lib/sprache';
 import { spruecheIn } from '@/lib/sprueche';
 import type { Zahl } from '@/lib/stoff';
 import type { Typ } from '@/lib/typen';
+import Absenderwahl from '../Absenderwahl';
 import Farbwahl from '../Farbwahl';
+import Freitextfelder from '../Freitextfelder';
 import Schriftwahl from '../Schriftwahl';
 import Stoffwahl from '../Stoffwahl';
 import { mitStoff, type Formular } from './formular';
@@ -22,7 +26,7 @@ const GRUSS_LAENGE = 120;
 
 const schalte = (liste: string[], id: string) => (liste.includes(id) ? liste.filter((x) => x !== id) : [...liste, id]);
 
-export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, aendere, stelleEin, waehleTyp, waehleSprache }: {
+export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, aendere, stelleEin, waehleTyp, waehleSprache, waehleAbsender }: {
   form: Formular;
   /** Der Name, den die Vorschau zeigt. Nie leer, auch wenn das Feld es gerade ist. */
   kartenname: string;
@@ -36,6 +40,7 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, a
   stelleEin: StelleEin;
   waehleTyp: (typ: Typ) => void;
   waehleSprache: (sprache: Sprache) => void;
+  waehleAbsender: (absender: AbsenderId) => void;
 }) {
   const { einstellung } = form;
   const anrede = ANREDEN[form.sprache];
@@ -138,6 +143,14 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, zahlen, a
                 : 'Gesperrt: In Baserow fehlt das Feld „Sprache“. Bis dahin sind alle Karten deutsch.'}
             </small>
           </label>
+          <label>Absender
+            <Absenderwahl absender={einstellung.absender} aendere={waehleAbsender} hinweis="absender-hinweis" />
+            <small id="absender-hinweis">
+              {schreiberVon(einstellung.absender) === 'einer'
+                ? 'Die festen Texte stehen in der Ich-Form. Was du selbst tippst, bleibt, wie es ist.'
+                : 'Steht unter dem Anschreiben, am Schluss und im Link.'}
+            </small>
+          </label>
           <label>Link
             <input className="feld" inputMode="url" maxLength={LAENGEN.link} autoComplete="off" placeholder="freiwillig" value={form.link} onChange={(ev) => aendere({ link: ev.target.value })} />
           </label>
@@ -205,14 +218,17 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, station, stelleEin,
 }) {
   const { szenen } = einstellung;
   const ablauf = szenenMitSpruch(einstellung, sprache);
-  const sprueche = spruecheIn(einstellung.anlass, sprache);
+  const sprueche = spruecheIn(einstellung.anlass, sprache, schreiberVon(einstellung.absender));
   const nameVon = (id: string) => BAUSTEINE.find((b) => b.id === id)?.name ?? id;
+  /** Freie Seiten heißen alle gleich, ihre erste Zeile unterscheidet sie. */
+  const anfangVon = (id: string) => (istFreitext(id) ? leseZeilen(einstellung.freitext[id])[0] ?? 'noch leer' : '');
 
   const { saetze } = einstellung;
   // Hier steht die Wahl, wie sie getippt wurde. Gekürzt und geordnet wird erst in `alsEingaben`.
   const wahl = einstellung.spruch[station];
-  const art = !wahl || 'id' in wahl ? 'liste' : 'text' in wahl ? 'eigen' : 'kein';
   const vorgabe = standardSpruch(einstellung.anlass, station);
+  // Eine Szene ohne Vorgabe steht ohne Spruch da, bis einer gewählt ist.
+  const art = !wahl ? (vorgabe ? 'liste' : 'kein') : 'id' in wahl ? 'liste' : 'text' in wahl ? 'eigen' : 'kein';
   // Gibt es den gewählten Spruch in dieser Sprache nicht, zeigt die Karte die Vorgabe. Dann ist auch sie markiert.
   const gewaehlt = wahl && 'id' in wahl && sprueche.some((s) => s.id === wahl.id) ? wahl.id : vorgabe;
   const eigenerText = wahl && 'text' in wahl ? wahl.text : '';
@@ -299,9 +315,9 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, station, stelleEin,
           {ablauf.map(({ effekt, spruch, art: herkunft }, i) => (
             <li key={effekt} aria-current={effekt === station ? 'step' : undefined}>
               <span className="nr" aria-hidden="true">{i + 1}</span>
-              <span className="szene">{nameVon(effekt)}<small>{spruch || 'Kein Spruch'}{herkunft === 'eigen' && spruch && ' (eigener Spruch)'}</small></span>
-              <button type="button" className="taste" aria-label={`${nameVon(effekt)} nach vorn`} aria-disabled={i === 0} onClick={() => schiebe(i, i - 1)}>↑</button>
-              <button type="button" className="taste" aria-label={`${nameVon(effekt)} nach hinten`} aria-disabled={i === ablauf.length - 1} onClick={() => schiebe(i, i + 1)}>↓</button>
+              <span className="szene">{nameVon(effekt)}{anfangVon(effekt) && `: ${anfangVon(effekt)}`}<small>{spruch || 'Kein Spruch'}{herkunft === 'eigen' && spruch && ' (eigener Spruch)'}</small></span>
+              <button type="button" className="taste" aria-label={`${nameVon(effekt)} ${anfangVon(effekt)} nach vorn`} aria-disabled={i === 0} onClick={() => schiebe(i, i - 1)}>↑</button>
+              <button type="button" className="taste" aria-label={`${nameVon(effekt)} ${anfangVon(effekt)} nach hinten`} aria-disabled={i === ablauf.length - 1} onClick={() => schiebe(i, i + 1)}>↓</button>
             </li>
           ))}
         </ol>
@@ -313,7 +329,7 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, station, stelleEin,
           <div className="familie" key={f.id} role="group" aria-labelledby={`familie-${f.id}`}>
             <h4 id={`familie-${f.id}`}>{f.name}</h4>
             <div className="raster">
-              {BAUSTEINE.filter((b) => b.familie === f.id && (zeigbar.has(b.id) || szenen.includes(b.id))).map((b) => (
+              {BAUSTEINE.filter((b) => b.familie === f.id && !istFreitext(b.id) && (zeigbar.has(b.id) || szenen.includes(b.id))).map((b) => (
                 <label className="wahl" key={b.id}>
                   <input type="checkbox" checked={szenen.includes(b.id)} onChange={() => schalteStil(b.id)} />
                   <span>{b.name}<small>{zeigbar.has(b.id) ? b.text : 'fehlt auf der Karte, bis Zahlen gewählt sind'}</small></span>
@@ -322,6 +338,23 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, station, stelleEin,
             </div>
           </div>
         ))}
+      </fieldset>
+      <fieldset>
+        <legend>Freie Seiten</legend>
+        <p className="unter">Bis zu vier Zeilen mit je 18 Zeichen. Jede Zeile füllt die Breite, kurze werden groß. Die Reihenfolge änderst du unter „Ablauf“.</p>
+        <Freitextfelder
+          freitext={einstellung.freitext}
+          aendere={(freitext) => stelleEin({ freitext })}
+          dazu={(id, leer) => {
+            const an = szenen.includes(id);
+            return (
+              <label className="wahl">
+                <input type="checkbox" checked={an} disabled={leer && !an} onChange={() => schalteStil(id)} />
+                <span>Auf der Karte zeigen{leer && <small>{an ? 'fehlt auf der Karte, bis etwas darin steht' : 'geht, sobald etwas darin steht'}</small>}</span>
+              </label>
+            );
+          }}
+        />
       </fieldset>
     </div>
   );

@@ -1,8 +1,10 @@
 // Stand des Musterbogens und seine Adresse. Läuft auf dem Server (erstes Bild) und im Browser (Nachführen).
 
+import { STANDARD_ABSENDER, leseAbsender, type AbsenderId } from '@/lib/absender';
 import { ANLAESSE, STANDARD_ANLASS, anlassZu, leseAnlass, type Anlass } from '@/lib/anlass';
 import { FARBVORLAGEN, leseHex, type Farben } from '@/lib/farben';
-import { BAUSTEINE, LAENGEN, bausteineFuer, leseWorte, standardFuer, type Einstellung, type Kartenstand } from '@/lib/karte';
+import { FREITEXT_IDS, leseFreitext, leseZeilen, type Freitext } from '@/lib/freitext';
+import { BAUSTEINE, LAENGEN, STANDARD, bausteineFuer, leseWorte, standardFuer, type Einstellung, type Kartenstand } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
 import { leseGrusswort, leseSaetze, leseZahlen } from '@/lib/stoff';
 import { STANDARD_SPRACHE, leseSprache, type Sprache } from '@/lib/sprache';
@@ -19,6 +21,9 @@ export type Stand = {
   anlass: Anlass;
   /** Sprache von Gruß, Sprüchen, Stichworten und Bedienung in den Kacheln. */
   sprache: Sprache;
+  absender: AbsenderId;
+  /** Die freien Seiten, wie getippt. */
+  freitext: Freitext;
   /** Auswahl aus der Vorschlagsliste, nur bei Anlässen mit Stoff. */
   stoff: Pick<Einstellung, 'grusswort' | 'worte' | 'saetze' | 'zahlen'>;
   /** `akzent` darf leer sein. */
@@ -55,7 +60,7 @@ const leseFormat = (wert: string | undefined): Format => FORMATE.find((format) =
  * für Weihnachten. Bei einem anderen Anlass zeigt die Kachel dessen Standardtext.
  */
 export const BRIEFTEXTE = {
-  kurz: { name: 'kurz', text: standardAnschreiben(STANDARD_ANLASS, 'familie', STANDARD_SPRACHE) },
+  kurz: { name: 'kurz', text: standardAnschreiben(STANDARD, 'familie', STANDARD_SPRACHE) },
   mittel: {
     name: 'mittel',
     text: 'Ihr Lieben, was für ein Jahr! Danke für die Abende am Küchentisch, für euren Übermut und für jedes Stück Kuchen. '
@@ -127,6 +132,8 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
     schrift: schriftZu(wert('schrift')).id,
     anlass: leseAnlass(wert('anlass'), ANLAESSE),
     sprache: leseSprache(wert('sprache')),
+    absender: leseAbsender(wert('absender')),
+    freitext: leseFreitext(Object.fromEntries(FREITEXT_IDS.map((id) => [id, teile(wert(id))]))),
     stoff: leseStoff(wert),
     farben: {
       grund: leseFarbe(wert('grund')) ?? NACHT.grund,
@@ -141,11 +148,16 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
 }
 
 /** Gegenstück zu `leseStand`, mit führendem Fragezeichen. */
-export function alsAdresse({ name, schrift, anlass, sprache, stoff, farben, t, gross, brief, format }: Stand): string {
+export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext, stoff, farben, t, gross, brief, format }: Stand): string {
   const angaben = new URLSearchParams({ name, schrift, grund: farben.grund.slice(1), farbe: farben.schrift.slice(1) });
   if (farben.akzent) angaben.set('akzent', farben.akzent.slice(1));
   if (anlass !== STANDARD_ANLASS) angaben.set('anlass', anlass);
   if (sprache !== STANDARD_SPRACHE) angaben.set('sprache', sprache);
+  if (absender !== STANDARD_ABSENDER) angaben.set('absender', absender);
+  for (const id of FREITEXT_IDS) {
+    const zeilen = leseZeilen(freitext[id]);
+    if (zeilen.length) angaben.set(id, zeilen.join(TRENNER));
+  }
   const zahlen = stoff.zahlen.map((wahl) => ('id' in wahl ? wahl.id : `=${wahl.text}`));
   if (stoff.grusswort) angaben.set('gruss', stoff.grusswort);
   if (stoff.worte.length) angaben.set('worte', stoff.worte.join(TRENNER));
@@ -159,12 +171,12 @@ export function alsAdresse({ name, schrift, anlass, sprache, stoff, farben, t, g
 }
 
 /** Der Stand einer Karte, die alle Bausteine zeigt. Derselbe Weg wie bei einer echten Karte. */
-export function musterkarte({ name, anlass, sprache, stoff, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'stoff' | 'farben' | 'schrift'>): Kartenstand {
+export function musterkarte({ name, anlass, sprache, absender, freitext, stoff, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'absender' | 'freitext' | 'stoff' | 'farben' | 'schrift'>): Kartenstand {
   const [satz] = stoff.saetze;
   return {
     name: gezeigterName(name), typ: '', sprache, anschreiben: '', gruss: '',
     einstellung: {
-      ...standardFuer(anlass), farben, schrift, szenen: BAUSTEINE.map(({ id }) => id),
+      ...standardFuer(anlass), absender, freitext, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id),
       ...(anlassZu(anlass).stoff && stoff),
       // Der erste gewählte Satz steht zur Ansicht unter dem ersten Plakat.
       ...(anlassZu(anlass).stoff && satz && { spruch: { [BAUSTEINE[0].id]: { text: satz } } }),

@@ -124,6 +124,10 @@ button.antwort:active { color: var(--gold); }
 .stoffwahl li > a { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.85rem; }
 .stoffwahl li > .chip { flex: none; }
 .stoffwahl :is(.wahl input, .chip, a):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.freitexte { display: grid; gap: 1.25rem; margin-top: 0.75rem; }
+.freitext { display: grid; gap: 0.4rem; }
+.freitext .feld { width: 100%; }
+.freitext .wahl:has(input:disabled) { opacity: 0.7; cursor: default; }
 .selbst { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .selbst .feld { flex: 1 1 12rem; min-width: 0; }
 .selbst small { flex-basis: 100%; color: var(--text); }
