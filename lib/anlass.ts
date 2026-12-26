@@ -10,7 +10,7 @@ import { weihnachten } from './anlaesse/weihnachten';
 import type { BausteinId } from './karte';
 import type { Sprache } from './sprache';
 import type { Stoffregeln } from './stoff';
-import type { Je } from './woerterbuch';
+import type { JeAbsender } from './woerterbuch';
 
 export type Anlass = 'weihnachten' | 'probe';
 
@@ -29,9 +29,9 @@ export type Anlasstexte<SpruchId extends string = string> = {
   titel: string;
   /** Kleine Zeile im Bild der Linkvorschau. Platzhalter `{gruss}` und `{absender}`. */
   linkBild: string;
-  /** Beschreibung des Links im Messenger. */
-  linkBeschreibung: string;
-  anschreiben: Je;
+  /** Beschreibung des Links im Messenger, von der ganzen Familie oder von einem anderen Absender (`{absender}`). */
+  linkBeschreibung: { alle: string; andere: string };
+  anschreiben: JeAbsender;
   /** Die zehn Stichworte, wenn eine Karte keine eigenen hat, in fester Reihenfolge. */
   worte: readonly string[];
   /** `null` heißt: Diesen Spruch gibt es in dieser Sprache nicht. Er wird dann nicht angeboten. */
@@ -49,6 +49,8 @@ export type AnlassEintrag = {
   szenen: readonly BausteinId[];
   /** Reihenfolge der Sprüche in der Auswahl. */
   spruchIds: readonly string[];
+  /** Sprüche mit „wir“. Schreibt nur eine Person, stehen sie nicht zur Wahl. */
+  nurMehrere?: readonly string[];
   /** Vorgabe je Baustein, eine ID aus `spruchIds`. Ohne Eintrag steht die Szene ohne Spruch da. */
   standardSpruch: Readonly<Partial<Record<BausteinId, string>>>;
   /** Wie die Karte im Auftrag an die KI heißt. */

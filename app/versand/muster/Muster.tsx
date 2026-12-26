@@ -4,11 +4,14 @@ import Link from 'next/link';
 import { Fragment, useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import type { ReactNode } from 'react';
 import { FARBVORLAGEN } from '@/lib/farben';
-import { ANLAESSE, anlassZu } from '@/lib/anlass';
+import { schreiberVon } from '@/lib/absender';
+import { ANLAESSE, STANDARD_ANLASS, anlassZu } from '@/lib/anlass';
 import { LAENGEN, fuerKarte, gerechneteZahlen, linktexte } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
 import { SPRACHEN } from '@/lib/sprache';
+import Absenderwahl from '../Absenderwahl';
 import Farbwahl from '../Farbwahl';
+import Freitextfelder from '../Freitextfelder';
 import Schriftwahl from '../Schriftwahl';
 import Stoffwahl from '../Stoffwahl';
 import Briefkachel from './Briefkachel';
@@ -33,14 +36,14 @@ export default function Muster({ anfang }: { anfang: Stand }) {
   /** Stand für das Vorschaubild. Folgt mit Abstand, damit der Farbwähler beim Ziehen nicht je Schritt ein Bild abruft. */
   const [gebremst, setGebremst] = useState(anfang);
   /** Aufgeklappte Auswahl auf schmalen Geräten. Am Rechner stehen beide immer offen. */
-  const [offen, setOffen] = useState<'farben' | 'schrift' | 'stoff' | null>(null);
+  const [offen, setOffen] = useState<'farben' | 'schrift' | 'stoff' | 'freitext' | null>(null);
   const ruhig = useSyncExternalStore(hoereBewegung, () => window.matchMedia(WENIGER_BEWEGUNG).matches, () => false);
-  const { schrift, anlass, sprache, stoff, farben, t, gross, format } = stand;
+  const { schrift, anlass, sprache, absender, freitext, stoff, farben, t, gross, format } = stand;
   const name = gezeigterName(stand.name);
   const aendere = (teil: Partial<Stand>) => setStand((bisher) => ({ ...bisher, ...teil }));
 
   // Derselbe Weg wie bei einer echten Karte, damit Sprüche, Hinweise und Absender übereinstimmen.
-  const muster = useMemo(() => musterkarte({ name, anlass, sprache, stoff, farben, schrift }), [name, anlass, sprache, stoff, farben, schrift]);
+  const muster = useMemo(() => musterkarte({ name, anlass, sprache, absender, freitext, stoff, farben, schrift }), [name, anlass, sprache, absender, freitext, stoff, farben, schrift]);
   const karte = useMemo(() => fuerKarte(muster), [muster]);
   const { titel, beschreibung } = linktexte(muster);
   const { vorlage, laedt } = useVorlage(karte);
@@ -90,6 +93,9 @@ export default function Muster({ anfang }: { anfang: Stand }) {
               <button key={wahl} type="button" className="chip" aria-pressed={wahl === name} onClick={() => aendere({ name: wahl })}>{wahl}</button>
             ))}
           </div>
+          <label>Absender
+            <Absenderwahl absender={absender} aendere={(neu) => aendere({ absender: neu })} />
+          </label>
         </div>
         <Klappe titel="Farben" wert={farbname} offen={offen === 'farben'} schalte={() => setOffen(offen === 'farben' ? null : 'farben')}>
           <Farbwahl farben={farben} aendere={(neu) => aendere({ farben: neu })} />
@@ -108,6 +114,9 @@ export default function Muster({ anfang }: { anfang: Stand }) {
             />
           </Klappe>
         )}
+        <Klappe titel="Freie Seiten" wert="Eigene Zeilen als Plakat" offen={offen === 'freitext'} schalte={() => setOffen(offen === 'freitext' ? null : 'freitext')}>
+          <Freitextfelder freitext={freitext} aendere={(neu) => aendere({ freitext: neu })} />
+        </Klappe>
       </div>
 
       <main>
@@ -152,7 +161,7 @@ export default function Muster({ anfang }: { anfang: Stand }) {
           {stationen.map((station) => (
             <Fragment key={station.id}>
               <Kachel {...station} {...bild} verdeckt={gross !== null} oeffne={() => aendere({ gross: station.id })} />
-              {station.id === 'auftakt' && <Briefkachel karte={karte} anlass={anlass} laenge={stand.brief} waehle={(brief) => aendere({ brief })} format={format} />}
+              {station.id === 'auftakt' && <Briefkachel karte={karte} mitLaengen={anlass === STANDARD_ANLASS && schreiberVon(absender) === 'mehrere'} laenge={stand.brief} waehle={(brief) => aendere({ brief })} format={format} />}
             </Fragment>
           ))}
         </ul>

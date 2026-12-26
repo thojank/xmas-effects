@@ -583,7 +583,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const imBrief = station === 'anschreiben';
   const mitDanke = amSchluss && (Boolean(code) || vorschau);
   const schreibt = mitDanke && rueckkanal && gedankt && sendung !== 'angekommen';
-  const dankText = !gedankt ? '' : sendung === 'angekommen' ? fuelle(w.dank.angekommen, { name }) : rueckkanal ? karte.rueckfrage : w.dank.ohneAntwort[ansprache];
+  const dankText = !gedankt ? '' : sendung === 'angekommen' ? fuelle(w.dank.angekommen, { name }) : rueckkanal ? karte.rueckfrage : karte.dank;
   const rest = ANTWORT.laenge - nachricht.length;
   const szene = szenen.find((s) => s.effekt === station);
   // Der Name bleibt ein eigener Textknoten wie vor den Sprachen. In einem Stück setzt Chrome die Zeile um Bruchteile

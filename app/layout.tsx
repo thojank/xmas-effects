@@ -8,7 +8,7 @@ import './globals.css';
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_BASIS_URL || 'http://localhost:3000'),
   title: texteZu(STANDARD_ANLASS, STANDARD_SPRACHE).gruss.ganz,
-  description: texteZu(STANDARD_ANLASS, STANDARD_SPRACHE).linkBeschreibung,
+  description: texteZu(STANDARD_ANLASS, STANDARD_SPRACHE).linkBeschreibung.alle,
   robots: { index: false, follow: false },
 };
 

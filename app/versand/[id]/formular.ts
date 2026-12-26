@@ -1,3 +1,5 @@
+import type { AbsenderId } from '@/lib/absender';
+import { leseFreitext } from '@/lib/freitext';
 import { leseWorte, ordneSpruch, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
 import type { Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
@@ -23,7 +25,7 @@ export type Formular = {
 export function alsFormular({ name, typ, sprache, anschreiben, gruss, einstellung }: Kartenstand, link: string, telefon: string): Formular {
   return {
     name, typ, sprache, gruss, telefon, einstellung,
-    anschreiben: anschreiben || standardAnschreiben(einstellung.anlass, typ, sprache),
+    anschreiben: anschreiben || standardAnschreiben(einstellung, typ, sprache),
     link: link || (einstellung.insta && `https://www.instagram.com/${einstellung.insta}`),
     worte: einstellung.worte.join(', '),
   };
@@ -45,20 +47,20 @@ export function alsEingaben(f: Formular): Eingaben {
     name: f.name.trim().replace(/\s+/g, ' '),
     typ: f.typ,
     sprache: f.sprache,
-    anschreiben: anschreiben === standardAnschreiben(f.einstellung.anlass, f.typ, f.sprache) ? '' : anschreiben,
+    anschreiben: anschreiben === standardAnschreiben(f.einstellung, f.typ, f.sprache) ? '' : anschreiben,
     gruss: f.gruss.trim(),
-    einstellung: { ...f.einstellung, worte: leseWorte(f.worte), spruch: geordneteSprueche(f.einstellung) },
+    einstellung: { ...f.einstellung, worte: leseWorte(f.worte), freitext: leseFreitext(f.einstellung.freitext), spruch: geordneteSprueche(f.einstellung) },
     link: f.link.trim(),
     telefon: f.telefon.trim(),
   };
 }
 
-/** Der Standardtext wechselt mit Typ und Sprache, ein eigener Text bleibt, wie er getippt ist. */
-export function mitAnsprache(f: Formular, neu: { typ?: Typ; sprache?: Sprache }): Formular {
-  const { typ, sprache } = { typ: f.typ, sprache: f.sprache, ...neu };
-  const { anlass } = f.einstellung;
-  const istStandard = f.anschreiben.trim() === standardAnschreiben(anlass, f.typ, f.sprache);
-  return { ...f, typ, sprache, anschreiben: istStandard ? standardAnschreiben(anlass, typ, sprache) : f.anschreiben };
+/** Der Standardtext wechselt mit Typ, Sprache und Absender, ein eigener Text bleibt, wie er getippt ist. */
+export function mitAnsprache(f: Formular, neu: { typ?: Typ; sprache?: Sprache; absender?: AbsenderId }): Formular {
+  const { typ, sprache, absender } = { typ: f.typ, sprache: f.sprache, absender: f.einstellung.absender, ...neu };
+  const einstellung = { ...f.einstellung, absender };
+  const istStandard = f.anschreiben.trim() === standardAnschreiben(f.einstellung, f.typ, f.sprache);
+  return { ...f, typ, sprache, einstellung, anschreiben: istStandard ? standardAnschreiben(einstellung, typ, sprache) : f.anschreiben };
 }
 
 /**

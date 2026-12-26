@@ -8,7 +8,7 @@
 /* ---------- Auswahl ---------- */
 .muster-pult { display: grid; grid-template-columns: minmax(0, 1fr); margin: 1rem 0 1.5rem; }
 .muster-namen { display: grid; gap: 0.4rem; margin-bottom: 1.25rem; }
-.muster-namen label { font-size: 0.85rem; color: var(--leise); }
+.muster-namen label { display: grid; gap: 0.4rem; font-size: 0.85rem; color: var(--leise); }
 .muster-namen .chips { margin-top: 0.2rem; }
 .muster-namen .chip { min-height: 2.75rem; }
 .muster-namen .feld::placeholder { color: var(--leise); }

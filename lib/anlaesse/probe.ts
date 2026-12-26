@@ -14,8 +14,11 @@ const texte: Anlasstexte = {
   },
   titel: platzhalter('titel'),
   linkBild: platzhalter('link.bild'),
-  linkBeschreibung: platzhalter('link.beschreibung'),
-  anschreiben: { person: platzhalter('anschreiben.person'), mehrere: platzhalter('anschreiben.mehrere') },
+  linkBeschreibung: { alle: platzhalter('link.beschreibung'), andere: `${platzhalter('link.beschreibung')} {absender}` },
+  anschreiben: {
+    mehrere: { person: platzhalter('anschreiben.mehrere.person'), mehrere: platzhalter('anschreiben.mehrere.mehrere') },
+    einer: { person: platzhalter('anschreiben.einer.person'), mehrere: platzhalter('anschreiben.einer.mehrere') },
+  },
   worte: Array.from({ length: 10 }, (_, i) => platzhalter(`wort ${i + 1}`)),
   sprueche: Object.fromEntries(SPRUCH_IDS.map((id) => [id, platzhalter(`spruch.${id}`)])),
 };

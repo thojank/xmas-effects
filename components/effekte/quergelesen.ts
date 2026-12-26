@@ -453,9 +453,15 @@ function zeichneStand(ctx: Ctx, stand: Stand, feld: Feld, a: { gedreht: boolean;
   ctx.globalAlpha = 1;
 }
 
-function baueQuer(u: Umriss, feld: Feld, text: string, a: { ganz: string; artikel: string | null; ruhig: (bahn: number, bahnen: number) => Welle }): Zeichner {
+function baueQuer(u: Umriss, feld: Feld, text: string, a: {
+  ganz: string;
+  artikel: string | null;
+  /** Feste Bahnen, wenn die Aufteilung nach gemessener Breite nicht passt. */
+  teile?: readonly string[];
+  ruhig: (bahn: number, bahnen: number) => Welle;
+}): Zeichner {
   const messe = (bahn: string) => kantenVon(setzeText(u, bahn), () => u.normal.breite, () => 0.5);
-  const teile = teileBahnen(text, feld, messe);
+  const teile = a.teile ?? teileBahnen(text, feld, messe);
   const ruhig = teile.map((_, i) => a.ruhig(i, teile.length));
   const breite = waehleBreite(u, teile.map((teil) => setzeText(u, teil)), feld, ruhig[ruhig.length - 1]);
   const vorgabe: Vorgabe = { u, feld, teile, ganz: a.ganz, artikel: a.artikel, breite, ruhig };
@@ -519,6 +525,7 @@ export const auftakt: Effekt = {
 /**
  * Der Absender als Plakat. Ein kurzes erstes Wort wie „Die“ ist der Artikel: Er steht klein am Anfang der Bahn, der
  * Name füllt das Format. Ohne Artikel ist das erste Wort fein und die übrigen sind kräftig, ein einzelnes ist kräftig.
+ * In „Claudia und Thorsten“ steht das „und“ beim zweiten Namen, in einer eigenen Bahn würde es größer als die Namen.
  */
 export const schluss: Effekt = {
   periode: PERIODE,
@@ -531,6 +538,7 @@ export const schluss: Effekt = {
     return baueQuer(umriss, feld, artikel ? uebrige.join(' ') : ganz, {
       ganz,
       artikel,
+      teile: !artikel && uebrige.length === 2 && [...uebrige[0]].length <= ARTIKEL.laenge ? [erstes, uebrige.join(' ')] : undefined,
       ruhig: (bahn, bahnen) => (artikel || bahnen === 1 || bahn > 0 ? KRAEFTIG : FEIN),
     });
   },

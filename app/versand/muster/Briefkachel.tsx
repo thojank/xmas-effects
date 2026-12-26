@@ -2,14 +2,14 @@
 
 import type { CSSProperties } from 'react';
 import Brief from '@/components/Brief';
-import { STANDARD_ANLASS, type Anlass } from '@/lib/anlass';
 import type { KartenDaten } from '@/lib/karte';
 import { WOERTERBUCH } from '@/lib/woerterbuch';
 import { BRIEFTEXTE, type Brieflaenge } from './stand';
 
 type Props = {
   karte: KartenDaten;
-  anlass: Anlass;
+  /** Die drei Prüftexte passen zu dieser Karte. Sie sind für Weihnachten geschrieben, in der Wir-Form. */
+  mitLaengen: boolean;
   laenge: Brieflaenge;
   waehle: (laenge: Brieflaenge) => void;
   /** Logische Größe der Karte in px. */
@@ -20,10 +20,8 @@ type Props = {
  * Die Seite „Anschreiben“ mit den Klassen der echten Karte, verkleinert wie die anderen Kacheln. Kein Knopf und
  * keine Großansicht: Hier steht echter Text, und die Wahl der Textlänge gehört zur Kachel.
  */
-export default function Briefkachel({ karte, anlass, laenge, waehle, format }: Props) {
+export default function Briefkachel({ karte, mitLaengen, laenge, waehle, format }: Props) {
   const { absender, look, szenen } = karte;
-  // Die drei Prüftexte sind Weihnachtstexte.
-  const mitLaengen = anlass === STANDARD_ANLASS;
   const stationen = ['auftakt', 'anschreiben', ...szenen.map(({ effekt }) => effekt), 'schluss'];
   const werte = {
     '--muster-grund': look.farben.grund, '--muster-schrift': look.farben.schrift,

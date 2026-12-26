@@ -72,6 +72,8 @@ export type Vorgabe = {
   ersatzworte: readonly string[];
   /** Texte für den Baustein „Zahlen“, der große zuerst. Alle anderen Effekte lassen sie liegen. */
   zahlen: readonly string[];
+  /** Zeilen der freien Seite, um die es geht. Nur „Freitext“ liest sie, dort steht mindestens eine. */
+  zeilen: readonly string[];
 };
 
 /** Was sich je Bild ändert. `stoss` kommt vom Schütteln. Nur lesen: `szenen.ts` setzt ihn nach `rechne` zurück. */

@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
 import Link from 'next/link';
+import type { AbsenderId } from '@/lib/absender';
 import { BAUSTEINE, alsEntwurf, bausteineFuer, gerechneteZahlen, zufallsVorschlag, type Einstellung, type Kartenstand } from '@/lib/karte';
 import type { Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
@@ -105,6 +106,8 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   // Bleibt am Auftakt: Dort wechselt die Zeile unter dem Namen sofort, und das Auswahlfeld behält den Fokus.
   const waehleSprache = (sprache: Sprache) => aendere((f) => mitAnsprache(f, { sprache }));
 
+  const waehleAbsender = (absender: AbsenderId) => aendere((f) => mitAnsprache(f, { absender }));
+
   const speichere = async () => {
     if (arbeitet || !offen) return;
     setMeldung('');
@@ -144,7 +147,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
     setArbeitet('verbessern');
     setFehler('');
     setMeldung('Das Modell denkt nach …');
-    const text = form.anschreiben.trim() || standardAnschreiben(form.einstellung.anlass, form.typ, form.sprache);
+    const text = form.anschreiben.trim() || standardAnschreiben(form.einstellung, form.typ, form.sprache);
     const antwort: Awaited<ReturnType<typeof verbessereAnschreiben>> =
       await verbessereAnschreiben({ ...eingaben, anschreiben: text }).catch(() => ({ fehler: nichtErreichbar }));
     setArbeitet('');
@@ -231,7 +234,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         </div>
         <div className="pult" id="blatt" role="tabpanel" aria-labelledby={`reiter-${station.id}`}>
           {station.id === 'auftakt' && (
-            <BlattAuftakt form={form} kartenname={kartenname} typOffen={gespeichert.typ === ''} zahlen={gerechneteZahlen(eingaben)} aendere={(teil) => aendere((f) => ({ ...f, ...teil }))} stelleEin={stelleEin} waehleTyp={waehleTyp} sprachfeld={sprachfeld} waehleSprache={waehleSprache} />
+            <BlattAuftakt form={form} kartenname={kartenname} typOffen={gespeichert.typ === ''} zahlen={gerechneteZahlen(eingaben)} aendere={(teil) => aendere((f) => ({ ...f, ...teil }))} stelleEin={stelleEin} waehleTyp={waehleTyp} sprachfeld={sprachfeld} waehleSprache={waehleSprache} waehleAbsender={waehleAbsender} />
           )}
           {station.id === 'anschreiben' && (
             <BlattAnschreiben
