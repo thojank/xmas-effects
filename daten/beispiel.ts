@@ -130,6 +130,35 @@ const ANFANG: Beispiel[] = [
       anlass: 'geburtstag', fuerJahr: 2027, szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden'], zahlen: [{ id: 'datum' }],
     }),
   },
+  // Zwei Urlaubskarten mit Wohnort des Empfängers: eine Person, mehrere. Der Wohnort ist erfunden und privat wie eine Notiz.
+  {
+    id: 16, name: 'Wiebke Tanning', typ: 'person', sprache: 'de', telefon: '', link: '',
+    kuerzel: 'wb6tng', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-wiebke',
+    karte: JSON.stringify({
+      anlass: 'urlaub', farben: { grund: '#f4f1ea', schrift: '#15171a', akzent: '#c2410c' },
+      ort: { name: 'Schierke', region: 'Harz', land: 'Deutschland', ebene: 'ort', breite: 51.77, laenge: 10.66, hoehe: 640, datum: '2026-01-11', entfernung: 200, zumEmpfaenger: 180 },
+      wohnort: { name: 'merktext-wohnort-wiebke', breite: 53.33, laenge: 11.11 },
+      szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden'], zahlen: [{ id: 'hoehe' }, { id: 'entfernung' }, { id: 'datum' }],
+    }),
+  },
+  {
+    id: 17, name: 'Familia Quintana', typ: 'familie', sprache: 'es', telefon: '', link: '',
+    kuerzel: 'qn7tfa', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-quintana',
+    karte: JSON.stringify({
+      anlass: 'urlaub', absender: 'thorsten', farben: { grund: '#0f2a1f', schrift: '#f1ead9', akzent: '' }, schrift: 'fraunces',
+      ort: { name: 'Clausthal-Zellerfeld', region: 'Harz', land: 'Alemania', ebene: 'ort', breite: 51.81, laenge: 10.34, hoehe: 568, datum: '2026-01-11', entfernung: 200, zumEmpfaenger: 1580 },
+      wohnort: { name: 'merktext-wohnort-quintana', breite: 41.11, laenge: -3.33 },
+      szenen: ['zahlen', 'kranz', 'echo', 'worte', 'kugel', 'finden'], zahlen: [{ id: 'hoehe' }, { id: 'entfernung' }, { id: 'datum' }],
+    }),
+  },
+  // Dieselbe Person zu Weihnachten: „Empfänger übernehmen“ findet ihren Wohnort auf der Urlaubskarte.
+  {
+    id: 18, name: 'Wiebke Tanning', typ: 'person', sprache: 'de', telefon: '', link: '',
+    kuerzel: 'wb8xms', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-wiebke', karte: '',
+  },
 ];
 
 // Next.js bündelt Seiten und Route Handler getrennt, jedes Bündel hätte sonst seine eigene Liste und

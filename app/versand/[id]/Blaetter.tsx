@@ -6,8 +6,10 @@ import { anlassZu, texteZu } from '@/lib/anlass';
 import { leseGeburtstag, moeglicheSternzeichen, naechsterGeburtstag, tagesadresse } from '@/lib/geburtstag';
 import { istFreitext, leseZeilen } from '@/lib/freitext';
 import {
-  BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, leseWorte, standardSpruch, szenenMitSpruch, type Einstellung, type Spruchwahl,
+  BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, leseWorte, standardSpruch, szenenMitSpruch, type Einstellung, type Kartenstand,
+  type Spruchwahl,
 } from '@/lib/karte';
+import type { Wohnort } from '@/lib/ort';
 import { hatKursive } from '@/lib/schriften';
 import { ANREDEN, SPRACHEN, leseSprache, type Sprache } from '@/lib/sprache';
 import { spruecheIn } from '@/lib/sprueche';
@@ -19,9 +21,11 @@ import Farbwahl from '../Farbwahl';
 import Freitextfelder from '../Freitextfelder';
 import Geburtstagsfeld from '../Geburtstagsfeld';
 import Fotoleser from '../Fotoleser';
+import Lagesuche from '../Lagesuche';
 import Ortsfelder, { type Ortsformular } from '../Ortsfelder';
 import Schriftwahl from '../Schriftwahl';
 import Stoffwahl from '../Stoffwahl';
+import Wohnortfeld from '../Wohnortfeld';
 import Zeichenpruefung from '../Zeichenpruefung';
 import { mitAlter, mitStoff, type Formular } from './formular';
 
@@ -195,11 +199,13 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, geburtsta
   );
 }
 
-/** Alles zum Ort einer Karte: tippen, aus einem Foto lesen, Vorschläge holen. */
-export function Ortsblatt({ ort, sprache, aendere, hole, gesperrt, kiAktiv }: {
+/** Alles zum Ort einer Karte: tippen, aus einem Foto lesen, die Lage suchen, Vorschläge holen, dazu der Wohnort des Empfängers. */
+export function Ortsblatt({ ort, stand, aendere, aendereWohnort, hole, gesperrt, kiAktiv }: {
   ort: Ortsformular;
-  sprache: Sprache;
+  /** Der Stand, wie er gespeichert würde. */
+  stand: Kartenstand;
   aendere: (teil: Partial<Ortsformular>) => void;
+  aendereWohnort: (wohnort: Wohnort | null) => void;
   /** Fragt die KI nach Vorschlägen zum Ort. */
   hole: () => void;
   gesperrt: boolean;
@@ -209,8 +215,9 @@ export function Ortsblatt({ ort, sprache, aendere, hole, gesperrt, kiAktiv }: {
   return (
     <fieldset>
       <legend>Ort</legend>
-      <Fotoleser sprache={sprache} aendere={aendere} />
+      <Fotoleser sprache={stand.sprache} aendere={aendere} />
       <Ortsfelder ort={ort} aendere={aendere} />
+      <Lagesuche ort={ort} aendere={aendere} />
       <div className="unter-feld">
         <button type="button" className="taste" aria-disabled={gesperrt} aria-describedby="ort-ki" onClick={hole}>Vorschläge zum Ort holen</button>
         {ort.name.trim() && <a href={`https://duckduckgo.com/?q=${encodeURIComponent(suche)}`} target="_blank" rel="noreferrer">Nach „{ort.name.trim()}“ suchen</a>}
@@ -218,6 +225,7 @@ export function Ortsblatt({ ort, sprache, aendere, hole, gesperrt, kiAktiv }: {
           {kiAktiv ? 'Die KI erfährt nur Ort, Region und Land. Was sie vorschlägt, ist nicht geprüft.' : 'Gesperrt, OPENROUTER_API_KEY fehlt.'}
         </small>
       </div>
+      <Wohnortfeld stand={stand} aendere={aendereWohnort} />
     </fieldset>
   );
 }
