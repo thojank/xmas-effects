@@ -8,6 +8,7 @@ import {
 import type { Umriss } from '@/components/umriss';
 import type { KartenDaten } from '@/lib/karte';
 import { saetze } from '@/lib/text';
+import { WOERTERBUCH, fuelle } from '@/lib/woerterbuch';
 import { meldeAn } from './schleife';
 import type { Zeitwahl } from './stand';
 
@@ -48,7 +49,7 @@ type Szene = {
 /** Eine Station der Karte in Handygröße, verkleinert auf die Breite des Elternelements. Nur `span`, passt in Knöpfe. */
 export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, beruehrbar = false, format, pruefe }: Props) {
   const { b: BREITE, h: HOEHE } = format;
-  const { look, worte } = karte;
+  const { look, worte, sprache } = karte;
   const { farben, unruhe } = look;
   const absender = karte.absender.gross;
   const leinwand = useRef<HTMLCanvasElement>(null);
@@ -83,16 +84,16 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
   // Gebaut wird erst unten, wenn die Kachel zu sehen ist.
   useEffect(() => {
     szene.current = null;
-  }, [masse, vorlage, station, worte, absender, BREITE, HOEHE]);
+  }, [masse, vorlage, station, worte, absender, sprache, BREITE, HOEHE]);
 
   useEffect(() => {
     if (!pruefe || !masse?.breite || !vorlage) return;
     const feld = plakatFeld(BREITE, HOEHE, masse.fuss);
-    const baue = () => bauePlakat(station, { feld, umriss: vorlage.umriss, name: vorlage.name, worte, absender });
+    const baue = () => bauePlakat(station, { feld, umriss: vorlage.umriss, name: vorlage.name, worte, absender, sprache });
     // Nach dem ersten Bild der Kachel, damit die Seite beim Zählen nicht leer steht.
     const warte = setTimeout(() => pruefe(zaehleUnterFuss(baue, BREITE, HOEHE, aktuelleFarben.current, PRUEFBILDER)), 50);
     return () => clearTimeout(warte);
-  }, [pruefe, masse, vorlage, station, worte, absender, BREITE, HOEHE]);
+  }, [pruefe, masse, vorlage, station, worte, absender, sprache, BREITE, HOEHE]);
 
   useEffect(() => {
     const cv = leinwand.current;
@@ -102,7 +103,7 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
       const ctx = richteLeinwand(cv, BREITE, HOEHE, masse.breite / BREITE);
       if (!ctx) return;
       const feld = plakatFeld(BREITE, HOEHE, masse.fuss);
-      const baue = () => bauePlakat(station, { feld, umriss: vorlage.umriss, name: vorlage.name, worte, absender });
+      const baue = () => bauePlakat(station, { feld, umriss: vorlage.umriss, name: vorlage.name, worte, absender, sprache });
       szene.current = { ctx, baue, plakat: baue(), uhr: 0, fest: null };
     }
     const s = szene.current;
@@ -138,7 +139,7 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
       zeiger.current.vx *= 0.8;
       zeiger.current.vy *= 0.8;
     });
-  }, [masse, vorlage, station, worte, absender, unruhe, t, ruhig, aktiv, BREITE, HOEHE]);
+  }, [masse, vorlage, station, worte, absender, sprache, unruhe, t, ruhig, aktiv, BREITE, HOEHE]);
 
   const bewegt = (e: ZeigerEreignis<HTMLElement>) => {
     const { left, top, width } = e.currentTarget.getBoundingClientRect();
@@ -159,7 +160,7 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
       {...(beruehrbar && { onPointerDown: bewegt, onPointerMove: bewegt, onPointerUp: weg, onPointerCancel: weg, onPointerLeave: weg })}
     >
       <canvas ref={leinwand} aria-hidden="true" />
-      <span className="muster-fuss" ref={fuss}>
+      <span className="muster-fuss" ref={fuss} lang={sprache}>
         <Kleintext karte={karte} station={station} />
         <Leiste karte={karte} station={station} />
       </span>
@@ -168,7 +169,7 @@ export default function Kartenbild({ karte, station, vorlage, t, ruhig, aktiv, b
 }
 
 function Kleintext({ karte, station }: { karte: KartenDaten; station: string }) {
-  if (station === 'auftakt') return <span className="muster-klein">Für {karte.name}</span>;
+  if (station === 'auftakt') return <span className="muster-klein">{fuelle(WOERTERBUCH[karte.sprache].titel.fuer, { name: karte.name })}</span>;
   if (station === 'schluss') {
     return (
       <>
@@ -190,13 +191,14 @@ function Kleintext({ karte, station }: { karte: KartenDaten; station: string }) 
 /** Nachgestellt, damit der Fuß so hoch ist wie auf der Karte. Hier ist nichts zu bedienen. */
 function Leiste({ karte, station }: { karte: KartenDaten; station: string }) {
   const alle = ['auftakt', 'anschreiben', ...karte.szenen.map(({ effekt }) => effekt), 'schluss'];
+  const { knopf } = WOERTERBUCH[karte.sprache];
   return (
     <span className="muster-leiste" aria-hidden="true">
       <span className="muster-weg">
         {alle.map((id) => <i key={id} className={id === station ? 'an' : undefined} />)}
       </span>
       <span className="muster-worte">
-        {station === 'schluss' ? <><span>Danke</span><span>Nochmal</span></> : <span>Weiter</span>}
+        {station === 'schluss' ? <><span>{knopf.danke}</span><span>{knopf.nochmal}</span></> : <span>{knopf.weiter}</span>}
       </span>
     </span>
   );

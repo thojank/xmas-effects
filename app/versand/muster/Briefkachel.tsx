@@ -3,6 +3,7 @@
 import type { CSSProperties } from 'react';
 import Brief from '@/components/Brief';
 import type { KartenDaten } from '@/lib/karte';
+import { WOERTERBUCH } from '@/lib/woerterbuch';
 import { BRIEFTEXTE, type Brieflaenge } from './stand';
 
 type Props = {
@@ -42,7 +43,7 @@ export default function Briefkachel({ karte, laenge, waehle, format }: Props) {
             </div>
             <div className="leiste" aria-hidden="true">
               <span className="weg">{stationen.map((id) => <i key={id} className={id === 'anschreiben' ? 'an' : undefined} />)}</span>
-              <span className="knoepfe"><span className="knopf muster-knopf">Weiter</span></span>
+              <span className="knoepfe"><span className="knopf muster-knopf">{WOERTERBUCH[karte.sprache].knopf.weiter}</span></span>
             </div>
           </div>
         </div>

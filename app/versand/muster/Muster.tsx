@@ -8,6 +8,7 @@ import { ladeUmriss } from '@/components/umriss';
 import { FARBVORLAGEN } from '@/lib/farben';
 import { BAUSTEINE, LAENGEN, STANDARD, fuerKarte } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
+import { SPRACHEN } from '@/lib/sprache';
 import Farbwahl from '../Farbwahl';
 import Schriftwahl from '../Schriftwahl';
 import Briefkachel from './Briefkachel';
@@ -34,14 +35,14 @@ export default function Muster({ anfang }: { anfang: Stand }) {
   /** Aufgeklappte Auswahl auf schmalen Geräten. Am Rechner stehen beide immer offen. */
   const [offen, setOffen] = useState<'farben' | 'schrift' | null>(null);
   const ruhig = useSyncExternalStore(hoereBewegung, () => window.matchMedia(WENIGER_BEWEGUNG).matches, () => false);
-  const { schrift, farben, t, gross, format } = stand;
+  const { schrift, sprache, farben, t, gross, format } = stand;
   const name = gezeigterName(stand.name);
   const aendere = (teil: Partial<Stand>) => setStand((bisher) => ({ ...bisher, ...teil }));
 
   // Derselbe Weg wie bei einer echten Karte, damit Sprüche, Hinweise und Absender übereinstimmen.
   const karte = useMemo(() => fuerKarte({
-    name, typ: '', anschreiben: '', gruss: '', einstellung: { ...STANDARD, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id) },
-  }), [name, farben, schrift]);
+    name, typ: '', sprache, anschreiben: '', gruss: '', einstellung: { ...STANDARD, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id) },
+  }), [name, sprache, farben, schrift]);
   const absender = karte.absender.gross;
 
   // Nach „Zurück“ im Browser kommt der Stand der ersten Adresse, gültig ist aber die nachgeführte.
@@ -124,6 +125,11 @@ export default function Muster({ anfang }: { anfang: Stand }) {
           <div className="chips" role="group" aria-label="Größe der Karte in Pixeln">
             {FORMATE.map((wahl) => (
               <button key={wahl.name} type="button" className="chip" aria-pressed={formatName(wahl) === formatName(format)} onClick={() => aendere({ format: { b: wahl.b, h: wahl.h } })}>{wahl.name}</button>
+            ))}
+          </div>
+          <div className="chips" role="group" aria-label="Sprache der Karte">
+            {SPRACHEN.map((wahl) => (
+              <button key={wahl.id} type="button" className="chip" aria-pressed={wahl.id === sprache} onClick={() => aendere({ sprache: wahl.id })}>{wahl.name}</button>
             ))}
           </div>
           <Link href={`/versand/muster/fusskante${alsAdresse({ ...gebremst, gross: null })}`} prefetch={false}>Fußkante prüfen</Link>

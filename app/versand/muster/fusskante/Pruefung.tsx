@@ -6,6 +6,7 @@ import { ladeErsatzschrift } from '@/components/szenen';
 import { ladeUmriss } from '@/components/umriss';
 import { BAUSTEINE, STANDARD, fuerKarte, type KartenDaten } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
+import { SPRACHEN, sprachName } from '@/lib/sprache';
 import type { Befund } from '../fusskante';
 import Kartenbild, { type Vorlage } from '../Kartenbild';
 import { FORMATE, STATIONEN, alsAdresse, formatName, gezeigterName, type Format, type Stand } from '../stand';
@@ -20,13 +21,13 @@ type Melde = (schluessel: string, befund: Befund) => void;
  * eine ganze Runde unter die Fußkante gezeichnet hätte. Verlangt ist überall 0.
  */
 export default function Pruefung({ stand }: { stand: Stand }) {
-  const { schrift, farben } = stand;
+  const { schrift, sprache, farben } = stand;
   const name = gezeigterName(stand.name);
   const [vorlage, setVorlage] = useState<Vorlage | null>(null);
   const [befunde, setBefunde] = useState<Record<string, Befund>>({});
   const karte = useMemo(() => fuerKarte({
-    name, typ: '', anschreiben: '', gruss: '', einstellung: { ...STANDARD, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id) },
-  }), [name, farben, schrift]);
+    name, typ: '', sprache, anschreiben: '', gruss: '', einstellung: { ...STANDARD, farben, schrift, szenen: BAUSTEINE.map(({ id }) => id) },
+  }), [name, sprache, farben, schrift]);
   const absender = karte.absender.gross;
 
   useEffect(() => {
@@ -53,10 +54,19 @@ export default function Pruefung({ stand }: { stand: Stand }) {
         <Link href={`/versand/muster${alsAdresse(stand)}`} prefetch={false}>← Musterbogen</Link>
         <h1>Fußkante prüfen</h1>
         <p>
-          {name} in {schriftZu(schrift).name}. Jedes Plakat läuft einmal ganz durch, ohne dass an der Fußkante
+          {name} in {schriftZu(schrift).name}, Karte auf {sprachName(sprache)}. Jedes Plakat läuft einmal ganz durch, ohne dass an der Fußkante
           abgeschnitten wird. Gezählt sind die Pixel, die darunter gefallen wären.
         </p>
-        <p className="muster-ergebnis" role="status" aria-busy={fertig < erwartet} data-schlecht={schlecht}>
+        {/* Der Gruß ist je Sprache verschieden lang, deshalb gilt ein Ergebnis nur für eine Sprache. */}
+        <div className="chips" role="group" aria-label="Sprache der Karte">
+          {SPRACHEN.map((wahl) => (
+            <Link key={wahl.id} className="chip" aria-current={wahl.id === sprache ? 'page' : undefined} href={`/versand/muster/fusskante${alsAdresse({ ...stand, sprache: wahl.id })}`} prefetch={false}>
+              {wahl.name}
+            </Link>
+          ))}
+        </div>
+        <p className="muster-ergebnis" role="status" aria-busy={fertig < erwartet} data-schlecht={schlecht} data-sprache={sprache}>
+          {`${sprachName(sprache)}: `}
           {fertig < erwartet
             ? `Geprüft: ${fertig} von ${erwartet} …`
             : schlecht
