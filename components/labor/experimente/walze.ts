@@ -103,7 +103,7 @@ export const walze: Experiment = {
       periode,
       ruhe,
       standbild: (ruhe.von + ruhe.bis) / 2,
-      baue: ({ feld: f, umriss, name, worte }) => {
+      baue: ({ feld: f, umriss, name, worte, sprache }) => {
         const W = f.w + 2 * f.x;
         const mitte = f.y + MITTE * f.h;
 
@@ -125,13 +125,13 @@ export const walze: Experiment = {
         const texte: (string | null)[] = Array.from({ length: anzahl }, (_, i) => {
           if (i === 0) return null;
           const vomEnde = anzahl - i;
-          return versalien(umriss, vomEnde <= gruss.length ? gruss[gruss.length - vomEnde] : fuell[(i - 1) % fuell.length]);
+          return versalien(umriss, vomEnde <= gruss.length ? gruss[gruss.length - vomEnde] : fuell[(i - 1) % fuell.length], sprache);
         });
         // Mehr Unschärfe als diese gibt es an der Fläche nicht. Hinten sind die Zeilen verkleinert, das braucht Vorrat.
         const groesster = Math.max(0.5, 1.6 * unschaerfe);
         const plaetze: (Platz | null)[] = texte.map((text) => {
           const zeilen = text === null
-            ? setzeNamen(umriss, versalien(umriss, name), f.w, hoechstens)
+            ? setzeNamen(umriss, versalien(umriss, name, sprache), f.w, hoechstens)
             : setzeZeilen(umriss, [text], { x: 0, y: 0, w: f.w, h: hoechstens }, STAERKE);
           if (!zeilen.length) return null;
           const breite = Math.max(...zeilen.map((zeile) => zeile.breite));

@@ -104,10 +104,10 @@ export const schaerfe: Experiment = {
       periode,
       ruhe,
       standbild: (ruhe.von + ruhe.bis) / 2,
-      baue: ({ feld: f, umriss, name }) => {
+      baue: ({ feld: f, umriss, name, sprache }) => {
         // Unten bleibt Platz für den weichen, vergrößerten Rand der letzten Zeile, damit die Fußkante nichts anschneidet.
         const raum = { ...f, h: Math.max(1, f.h - 2.4 * radius - 6) };
-        const { zeilen, erster } = setzePlakat(umriss, gruss.map((zeile) => versalien(umriss, zeile)), versalien(umriss, name), raum);
+        const { zeilen, erster } = setzePlakat(umriss, gruss.map((zeile) => versalien(umriss, zeile, sprache)), versalien(umriss, name, sprache), raum);
         if (!zeilen.length) return { zeichne: () => undefined };
         const letzter = zeilen.length - 1;
         const flaechen = zeilen.map((zeile) => weich.flaeche(zeile.breite, zeile.hoehe, (ctx) => zeile.male(ctx, 0, 0), radius));
