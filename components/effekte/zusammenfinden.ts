@@ -3,8 +3,9 @@
 // schließt sich die Bewegung von selbst. Der Name fällt mit, in eigenen, großen Zeichen.
 //
 // Im Hochformat steht alles quer wie im Auftakt: „FROHE“, „WEIHNACHTEN“ und der Name sind drei Bahnen über die
-// lange Seite, gelesen von unten nach oben. Entworfen wird in einem Rahmen in Leserichtung (`lang` mal `quer`),
-// erst `zuFeld` dreht ihn ins Feld. Gefallen wird immer nach unten. An der Fußkante schmilzt, was fällt.
+// lange Seite, gelesen von unten nach oben. Die beiden Bahnen des Grußes sind gleich breit. Entworfen wird in einem
+// Rahmen in Leserichtung (`lang` mal `quer`), erst `zuFeld` dreht ihn ins Feld. Gefallen wird immer nach unten.
+// An der Fußkante schmilzt, was fällt.
 
 import { schriftZu } from '@/lib/schriften';
 import {
@@ -33,6 +34,7 @@ const ZEILENFUGE = 0.035;
 /**
  * So weit dürfen die großen Buchstaben über ihre eigene Form hinaus in die Höhe gezogen werden. Darüber zerfällt
  * das Wort in Stämme. Vorher nutzt die Zeile die Breitenachse der Schrift, soweit sie eine hat.
+ * Im Hochformat gilt dieselbe Grenze auch in die Länge, dort für das kurze Wort.
  */
 const STRECKUNG = 2;
 /** Abstände zwischen den großen Buchstaben: Anteil an der Zeilenlänge und kleinster Abstand in px. */
@@ -104,8 +106,12 @@ function grussStaerke(u: Umriss, breite: number, fuellung = GRUSS_FUELLUNG): num
   return 1;
 }
 
-/** Eine Zeile des Grußes im Rahmen: ihr Feld und der Wert der Breitenachse, mit dem sie gesetzt wird. */
-type Grusszeile = { text: string; feld: Feld; breite: number };
+/**
+ * Eine Zeile des Grußes im Rahmen: ihr Feld und der Wert der Breitenachse, mit dem sie gesetzt wird.
+ * `weitest`: So weit dürfen ihre Buchstaben über die eigene Form hinaus in die Länge gezogen werden. Was der Zeile
+ * dann an Länge fehlt, geht in die Abstände zwischen den Buchstaben.
+ */
+type Grusszeile = { text: string; feld: Feld; breite: number; weitest: number };
 
 const breiteVon = (form: Form) => form.x1 - form.x0 || 260;
 const lueckeIn = (laenge: number, zeichen: number) => Math.max(ZWISCHENRAUM.kleinster, (ZWISCHENRAUM.anteil * laenge) / zeichen);
@@ -115,6 +121,17 @@ function eigeneHoehe(u: Umriss, text: string, laenge: number, breite: number, st
   const formen = setzeText(u, text).zeichen.map((zeichen) => mischeZeichen(zeichen, breite, staerke));
   const summe = formen.reduce((bisher, form) => bisher + breiteVon(form), 0);
   return (u.masse.versal * Math.max(1, laenge - lueckeIn(laenge, formen.length) * (formen.length - 1))) / Math.max(1, summe);
+}
+
+/** Wert der Breitenachse, bei dem die Zeile von selbst `hoehe` hoch ist. Schmaler heißt höher. */
+function breiteFuer(u: Umriss, text: string, laenge: number, hoehe: number, staerke: number): number {
+  let [von, bis] = [0, 1];
+  for (let schritt = 0; schritt < 10; schritt++) {
+    const mitte = (von + bis) / 2;
+    if (eigeneHoehe(u, text, laenge, mitte, staerke) > hoehe) von = mitte;
+    else bis = mitte;
+  }
+  return (von + bis) / 2;
 }
 
 /**
@@ -144,24 +161,38 @@ function entwirfGruss(u: Umriss, texte: readonly string[], laenge: number, hoehe
   } else {
     const anteil = (platz - summe(breit)) / (summe(schmal) - summe(breit));
     hoehen = breit.map((eigen, i) => eigen + anteil * (schmal[i] - eigen));
-    // Schmaler heißt höher. Gesucht ist je Zeile die Breite, bei der sie von selbst so hoch ist.
-    breiten = texte.map((text, i) => {
-      let [von, bis] = [0, 1];
-      for (let schritt = 0; schritt < 10; schritt++) {
-        const mitte = (von + bis) / 2;
-        if (eigeneHoehe(u, text, laenge, mitte, staerke) > hoehen[i]) von = mitte;
-        else bis = mitte;
-      }
-      return (von + bis) / 2;
-    });
+    breiten = texte.map((text, i) => breiteFuer(u, text, laenge, hoehen[i], staerke));
   }
   let y = 0;
   const zeilen = texte.map((text, i) => {
-    const zeile = { text, breite: breiten[i], feld: { x: 0, y, w: laenge, h: hoehen[i] } };
+    const zeile = { text, breite: breiten[i], weitest: Infinity, feld: { x: 0, y, w: laenge, h: hoehen[i] } };
     y += hoehen[i] + fuge;
     return zeile;
   });
   return { zeilen, hoch: y - fuge, streckung };
+}
+
+/**
+ * Gruß im Hochformat: Jede Zeile ist dort eine Bahn, und alle Bahnen sind gleich breit, die Zeilen also gleich hoch.
+ * Dafür ist jede Zeile für sich verzerrt, am liebsten gar nicht: Zuerst nimmt sie die Breite der Schrift, bei der
+ * sie von selbst so hoch ist. Wo die Achse endet oder fehlt, wird das lange Wort in die Höhe gezogen und das kurze
+ * in die Länge, beides höchstens um `STRECKUNG`. Gleich stark verzerrt wie in `entwirfGruss` können sie nicht
+ * sein: Dann verhielten sich die Höhen wie die Längen der Wörter.
+ * Reicht die Streckung nicht, werden alle Zeilen gemeinsam niedriger. `hoch` ist die belegte Höhe samt Fugen,
+ * den Rest bekommt der Name.
+ */
+function entwirfGleichHoch(u: Umriss, texte: readonly string[], laenge: number, hoehe: number): { zeilen: Grusszeile[]; hoch: number } {
+  const fuge = ZEILENFUGE * hoehe;
+  const staerke = grussStaerke(u, u.normal.breite);
+  const schmal = texte.map((text) => eigeneHoehe(u, text, laenge, 0, staerke));
+  const breit = u.hatBreite ? texte.map((text) => eigeneHoehe(u, text, laenge, 1, staerke)) : schmal;
+  // Das längste Wort ist von selbst das niedrigste. Es bestimmt, wie hoch alle Zeilen werden dürfen.
+  const zeile = Math.min(Math.max(1, hoehe - fuge * (texte.length - 1)) / texte.length, STRECKUNG * Math.min(...schmal));
+  const zeilen = texte.map((text, i) => {
+    const breite = zeile >= schmal[i] ? 0 : zeile <= breit[i] ? 1 : breiteFuer(u, text, laenge, zeile, staerke);
+    return { text, breite, weitest: STRECKUNG, feld: { x: 0, y: i * (zeile + fuge), w: laenge, h: zeile } };
+  });
+  return { zeilen, hoch: texte.length * (zeile + fuge) - fuge };
 }
 
 function baueBuchstabe(zeichen: Umrisszeichen, u: Umriss, haarstrich: number): Buchstabe {
@@ -197,6 +228,7 @@ type Raster = { b: number; h: number; jePx: number; summen: Uint32Array };
 
 /**
  * Zeichnet den Gruß groß in ein Raster: jede Zeile über die volle Breite und auf ihre Höhe gestreckt.
+ * Mit `weitest` werden die Buchstaben nur begrenzt breiter, dann füllen größere Abstände die Zeile.
  * `zugabe` in px lässt alle Striche wachsen, für Schriften, deren Haarstriche sonst zwischen die Teilchen fallen.
  */
 function rastere(u: Umriss, zeilen: readonly Grusszeile[], w: number, h: number, zugabe: number): Raster | null {
@@ -209,11 +241,15 @@ function rastere(u: Umriss, zeilen: readonly Grusszeile[], w: number, h: number,
   ctx.scale(jePx, jePx);
   ctx.lineWidth = zugabe;
   ctx.lineJoin = 'round';
-  for (const { text, feld, breite } of zeilen) {
+  for (const { text, feld, breite, weitest } of zeilen) {
     const staerke = grussStaerke(u, breite, zugabe ? KONTRAST.fuellung : GRUSS_FUELLUNG);
     const formen = setzeText(u, text).zeichen.map((z) => mischeZeichen(z, breite, staerke));
-    const luecke = lueckeIn(feld.w, formen.length);
-    const sx = (feld.w - luecke * (formen.length - 1)) / formen.reduce((summe, form) => summe + breiteVon(form), 0);
+    const summe = formen.reduce((bisher, form) => bisher + breiteVon(form), 0);
+    const ueblich = lueckeIn(feld.w, formen.length);
+    const voll = (feld.w - ueblich * (formen.length - 1)) / summe;
+    // Ein einzelner Buchstabe hat keinen Abstand, in den die fehlende Länge gehen könnte.
+    const sx = formen.length > 1 ? Math.min(voll, (weitest * feld.h) / u.masse.versal) : voll;
+    const luecke = sx < voll ? (feld.w - sx * summe) / (formen.length - 1) : ueblich;
     // Dreimal übereinander: Feine Querstriche fielen sonst zwischen zwei Teilchenzeilen, und das H zerfiele.
     const dicker = QUERSTRICH * feld.h;
     let x = feld.x;
@@ -313,11 +349,14 @@ export const zusammenfinden: Effekt = {
     const luft = LUFT * quer;
     const grussPlatz = quer - luft - (kanten.oben - kanten.unten) * massstabBei((gedreht ? NAME_HOCH.hoch : NAME_HOCH.quer) * quer);
 
-    // Ein Wort je Zeile oder beide in einer: Es gilt, was die Buchstaben weniger verzerrt.
     const worte = ['Frohe', 'Weihnachten'].map((wort) => versalien(umriss, wort));
-    const gruss = [worte, [worte.join(' ')]]
-      .map((texte) => entwirfGruss(umriss, texte, lang, grussPlatz))
-      .reduce((bester, entwurf) => (Math.abs(Math.log(entwurf.streckung)) < Math.abs(Math.log(bester.streckung)) ? entwurf : bester));
+    // Hochformat: jedes Wort in seiner Bahn. Querformat: ein Wort je Zeile oder beide in einer, es gilt, was die
+    // Buchstaben weniger verzerrt.
+    const gruss = gedreht
+      ? entwirfGleichHoch(umriss, worte, lang, grussPlatz)
+      : [worte, [worte.join(' ')]]
+        .map((texte) => entwirfGruss(umriss, texte, lang, grussPlatz))
+        .reduce((bester, entwurf) => (Math.abs(Math.log(entwurf.streckung)) < Math.abs(Math.log(bester.streckung)) ? entwurf : bester));
     // Bleibt quer Platz, weil die Streckung begrenzt ist, wächst der Name hinein.
     const massstab = massstabBei(quer - luft - gruss.hoch);
     const grundlinie = quer + kanten.unten * massstab;
