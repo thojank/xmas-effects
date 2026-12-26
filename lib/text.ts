@@ -30,10 +30,11 @@ export function planeUmzug(
   return { kuerzel: neuerCode(lage.vergeben), kuerzelAlt: e.kuerzel };
 }
 
-export function jetztInBerlin(): string {
+/** Zeitpunkt als „JJJJ-MM-TT HH:MM“, ohne Angabe jetzt. */
+export function jetztInBerlin(zeit = new Date()): string {
   return new Intl.DateTimeFormat('sv-SE', {
     timeZone: 'Europe/Berlin', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit',
-  }).format(new Date());
+  }).format(zeit);
 }
 
 /** Der heutige Tag im Kalender, für alles rund um Geburtstage. */

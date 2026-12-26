@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { basisAdresse } from '@/lib/adresse';
 import { baserowAktiv, feldHinweis, feldTyp, geburtstagsfeldDa, ladeTabelle, sprachfeldDa, umzugGesperrt, vergibCodes, type Tabelle } from '@/lib/baserow';
+import { bildspeicher } from '@/lib/bildspeicher';
 import { miniaturbild } from '@/lib/miniatur';
 import { heuteInBerlin } from '@/lib/text';
 import { istAngemeldet, zugangEingerichtet } from '@/lib/zugang';
@@ -44,6 +45,8 @@ export default async function Seite() {
         <p><Link href="/versand/muster">Musterbogen: alle Effekte, Schriften und Farben ansehen</Link></p>
         {/* Ohne Vorausladen: Die Übersicht soll vom Labor nichts mitladen, auch nicht im Hintergrund. */}
         <p><Link href="/versand/labor" prefetch={false}>Typo-Labor: Schriftexperimente mit Reglern</Link></p>
+        {/* Ohne Vorausladen: Jeder Blick in den Vorrat kostet einen Zugriff auf den Speicher, und die sind im Monat gezählt. */}
+        {bildspeicher() && <p><Link href="/versand/bilder" prefetch={false}>Bilder: eigene Fotos hochladen und ordnen</Link></p>}
       </header>
       {fehler && <p className="meldung" role="alert">Baserow antwortet nicht wie erwartet: {fehler}</p>}
       {fehlendeFelder.length > 0 && (

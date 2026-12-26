@@ -159,6 +159,13 @@ const ANFANG: Beispiel[] = [
     kuerzel: 'wb8xms', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
     aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-wiebke', karte: '',
   },
+  // Mit eigenem Bild: „Landschaft“, eines der drei Testbilder, mit denen der Ordner-Speicher beginnt (lib/bildspeicher.ts).
+  {
+    id: 19, name: 'Familie Winterfeld', typ: 'familie', sprache: 'de', telefon: '', link: '',
+    kuerzel: 'wnt4fd', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-winterfeld',
+    karte: JSON.stringify({ spruch: {}, bild: { id: '1f07e4cba317797d', punkt: { x: 0.52, y: 0.5 }, art: 'raster' } }),
+  },
 ];
 
 // Next.js bündelt Seiten und Route Handler getrennt, jedes Bündel hätte sonst seine eigene Liste und
