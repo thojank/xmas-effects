@@ -3,7 +3,8 @@
 
 import { feld } from './experimente/feld';
 import { stapel } from './experimente/stapel';
+import { takt } from './experimente/takt';
 import { schmelzen } from './experimente/schmelzen';
 import type { Experiment } from './vertrag';
 
-export const EXPERIMENTE: readonly Experiment[] = [feld, stapel, schmelzen];
+export const EXPERIMENTE: readonly Experiment[] = [feld, stapel, takt, schmelzen];
