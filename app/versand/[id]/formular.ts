@@ -1,7 +1,8 @@
 import type { AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
+import type { Uebersetzung } from '@/lib/eigentexte';
 import { ALTERSZAHLEN, ordneGeburtstag } from '@/lib/geburtstag';
-import { leseFreitext } from '@/lib/freitext';
+import { leseFreitext, leseZeilen } from '@/lib/freitext';
 import { leseWorte, ordneSpruch, ordneTag, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
 import { mitWohnort } from '@/lib/ort';
 import type { Sprache } from '@/lib/sprache';
@@ -144,4 +145,33 @@ export function mitVorschlag(f: Formular, gesendet: Kartenstand, vorschlag: Kart
   if (vorschlag.anschreiben !== gesendet.anschreiben) neu.anschreiben = vorschlag.anschreiben;
   if (vorschlag.gruss !== gesendet.gruss) neu.gruss = vorschlag.gruss;
   return neu;
+}
+
+/**
+ * Setzt Übersetzungen ein. Jede ersetzt nur genau den Text, der hinausging. Was während des Wartens geändert wurde, bleibt
+ * so stehen. Ein angehakter Satz wechselt auch dort, wo er als Spruch gewählt ist.
+ */
+export function mitUebersetzung(f: Formular, uebersetzung: Uebersetzung): Formular {
+  const neu = (stelle: string, text: string) => uebersetzung[stelle]?.find(({ alt }) => alt === text)?.neu ?? text;
+  const worte = leseWorte(f.worte);
+  const { einstellung: e } = f;
+  const einzeilig = (text: string) => text.trim().replace(/\s+/g, ' ');
+  return {
+    ...f,
+    anschreiben: neu('anschreiben', f.anschreiben.trim()),
+    gruss: neu('gruss', f.gruss.trim()),
+    worte: worte.some((wort) => neu('worte', wort) !== wort) ? worte.map((wort) => neu('worte', wort)).join(', ') : f.worte,
+    einstellung: {
+      ...e,
+      grusswort: neu('grusswort', e.grusswort),
+      saetze: [...new Set(e.saetze.map((satz) => neu('saetze', satz)))],
+      zahlen: e.zahlen.map((wahl) => ('text' in wahl ? { text: neu('zahlen', wahl.text) } : wahl)),
+      spruch: Object.fromEntries(Object.entries(e.spruch).map(([effekt, wahl]) => {
+        if (!('text' in wahl)) return [effekt, wahl];
+        const text = einzeilig(wahl.text);
+        return [effekt, { text: neu(`spruch:${effekt}`, neu('saetze', text)) }];
+      })),
+      freitext: Object.fromEntries(Object.entries(e.freitext).map(([id, zeilen]) => [id, zeilen.map((zeile) => neu(id, leseZeilen([zeile])[0] ?? zeile))])),
+    },
+  };
 }

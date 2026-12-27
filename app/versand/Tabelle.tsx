@@ -16,12 +16,12 @@ import {
 } from 'ag-grid-community';
 import { AgGridReact, type CustomCellRendererProps } from 'ag-grid-react';
 import { KARTENANLAESSE, anlassZu } from '@/lib/anlass';
-import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, istVerschickt, type Typ } from '@/lib/typen';
 import Antwort from './Antwort';
 import { Bald, Folgekarte, Fruehere, tageText } from './Geburtstagsinfo';
 import KurzLink, { KeinKurzlink } from './KurzLink';
 import Miniatur from './Miniatur';
+import Sprachwechsel, { type Sprachmelder } from './Sprachwechsel';
 import { vergleiche, zeitenVon, type Sortierspalte, type Zeile } from './zeilen';
 
 ModuleRegistry.registerModules([
@@ -115,7 +115,8 @@ const Kurzlink = ({ data }: Zelle) => data && (data.link && !data.fehlt
   ? <KurzLink id={data.e.id} link={data.link} verschickt={istVerschickt(data.e)} />
   : <KeinKurzlink fehlt={data.fehlt} />);
 
-const Sprache = ({ data }: Zelle) => data && sprachName(data.e.sprache ?? STANDARD_SPRACHE);
+const Sprache = ({ data, context }: CustomCellRendererProps<Zeile, unknown, Kontext>) =>
+  data && <Sprachwechsel e={data.e} zustand={data.stand} onFrage={context.onFrage} onFehler={context.onFehler} />;
 
 const Anlass = ({ data }: Zelle) => data && anlassZu(data.anlass).name;
 
@@ -138,11 +139,13 @@ const Telefon = ({ data }: Zelle) => data && data.e.telefon;
 
 /* ---------- Tastatur ---------- */
 
-const BEDIENBAR = 'a[href], button, input';
+const BEDIENBAR = 'a[href], button, input, select:not(:disabled)';
 
 /** Bei `true` hält sich AG Grid heraus, und der Browser geht zum nächsten Bedienelement derselben Zelle. */
 function imInneren({ event }: SuppressKeyboardEventParams<Zeile>): boolean {
-  if (event.key !== 'Tab' || !(event.target instanceof HTMLElement)) return false;
+  if (!(event.target instanceof HTMLElement)) return false;
+  // Pfeile, Eingabe und Leertaste gehören dem Auswahlfeld, sonst sprängen sie in die nächste Zelle.
+  if (event.key !== 'Tab') return event.target instanceof HTMLSelectElement;
   const elemente = [...(event.target.closest('[role="gridcell"]')?.querySelectorAll<HTMLElement>(BEDIENBAR) ?? [])];
   const stelle = elemente.indexOf(event.target);
   return event.shiftKey ? stelle > 0 : stelle < elemente.length - 1;
@@ -191,7 +194,7 @@ const SPALTEN: (ColDef<Zeile> & { colId: Spalte; headerName: string })[] = [
   { colId: 'geburtstag', headerName: 'Geburtstag', width: 150, minWidth: 120, cellRenderer: Geburtstag, cellClass: 'zahl', ...nach('geburtstag') },
   { colId: 'inTagen', headerName: 'in … Tagen', width: 160, minWidth: 144, cellRenderer: InTagen, cellClass: 'zahl', suppressNavigable: ({ data }) => !data?.tag?.neuesJahr, ...nach('inTagen') },
   // Gleich nach dem Kurzlink und nie davor: Bis dorthin reicht, was ab 720 px ohne Rollen zu sehen sein muss.
-  { colId: 'sprache', headerName: 'Sprache', width: 104, minWidth: 96, cellRenderer: Sprache, ...nach('sprache') },
+  { colId: 'sprache', headerName: 'Sprache', width: 152, minWidth: 152, cellRenderer: Sprache, suppressNavigable: ({ data }) => data?.e.sprache === null, ...nach('sprache') },
   // Solange es nur einen Anlass gibt, stünde in jeder Zeile dasselbe.
   ...(KARTENANLAESSE.length > 1
     ? [{ colId: 'anlass' as const, headerName: 'Anlass', width: 120, minWidth: 96, cellRenderer: Anlass, ...nach('anlass') }]
@@ -298,7 +301,7 @@ const MELDUNG_BREITE = 190;
 /** So breit liegt die senkrechte Bildlaufleiste von AG Grid am rechten Rand über den Zeilen, in px. */
 const LEISTE = 16;
 
-type Kontext = { onLies: (id: number) => void };
+type Kontext = { onLies: (id: number) => void } & Sprachmelder;
 
 type Props = {
   /** Passend und in Startordnung. */
@@ -310,13 +313,13 @@ type Props = {
   spaltenplatz: HTMLElement | null;
   /** Gezeigt werden nur Geburtstagskarten, dann kommen zwei Spalten dazu. */
   geburtstage: boolean;
-};
+} & Sprachmelder;
 
-export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz, geburtstage }: Props) {
+export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz, geburtstage, onFrage, onFehler }: Props) {
   const [anfang] = useState(leseSpalten);
   const [initialState] = useState(() => alsZustand(anfang, geburtstage));
   const [versteckt, setVersteckt] = useState<ReadonlySet<Spalte>>(() => new Set(anfang.versteckt));
-  const kontext = useMemo<Kontext>(() => ({ onLies }), [onLies]);
+  const kontext = useMemo<Kontext>(() => ({ onLies, onFrage, onFehler }), [onLies, onFrage, onFehler]);
   const gitter = useRef<AgGridReact<Zeile>>(null);
   const rahmen = useRef<HTMLDivElement>(null);
   /** Richtung des letzten Tab: 1 vorwärts, -1 zurück, 0 heißt, der Fokus kam anders. */

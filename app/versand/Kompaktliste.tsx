@@ -3,25 +3,25 @@
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { STANDARD_ANLASS, anlassZu } from '@/lib/anlass';
-import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, istVerschickt } from '@/lib/typen';
 import Antwort from './Antwort';
 import { Bald, Folgekarte, Fruehere, tageText } from './Geburtstagsinfo';
 import KurzLink, { KeinKurzlink } from './KurzLink';
 import Miniatur from './Miniatur';
+import Sprachwechsel, { type Sprachmelder } from './Sprachwechsel';
 import { zeitenVon, type Zeile } from './zeilen';
 
-export default function Kompaktliste({ zeilen, onLies }: { zeilen: readonly Zeile[]; onLies: (id: number) => void }) {
+export default function Kompaktliste({ zeilen, onLies, ...melder }: { zeilen: readonly Zeile[]; onLies: (id: number) => void } & Sprachmelder) {
   if (zeilen.length === 0) return <p className="nichts">Keine Einträge in dieser Ansicht.</p>;
   return (
     // Safari liest eine Liste ohne Punkte sonst nicht als Liste vor.
     <ul className="liste" role="list">
-      {zeilen.map((zeile) => <Eintrag key={zeile.e.id} zeile={zeile} onLies={onLies} />)}
+      {zeilen.map((zeile) => <Eintrag key={zeile.e.id} zeile={zeile} onLies={onLies} {...melder} />)}
     </ul>
   );
 }
 
-function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void }) {
+function Eintrag({ zeile, onLies, ...melder }: { zeile: Zeile; onLies: (id: number) => void } & Sprachmelder) {
   const { e, anlass, fehlt, stand, antwort, bild, link, neu, tag } = zeile;
   const eintrag = useRef<HTMLLIElement>(null);
 
@@ -32,12 +32,10 @@ function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void
 
   const { verschickt, geoeffnet, danke } = zeitenVon(zeile);
   const aufrufe = e.aufrufe > 0 && `(${e.aufrufe === 1 ? '1\u00a0Aufruf' : `${e.aufrufe}\u00a0Aufrufe`})`;
-  const sprache = e.sprache ?? STANDARD_SPRACHE;
   const zeiten = [
     tag && tag.inTagen >= 0 && `Geburtstag ${e.geburtstag}${tag.bald ? '' : `, ${tageText(tag.inTagen)}`}`,
-    // Weihnachten und Deutsch sind der Normalfall und bleiben ungenannt, sonst stünden sie in fast jedem Eintrag.
+    // Weihnachten ist der Normalfall und bleibt ungenannt, sonst stünde es in fast jedem Eintrag.
     anlass !== STANDARD_ANLASS && anlassZu(anlass).name,
-    sprache !== STANDARD_SPRACHE && sprachName(sprache),
     verschickt && `verschickt ${verschickt}`,
     (geoeffnet || aufrufe) && ['geöffnet', geoeffnet, aufrufe].filter(Boolean).join(' '),
     // Mit einer Antwort steht „Danke“ bei ihrem Zeitpunkt.
@@ -56,6 +54,7 @@ function Eintrag({ zeile, onLies }: { zeile: Zeile; onLies: (id: number) => void
         {link && !fehlt
           ? <KurzLink id={e.id} link={link} verschickt={istVerschickt(e)} />
           : <KeinKurzlink fehlt={fehlt} />}
+        <Sprachwechsel e={e} zustand={stand} {...melder} />
       </div>
       {tag && (tag.bald || tag.teilt.length > 0 || tag.fruehere.length > 0 || tag.neuesJahr > 0) && (
         <div className="tagesinfo">

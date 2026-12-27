@@ -3,10 +3,11 @@
 import { revalidatePath } from 'next/cache';
 import { KARTENANLAESSE, anlassZu, leseAnlass } from '@/lib/anlass';
 import { aendereEmpfaenger, empfaengerPerId, geburtstagsfeldDa, ladeTabelle, legeEmpfaengerAn } from '@/lib/baserow';
+import { eigeneTexte } from '@/lib/eigentexte';
 import { GEBURTSTAG_LAENGE, geburtstagsfehler, leseGeburtstag, naechsterGeburtstag, ordneGeburtstag } from '@/lib/geburtstag';
-import { LAENGEN, folgekarte, leseEinstellung, neueKarte } from '@/lib/karte';
+import { LAENGEN, folgekarte, leseEinstellung, neueKarte, standVon } from '@/lib/karte';
 import type { Wohnort } from '@/lib/ort';
-import { STANDARD_SPRACHE, leseSprache } from '@/lib/sprache';
+import { SPRACHEN, STANDARD_SPRACHE, leseSprache } from '@/lib/sprache';
 import { heuteInBerlin, jetztInBerlin, neuerCode } from '@/lib/text';
 import { ZUSTAENDE, zustand, type Empfaenger, type Typ } from '@/lib/typen';
 import { istAngemeldet } from '@/lib/zugang';
@@ -189,6 +190,31 @@ export async function setzeVerschickt(id: number, an: boolean): Promise<string> 
       angeschrieben: an ? e.angeschrieben || jetztInBerlin() : '',
       ...(status !== e.status && { status }),
     });
+  } catch (fehler) {
+    return alsText(fehler);
+  }
+  revalidatePath('/versand');
+  return '';
+}
+
+/**
+ * Wechselt die Sprache einer Karte ohne eigene Texte. Geschrieben wird nur das Feld `Sprache`. Hat die Karte eigene Texte,
+ * auch erst seit dem Laden der Übersicht, bleibt alles, wie es ist: Dann geht der Wechsel nur in der Gestaltung.
+ */
+export async function setzeSprache(id: number, sprache: string): Promise<string> {
+  if (!(await istAngemeldet())) return NICHT_ANGEMELDET;
+  const neu = SPRACHEN.find((s) => s.id === sprache)?.id;
+  if (!neu) return 'Diese Sprache gibt es nicht.';
+  try {
+    const e = await empfaengerPerId(id);
+    if (!e) return UNBEKANNT;
+    if (e.sprache === null) return 'In Baserow fehlt das Feld „Sprache“. Bis dahin sind alle Karten deutsch.';
+    if (e.sprache === neu) return '';
+    if (eigeneTexte(standVon(e)).length) {
+      revalidatePath('/versand');
+      return 'Die Karte hat inzwischen eigene Texte. Bitte noch einmal wählen, dann geht es in der Gestaltung weiter.';
+    }
+    await aendereEmpfaenger(e.id, { sprache: neu });
   } catch (fehler) {
     return alsText(fehler);
   }

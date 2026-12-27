@@ -41,14 +41,29 @@ Wischen geht in beide Richtungen, am Rechner auch mit den Pfeiltasten. Nichts l�
 
 Jede Karte gibt es auf Deutsch, Englisch und Spanisch. Die Sprache gehört zum Empfänger, der Kurzlink bleibt `/<code>`.
 
-- Gewählt wird beim Anlegen und in der Gestaltung unter „Angaben“. Die Vorschau folgt sofort.
+- Gewählt wird beim Anlegen, danach im Kopf der Gestaltung, an jeder Station sichtbar, oder direkt in der Übersicht.
+- In der Gestaltung folgt die Vorschau sofort, der Link erst nach „Speichern“. In der Übersicht gilt die Wahl sofort. Hat die Karte eigene Texte, führt sie stattdessen in die Gestaltung, und gespeichert ist noch nichts.
+- Ist die Karte schon verschickt oder geöffnet, fragt die Seite vorher nach: Der Link zeigt danach die neue Sprache.
 - Übersetzt ist alles, was der Empfänger sieht oder hört: Gruß, Standard-Anschreiben, Sprüche, Standard-Stichworte, Hinweise, Knöpfe, Antwortformular, Absenderzeile, Titel und Beschreibung des Links, die Zeile im Vorschaubild und `lang`.
-- Was du selbst tippst, bleibt, wie es ist: eigenes Anschreiben, eigener Spruch, Gruß am Schluss und Stichworte.
+- Eigene Texte wechseln nicht von selbst, siehe „Eigene Texte nach einem Wechsel“.
 - Spanisch spricht mit „tú“ und „vosotros“ an, nie mit „usted“. Das große ẞ gibt es nur auf deutschen Karten.
 - Die Texte stehen je Sprache mit denselben Schlüsseln: was zu jedem Anlass gleich ist in `lib/woerterbuch.ts`, der Rest in `lib/anlaesse/`. Vorlage ist `docs/texte-v2.md`.
-- Voraussetzung ist das Feld `Sprache` in Baserow. Ohne das Feld bleiben alle Karten deutsch, die Wahl ist gesperrt, und die Versandseite nennt das fehlende Feld.
+- Voraussetzung ist das Feld `Sprache` in Baserow. Ohne das Feld bleiben alle Karten deutsch, die Wahl ist überall gesperrt, und die Versandseite nennt das fehlende Feld.
 - `NEXT_PUBLIC_ABSENDER` gilt nur für deutsche Karten. Englisch und Spanisch nehmen die Namenszeile aus dem Wörterbuch.
 - Die Versandseite selbst bleibt deutsch.
+
+### Eigene Texte nach einem Wechsel
+
+Eigener Text ist alles, was du getippt, angehakt oder von der KI übernommen hast: Anschreiben, Gruß am Schluss, eigene Sprüche, Sätze, Stichworte, Grußwort, getippte Zeilen unter „Zahlen“ und freie Seiten. Auch der Spruch einer abgewählten Szene zählt. Nach dem Wechsel nennt die Gestaltung jeden einzeln:
+
+- **Mit KI übersetzen** schickt alle offenen Texte in einer Anfrage los, siehe „KI“. Das Ergebnis steht zuerst nur in der Vorschau. „Rückgängig“ holt die alten Texte zurück, „Speichern“ macht es fest.
+- **Selbst ändern** führt zum Feld.
+- **Standardtext nehmen** gibt es beim Anschreiben. Auch das nimmt „Rückgängig“ zurück.
+- **So lassen** ist für Texte, die in beiden Sprachen stimmen, etwa ein Ortsname als Stichwort.
+
+Solange ein Text offen ist, wird nicht gespeichert. So entsteht keine gemischte Karte aus Versehen. Wechselst du zurück zur ersten Sprache, ist nichts mehr offen. Bei Listen und freien Seiten gilt ein Text als offen, bis jeder Eintrag geändert ist.
+
+Ort, Region und Land einer Urlaubskarte zählen als Namen: Sie bleiben, wie sie getippt sind, auch „Spanien“ auf einer englischen Karte. Ändern lassen sie sich im Reiter „Auftakt“. Welche Texte es gibt, steht in `lib/eigentexte.ts`.
 
 ## Anlässe
 
@@ -73,7 +88,7 @@ Der Filter „Geburtstag“ ordnet nach dem nächsten Geburtstag und zeigt dazu 
 
 ## Übersicht
 
-Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Liste. Kopf, Filter, Suche und Kurzlinks sind in beiden gleich. Die Liste nennt die Sprache nur, wenn sie nicht Deutsch ist.
+Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Liste. Kopf, Filter, Suche und Kurzlinks sind in beiden gleich. Die Sprache lässt sich in beiden direkt ändern, die Rückmeldung steht beim Feld.
 
 - **Filter**: Die sechs Zahlen im Kopf filtern nach Status. Sie zählen immer alle Empfänger des gewählten Anlasses, auch während einer Suche.
 - **Suche**: findet Teile von Name, Notiz und Antwort, dazu die Sprache ab drei Buchstaben vom Wortanfang, also „eng“ oder „Spanisch“. Groß- und Kleinschreibung zählt nicht. Suche und Filter wirken zusammen.
@@ -192,9 +207,9 @@ Greift eine der ersten beiden Sperren, nennt die Versandseite den Grund.
 
 ## Karte gestalten
 
-Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Beide wandern zusammen. Jede Änderung erscheint sofort in der Vorschau, der Link zeigt sie erst nach „Speichern“.
+Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Beide wandern zusammen. Jede Änderung erscheint sofort in der Vorschau, der Link zeigt sie erst nach „Speichern“. Die Sprache steht im Kopf neben Name und Status.
 
-- **Auftakt**: Farben, Schrift, Schnee und sieben Eigenschaften, dazu Name, Ansprache, Sprache, Absender, Link, Telefon, Stichworte und Notizen.
+- **Auftakt**: Farben, Schrift, Schnee und sieben Eigenschaften, dazu Name, Ansprache, Absender, Link, Telefon, Stichworte und Notizen.
   - Stichworte laufen auf der Karte in Textbaum, Kreis und Kugel mit.
   - Notizen sind nur für die KI. Sie stehen im Feld `Karte`, nicht im Feld `Notiz`.
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit Ansprache und Sprache.
@@ -202,7 +217,7 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
 - **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Die Liste steht in der Sprache der Karte. Fehlt ein gewählter Spruch in einer Sprache, zeigt die Karte den Spruch, der zum Effekt gehört. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
 - **Bild**: ein eigenes Foto in den Buchstaben, auf der Seite „Fenster“, siehe „Bild auf der Karte“.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
-- **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI. Änderungen von Hand nimmt es nicht zurück.
+- **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI, auch eine Übersetzung. Änderungen von Hand nimmt es nicht zurück.
 
 ### Farben
 
@@ -365,15 +380,17 @@ Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 | „KI ändern lassen“ | Szenen, Sprüche, Farben, Schrift, Eigenschaften, Stichworte, Anschreiben, Gruß | Name, Sprache, „dir“ oder „euch“, Link als Text, Notizen der Gestaltungsseite, der aktuelle Stand dieser Felder und deine Anweisung |
 | „Vorschläge zum Ort holen“ | nichts, füllt nur die Auswahl | Ort, Region und Land einer Urlaubskarte |
 | „Vorschläge zum Tag holen“ | nichts, füllt nur die Auswahl | Tag und Monat, Ansprache und der Text der Tagesseite, mit „Alter zeigen“ auch das Geburtsjahr |
+| „Mit KI übersetzen“ | nur die eigenen Texte, die nach einem Wechsel der Sprache noch offen sind | diese Texte, die Sprache, die Ansprache und die Wörter aus Name und Ort, die in den Texten vorkommen |
 | „Mit KI verbessern“ | nur das Anschreiben | das Anschreiben, die Sprache und „dir“ oder „euch“ |
 
 - Telefon, Kurzcode, der Wohnort des Empfängers und das Baserow-Feld `Notiz` gehen nie hinaus.
 - Den Link ruft die App nicht ab. Was das Modell über die Person wissen soll, gehört in die Notizen.
 - Ohne Anweisung macht die KI einen freien Vorschlag.
 - Das Ergebnis ist erst nach „Speichern“ fest. Unbrauchbare Antworten werden verworfen, dann bleibt alles, wie es war. Ist nur eine einzelne Farbe oder die Schrift ungültig, bleibt dort der bisherige Wert.
+- Eine Übersetzung prüft der Server je Text: Länge, Ansprache, Ich-Form, Alter und ob Namen stehen geblieben sind. Was nicht taugt, bleibt alt und offen.
 - Bei Anlässen mit Auswahl der Inhalte lässt „KI ändern lassen“ die Stichworte in Ruhe. Dort gilt nur, was angehakt ist.
 - Den Schalter für Schnee ändert die KI nicht.
-- Vom Bild und von der Seite „Fenster“ erfährt die KI nichts. Die Seite bleibt an ihrem Platz und behält ihren Spruch.
+- Vom Bild und von der Seite „Fenster“ erfährt die KI nichts. Die Seite bleibt an ihrem Platz und behält ihren Spruch. Nur beim Übersetzen geht ein eigener Spruch dieser Seite mit, ohne Hinweis auf das Bild.
 - Texte kommen in der Sprache der Karte zurück. Zur Wahl stehen der KI nur Sprüche, die es in dieser Sprache gibt.
 - `npm run ki:check -- --sprache=es` (auch `de`, `en`, `alle`) schickt die echten Aufträge mit erfundenen Namen los und gibt die Antworten zum Lesen aus. `--anlass=<id>` wählt den Anlass.
 

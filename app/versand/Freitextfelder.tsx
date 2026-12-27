@@ -40,6 +40,7 @@ export default function Freitextfelder({ freitext, aendere, dazu }: {
               <input
                 key={i}
                 className="feld"
+                data-text={i === 0 ? id : undefined}
                 aria-label={`Zeile ${i + 1}`}
                 placeholder={i === 0 ? 'Zeile 1' : undefined}
                 maxLength={FREITEXT_GRENZEN.zeichen}

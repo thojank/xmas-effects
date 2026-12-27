@@ -2,10 +2,11 @@
 
 import { revalidatePath } from 'next/cache';
 import { aendereEmpfaenger, empfaengerPerId } from '@/lib/baserow';
+import type { Uebersetzung } from '@/lib/eigentexte';
 import { geburtstagsfehler } from '@/lib/geburtstag';
 import { LAENGEN, STANDARD, alsKartenJson, fehltNoch, jahrDerKarte, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
 import { mitEntfernung } from '@/lib/heimat';
-import { kiAnschreiben, kiAnweisung, kiOrt, kiTag } from '@/lib/ki';
+import { kiAnschreiben, kiAnweisung, kiOrt, kiTag, kiUebersetzung } from '@/lib/ki';
 import { leseOrt, mitWohnort } from '@/lib/ort';
 import { STANDARD_SPRACHE } from '@/lib/sprache';
 import type { Vorschlaege } from '@/lib/stoff';
@@ -86,6 +87,16 @@ export async function verbessereAnschreiben(roh: Eingaben): Promise<{ fehler: st
     return { fehler: '', anschreiben: await kiAnschreiben(stand) };
   } catch (fehler) {
     return { fehler: `Das Anschreiben bleibt, wie es war: ${grund(fehler)}` };
+  }
+}
+
+/** Übersetzt die eigenen Texte, die an `stellen` noch in der alten Sprache stehen. Gespeichert wird hier nichts. */
+export async function uebersetzeTexte(roh: Eingaben, stellen: string[]): Promise<{ fehler: string; uebersetzung?: Uebersetzung }> {
+  if (!(await istAngemeldet())) return { fehler: NICHT_ANGEMELDET };
+  try {
+    return { fehler: '', uebersetzung: await kiUebersetzung(pruefeStand(roh, LEERER_STAND), Array.isArray(stellen) ? stellen : []) };
+  } catch (fehler) {
+    return { fehler: `Die Texte bleiben, wie sie waren: ${grund(fehler)}` };
   }
 }
 

@@ -4,7 +4,7 @@
 // Mit einer Sprache prüft es stattdessen die echten Aufträge aus lib/ki.ts an einer erfundenen Karte:
 //   npm run ki:check -- --sprache=es      (de, en, es oder alle)
 //   npm run ki:check -- --sprache=de --anlass=weihnachten
-// Je Sprache laufen „Mit KI verbessern“ und „KI ändern lassen“ für eine Person und für mehrere. Ausgegeben wird,
+// Je Sprache laufen „Mit KI verbessern“, „KI ändern lassen“ und „Mit KI übersetzen“ für eine Person und für mehrere. Ausgegeben wird,
 // was zurückkommt, zum Lesen: Ob ein Text gut klingt, entscheidet kein Skript.
 import { registerHooks } from 'node:module';
 import { existsSync } from 'node:fs';
@@ -88,6 +88,13 @@ function erfunden() {
   };
 }
 
+/** Erfundene eigene Texte in einer anderen Sprache als der Karte. Name und Ostsee müssen stehen bleiben. */
+function fremdeTexte(sprache, name, typ) {
+  return sprache === 'de'
+    ? { anschreiben: `${name}, the coffee in Whitstable is on me next year. Bring the bikes.`, gruss: 'See you by the sea.', worte: ['Bicycle', 'Coffee', 'Whitstable'], spruch: 'One more lap, then biscuits.', zeilen: ['Tailwind', 'all year long'] }
+    : { anschreiben: `${name}, der Kaffee an der Ostsee geht nächstes Jahr auf mich. Bring${typ === 'person' ? '' : 't'} die Räder mit.`, gruss: 'Bis bald am Meer.', worte: ['Rennrad', 'Kaffee', 'Ostsee'], spruch: 'Noch eine Runde, dann Kekse.', zeilen: ['Rückenwind', 'das ganze Jahr'] };
+}
+
 /**
  * Lädt lib/ki.ts, wie es ist. Node streicht die Typen selbst, braucht dafür aber Hilfe bei drei Dingen, die sonst
  * Next erledigt: Importe ohne Endung, der Alias `@/` und das Paket `server-only`.
@@ -119,7 +126,7 @@ async function pruefeSprachen(gewaehlt, anlass) {
     console.error(`Unbekannte Sprache „${gewaehlt}“. Erlaubt: ${Object.keys(alle).join(', ')} oder alle.`);
     process.exit(1);
   }
-  const { kiAnschreiben, kiAnweisung, standardFuer, fuerKarte } = await ladeKi();
+  const { kiAnschreiben, kiAnweisung, kiUebersetzung, standardFuer, fuerKarte } = await ladeKi();
   let fehler = 0;
   const versuche = async (titel, lauf) => {
     try {
@@ -140,6 +147,13 @@ async function pruefeSprachen(gewaehlt, anlass) {
       await versuche('Vorschlag   ', async () => {
         const neu = await kiAnweisung({ stand, link: '', anweisung: '' });
         return `\n    Anschreiben: ${neu.anschreiben}\n    Gruß: ${neu.gruss}\n    Stichworte: ${neu.einstellung.worte.join(', ')}`;
+      });
+      await versuche('übersetzen  ', async () => {
+        const { spruch, zeilen, worte, ...texte } = fremdeTexte(sprache, stand.name, typ);
+        const fremd = { ...stand, ...texte, einstellung: { ...stand.einstellung, worte, spruch: { echo: { text: spruch } }, freitext: { text1: zeilen } } };
+        const stellen = ['anschreiben', 'gruss', 'worte', 'spruch:echo', 'text1'];
+        const ergebnis = await kiUebersetzung(fremd, stellen);
+        return stellen.map((stelle) => `\n    ${stelle}: ${ergebnis[stelle].map(({ alt, neu }) => `${alt} → ${neu}`).join(' | ') || 'nichts Brauchbares'}`).join('');
       });
     }
   }

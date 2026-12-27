@@ -5,6 +5,7 @@ import { empfaengerPerId } from '@/lib/baserow';
 import { bildspeicher } from '@/lib/bildspeicher';
 import { jahrDerKarte, standVon } from '@/lib/karte';
 import { kiAktiv } from '@/lib/ki';
+import { SPRACHEN } from '@/lib/sprache';
 import { heuteInBerlin } from '@/lib/text';
 import { istVerschickt, zustand, type Empfaenger } from '@/lib/typen';
 import { istAngemeldet } from '@/lib/zugang';
@@ -14,9 +15,12 @@ import '../versand.css';
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Karte gestalten' };
 
-export default async function Seite({ params }: { params: Promise<{ id: string }> }) {
+export default async function Seite({ params, searchParams }: {
+  params: Promise<{ id: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   if (!(await istAngemeldet())) redirect('/versand');
-  const { id } = await params;
+  const [{ id }, { sprache }] = await Promise.all([params, searchParams]);
 
   let e: Empfaenger | null;
   try {
@@ -38,6 +42,9 @@ export default async function Seite({ params }: { params: Promise<{ id: string }
   // Eine in Baserow angelegte Karte weiß noch nicht, für welches Jahr sie gilt. Fest wird es mit dem Speichern.
   stand.einstellung.fuerJahr = jahrDerKarte(stand, heute);
 
+  // Aus der Übersicht, wenn die Karte eigene Texte hat. Gespeichert ist damit noch nichts.
+  const wunsch = e.sprache === null ? undefined : SPRACHEN.find((s) => s.id === sprache)?.id;
+
   // Feld für Feld, damit die Notiz aus Baserow nicht im Browser landet.
   return (
     <Gestalten
@@ -53,6 +60,7 @@ export default async function Seite({ params }: { params: Promise<{ id: string }
       telefon={e.telefon}
       kiAktiv={kiAktiv}
       sprachfeld={e.sprache !== null}
+      wunschsprache={wunsch && wunsch !== stand.sprache ? wunsch : null}
       geburtstagsfeld={e.geburtstag !== null}
       // Nur ob es einen Vorrat gibt. Gelesen wird er erst, wenn jemand ein Bild wählen will.
       bilder={bildspeicher() !== null}

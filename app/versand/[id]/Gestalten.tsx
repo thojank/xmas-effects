@@ -2,26 +2,31 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { plakattexte, texteZumLaden } from '@/components/szenen';
 import type { AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
+import { altlastenIn, eigeneTexte, hakeAb, istOffen, merkeHerkunft, type Altlast, type EigenerText } from '@/lib/eigentexte';
 import { geburtstagsfehler, gezeigtesAlter, leseGeburtstag, naechsterGeburtstag, selberTag } from '@/lib/geburtstag';
 import {
   BAUSTEINE, alsEntwurf, bausteineFuer, fehltNoch, fuerKarte, gerechneteZahlen, ohneBild, zufallsVorschlag, type Einstellung, type Kartenstand,
 } from '@/lib/karte';
-import type { Sprache } from '@/lib/sprache';
+import { sprachName, type Sprache } from '@/lib/sprache';
 import type { Vorschlaege } from '@/lib/stoff';
 import { standardAnschreiben } from '@/lib/text';
 import { ZUSTAENDE, type Typ, type Zustand } from '@/lib/typen';
 import type { Tag } from '@/lib/zahlform';
 import KurzLink from '../KurzLink';
 import type { Ortsformular } from '../Ortsfelder';
-import { frageKi, rechneEntfernung, schlageOrtVor, schlageTagVor, speichereKarte, verbessereAnschreiben, type Eingaben } from './aktionen';
+import Sprachdialog, { istDraussen, type Sprachfrage } from '../Sprachfrage';
+import Sprachwahl from '../Sprachwahl';
+import { frageKi, rechneEntfernung, schlageOrtVor, schlageTagVor, speichereKarte, uebersetzeTexte, verbessereAnschreiben, type Eingaben } from './aktionen';
 import Bildabschnitt from './Bildabschnitt';
 import { useKartenbild, useVorrat } from './bildabruf';
 import { BlattAnschreiben, BlattAuftakt, BlattSchluss, BlattSzenen, Geburtstagsblatt, Ortsblatt } from './Blaetter';
-import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitAnsprache, mitBild, mitVorschlag, type Formular } from './formular';
+import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitAnsprache, mitBild, mitUebersetzung, mitVorschlag, type Formular } from './formular';
+import Sprachhinweis from './Sprachhinweis';
 import Vorschau from './Vorschau';
 
 type Props = {
@@ -36,6 +41,8 @@ type Props = {
   kiAktiv: boolean;
   /** Die Tabelle hat das Feld `Sprache`. Ohne es ist die Wahl gesperrt. */
   sprachfeld: boolean;
+  /** Aus der Übersicht: Mit dieser Sprache beginnt die Gestaltung, noch ungespeichert. */
+  wunschsprache: Sprache | null;
   /** Die Tabelle hat das Feld `Geburtstag`. */
   geburtstagsfeld: boolean;
   /** Es gibt einen Speicher für Bilder. Ohne ihn fehlen der Abschnitt „Bild“ und die Seite „Fenster“, wie auf der Karte. */
@@ -47,6 +54,15 @@ type Props = {
 type Station = { id: string; art: string; name: string };
 
 const KI_GRUND = 'ki-grund';
+const SPRACHE_GRUND = 'sprache-grund';
+
+/** Das Formular und dazu, welche eigenen Texte noch in einer früheren Sprache stehen. Beides geht zusammen zurück. */
+type Blattstand = { form: Formular; altlasten: readonly Altlast[] };
+
+/** Die festen Texte folgen der Sprache. Bei den eigenen hält der Wechsel fest, woher sie kommen. */
+function mitSprache({ form, altlasten }: Blattstand, sprache: Sprache): Blattstand {
+  return { form: mitAnsprache(form, { sprache }), altlasten: merkeHerkunft(altlasten, eigeneTexte(alsEingaben(form)), form.sprache) };
+}
 
 function stationenAus(szenen: string[]): Station[] {
   return [
@@ -59,15 +75,18 @@ function stationenAus(szenen: string[]): Station[] {
 
 const nichtErreichbar = 'Der Server ist nicht erreichbar.';
 
-export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, stand, link, telefon, kiAktiv, sprachfeld, geburtstagsfeld, bilder, heute }: Props) {
-  const [{ form, vorher }, setBlatt] = useState<{ form: Formular; vorher: Formular | null }>(() => ({
-    form: alsFormular(stand, link, telefon),
-    vorher: null,
-  }));
-  const [gespeichert, setGespeichert] = useState<Eingaben>(() => alsEingaben(form));
+export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, stand, link, telefon, kiAktiv, sprachfeld, wunschsprache, geburtstagsfeld, bilder, heute }: Props) {
+  const [{ form, altlasten, vorher }, setBlatt] = useState<Blattstand & { vorher: Blattstand | null }>(() => {
+    const anfang: Blattstand = { form: alsFormular(stand, link, telefon), altlasten: [] };
+    return { ...(wunschsprache ? mitSprache(anfang, wunschsprache) : anfang), vorher: null };
+  });
+  const [gespeichert, setGespeichert] = useState<Eingaben>(() => alsEingaben(alsFormular(stand, link, telefon)));
+  /** Der Hinweis auf eigene Texte. Er bleibt auch erledigt stehen, bis gespeichert ist, damit beim Tippen nichts springt. */
+  const [hinweisAn, setHinweisAn] = useState(wunschsprache !== null);
+  const [sprachfrage, setSprachfrage] = useState<Sprachfrage | null>(null);
   const [gewaehlt, setGewaehlt] = useState('auftakt');
   const [anweisung, setAnweisung] = useState('');
-  const [arbeitet, setArbeitet] = useState<'' | 'ki' | 'verbessern' | 'vorschlaege' | 'speichern'>('');
+  const [arbeitet, setArbeitet] = useState<'' | 'ki' | 'verbessern' | 'uebersetzen' | 'vorschlaege' | 'speichern'>('');
   /** Aus der KI, nur für dieses Blatt. Gespeichert wird allein, was angehakt ist. */
   const [vorschlaege, setVorschlaege] = useState<Vorschlaege>();
   /** Zählt weiter, sobald Tag oder Sprache wechseln. Eine Antwort, die noch unterwegs ist, gilt dann nicht mehr. */
@@ -78,6 +97,10 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   const fokusFolgt = useRef(false);
 
   const eingaben = alsEingaben(form);
+  const eigene = eigeneTexte(eingaben);
+  const gezeigteAltlasten = altlastenIn(altlasten, form.sprache);
+  const offeneTexte = gezeigteAltlasten.filter((alt) => istOffen(alt, eigene));
+  const texteAuf = (anzahl: number) => `${anzahl === 1 ? 'Ein eigener Text ist' : `${anzahl} eigene Texte sind`} noch nicht auf ${sprachName(form.sprache)}`;
   // Ohne Namen hätten Karte und Schriftmuster nichts zu zeichnen.
   const kartenname = eingaben.name || gespeichert.name;
   const offen = JSON.stringify(eingaben) !== JSON.stringify(gespeichert);
@@ -106,6 +129,17 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
     if (fokusFolgt.current) knopf.focus({ preventScroll: true });
     fokusFolgt.current = false;
   }, [station.id]);
+
+  // Die Sprache aus der Übersicht gilt einmal. Neu geladen beginnt die Seite wieder mit dem gespeicherten Stand.
+  useEffect(() => {
+    if (window.location.search) window.history.replaceState(null, '', window.location.pathname);
+  }, []);
+
+  /** Der Stand von jetzt, für Antworten, die erst nach einer Weile kommen. */
+  const formJetzt = useRef(form);
+  useEffect(() => {
+    formJetzt.current = form;
+  }, [form]);
 
   const aendereOrt = useCallback((teil: Partial<Ortsformular>) => {
     setBlatt((b) => ({ ...b, form: { ...b.form, ort: { ...b.form.ort, ...teil } } }));
@@ -137,8 +171,8 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   };
 
   /** Änderung durch KI oder Zufall, lässt sich einmal zurücknehmen. */
-  const uebernimm = (wie: (f: Formular) => Formular, ort: string, text: string) => {
-    setBlatt((b) => ({ form: wie(b.form), vorher: b.form }));
+  const uebernimm = (wie: (f: Formular) => Formular, ort: string, text: string, wieAltlasten: (a: readonly Altlast[]) => readonly Altlast[] = (a) => a) => {
+    setBlatt((b) => ({ form: wie(b.form), altlasten: wieAltlasten(b.altlasten), vorher: { form: b.form, altlasten: b.altlasten } }));
     setGewaehlt(ort);
     setMeldung(text);
     setFehler('');
@@ -159,10 +193,70 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
     setVorschlaege(undefined);
   };
 
-  // Bleibt am Auftakt: Dort wechselt die Zeile unter dem Namen sofort, und das Auswahlfeld behält den Fokus.
-  const waehleSprache = (sprache: Sprache) => {
+  /** Die Station bleibt, das Auswahlfeld steht im Kopf und behält den Fokus. */
+  const wechsleSprache = (sprache: Sprache) => {
     verwirfVorschlaege();
-    aendere((f) => mitAnsprache(f, { sprache }));
+    setBlatt((b) => ({ ...b, ...mitSprache(b, sprache) }));
+    setHinweisAn(true);
+    setMeldung('');
+    setFehler('');
+  };
+
+  const waehleSprache = (sprache: Sprache) => {
+    if (arbeitet) return;
+    // Zurück zur gespeicherten Sprache ändert am Link nichts.
+    if (istDraussen(zustand) && sprache !== gespeichert.sprache) {
+      setSprachfrage({ name: kartenname, zustand, sprache, sofort: false, ja: () => wechsleSprache(sprache) });
+    } else wechsleSprache(sprache);
+  };
+
+  /** Führt zum Feld eines eigenen Texts. Hat er gerade keines, etwa der Spruch einer abgewählten Szene, zu seinem Reiter. */
+  const zeigeText = ({ stelle, station: ziel }: EigenerText) => {
+    flushSync(() => setGewaehlt(ziel));
+    const feld = document.querySelector<HTMLElement>(`#blatt [data-text="${stelle}"]`) ?? document.getElementById(`reiter-${ziel}`);
+    feld?.focus();
+  };
+
+  const lasseText = (stelle: string) => {
+    setBlatt((b) => ({ ...b, altlasten: b.altlasten.map((alt) => (alt.stelle === stelle ? { ...alt, erledigt: 'gelassen' } : alt)) }));
+    setFehler('');
+  };
+
+  const nimmStandardtext = () => {
+    if (arbeitet) return;
+    uebernimm(
+      (f) => ({ ...f, anschreiben: standardAnschreiben(f.einstellung, f.typ, f.sprache) }),
+      'anschreiben', 'Standardtext eingesetzt. „Rückgängig“ holt deinen Text zurück.',
+    );
+  };
+
+  const uebersetze = async () => {
+    if (kiGesperrt || !offeneTexte.length) return;
+    setArbeitet('uebersetzen');
+    setFehler('');
+    setMeldung('Das Modell übersetzt …');
+    const antwort: Awaited<ReturnType<typeof uebersetzeTexte>> =
+      await uebersetzeTexte(eingaben, offeneTexte.map(({ stelle }) => stelle)).catch(() => ({ fehler: nichtErreichbar }));
+    setArbeitet('');
+    setMeldung('');
+    const { uebersetzung } = antwort;
+    if (!uebersetzung) {
+      setFehler(antwort.fehler);
+      return;
+    }
+    // Die Sprache ist solange gesperrt, Ansprache und Absender nicht.
+    const jetzt = formJetzt.current;
+    if (jetzt.typ !== form.typ || jetzt.einstellung.absender !== form.einstellung.absender) {
+      setFehler('Ansprache oder Absender sind inzwischen anders. Bitte noch einmal übersetzen.');
+      return;
+    }
+    const rest = hakeAb(offeneTexte, uebersetzung).filter(({ erledigt }) => !erledigt).length;
+    const erster = offeneTexte.find(({ stelle }) => uebersetzung[stelle]?.length);
+    uebernimm(
+      (f) => mitUebersetzung(f, uebersetzung), erster?.station ?? station.id,
+      `${rest ? `Zum Teil übersetzt, ${rest === 1 ? 'ein Text blieb' : `${rest} Texte blieben`} ganz oder teilweise stehen.` : 'Übersetzt.'} Erst „Speichern“ macht es fest, „Rückgängig“ holt die alten Texte zurück.`,
+      (alte) => hakeAb(alte, uebersetzung),
+    );
   };
 
   const waehleAbsender = (absender: AbsenderId) => aendere((f) => mitAnsprache(f, { absender }));
@@ -211,13 +305,21 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
       setFehler(falsch || `Zum Speichern fehlt noch ${fehlt}.`);
       return;
     }
+    if (offeneTexte.length) {
+      setHinweisAn(true);
+      setFehler(`Nicht gespeichert: ${texteAuf(offeneTexte.length)}. Der Hinweis über dem Blatt nennt jeden und was du tun kannst.`);
+      return;
+    }
     setArbeitet('speichern');
     setMeldung('Wird gespeichert …');
     const antwort = await speichereKarte(id, eingaben).catch(() => `${nichtErreichbar} Die Karte ist nicht gespeichert.`);
     setArbeitet('');
     setMeldung('');
     setFehler(antwort);
-    if (!antwort) setGespeichert(eingaben);
+    if (!antwort) {
+      setGespeichert(eingaben);
+      setHinweisAn(false);
+    }
   };
 
   const frage = async () => {
@@ -280,7 +382,9 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
 
   const nimmZurueck = () => {
     if (arbeitet || !vorher) return;
-    setBlatt({ form: vorher, vorher: null });
+    if (vorher.form.sprache !== form.sprache) verwirfVorschlaege();
+    setBlatt({ ...vorher, vorher: null });
+    setHinweisAn(true);
     setMeldung('');
     setFehler('');
   };
@@ -311,6 +415,10 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         <Link href="/versand">← Übersicht</Link>
         <h1>{eingaben.name || 'Ohne Namen'}</h1>
         <span className={`marke ${zustand}`}>{ZUSTAENDE[zustand]}</span>
+        <span className="kopfsprache">
+          <Sprachwahl sprache={form.sprache} feldDa={sprachfeld} wartet={arbeitet !== ''} waehle={waehleSprache} name="Sprache der Karte" hinweis={sprachfeld ? undefined : SPRACHE_GRUND} />
+          {!sprachfeld && <small id={SPRACHE_GRUND}>Gesperrt: In Baserow fehlt das Feld „Sprache“. Bis dahin sind alle Karten deutsch.</small>}
+        </span>
         {fehltNoch(gespeichert)
           ? <small>Zum Verschicken fehlt noch {fehltNoch(gespeichert)}. Er steht im Reiter „Auftakt“.</small>
           : <KurzLink id={id} link={kurzlink} verschickt={verschickt} />}
@@ -337,6 +445,21 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
       </div>
 
       <div className="buehne">
+        {hinweisAn && gezeigteAltlasten.length > 0 && (
+          <Sprachhinweis
+            altlasten={gezeigteAltlasten}
+            jetzt={eigene}
+            sprache={form.sprache}
+            mitOrt={Boolean(eingaben.einstellung.ort?.region || eingaben.einstellung.ort?.land)}
+            wartet={arbeitet !== ''}
+            kiAktiv={kiAktiv}
+            uebersetze={uebersetze}
+            aendere={zeigeText}
+            nimmStandard={nimmStandardtext}
+            lasse={lasseText}
+            schliesse={() => setHinweisAn(false)}
+          />
+        )}
         <div className="schau">
           <Vorschau
             kuerzel={kuerzel}
@@ -357,10 +480,8 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
               aendere={(teil) => aendere((f) => ({ ...f, ...teil }))}
               stelleEin={stelleEin}
               waehleTyp={waehleTyp}
-              sprachfeld={sprachfeld}
               geburtstagsfeld={geburtstagsfeld}
               heute={heute}
-              waehleSprache={waehleSprache}
               waehleAbsender={waehleAbsender}
               // Ohne „Alter zeigen“ gibt es die Gruppe aus demselben Geburtsjahr nicht, auch wenn sie schon geholt war.
               vorschlaege={vorschlaege && gezeigtesAlter(eingaben) === null ? { ...vorschlaege, jahrgang: [] } : vorschlaege}
@@ -454,10 +575,11 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
         </div>
         {!kiAktiv && <p className="stand" id={KI_GRUND}>Die KI ist gesperrt, OPENROUTER_API_KEY fehlt.</p>}
         <p className={offen ? 'stand offen' : 'stand'} role="status">
-          {meldung || (offen ? 'Der Link zeigt noch den gespeicherten Stand.' : 'Gespeichert. Der Link zeigt diesen Stand.')}
+          {meldung || (offeneTexte.length ? `${texteAuf(offeneTexte.length)}. Der Link zeigt noch den gespeicherten Stand.` : offen ? 'Der Link zeigt noch den gespeicherten Stand.' : 'Gespeichert. Der Link zeigt diesen Stand.')}
         </p>
         {fehler && <p className="meldung" role="alert">{fehler}</p>}
       </div>
+      {sprachfrage && <Sprachdialog frage={sprachfrage} onSchliessen={() => setSprachfrage(null)} />}
     </div>
   );
 }
