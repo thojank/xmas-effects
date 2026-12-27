@@ -1,0 +1,38 @@
+/* Karte gestalten im neuen Datenmodell: woran die Karte hängt und was an ihr anders ist. Alle Klassen beginnen mit
+   `bezug-`. Tasten, Felder und Farben kommen aus versand.css. */
+
+.gestalten .bezug-fest { padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--linie); box-shadow: inset 0.3rem 0 0 var(--gold); background: var(--hauch); font-weight: 700; }
+.gestalten .bezug-wirkung { padding: 0.75rem 1.5rem; border-bottom: 1px solid var(--linie); background: var(--hauch); font-size: 0.9rem; }
+.bezug-speichern { margin-left: auto; }
+.bezug-sprache { max-width: 14rem; }
+
+:is(.bezug-teile, .bezug-abgleich) { margin-bottom: 2rem; padding-bottom: 1.25rem; border-bottom: 1px solid var(--linie); }
+.bezug-teile > p { font-size: 0.9rem; color: var(--leise); overflow-wrap: anywhere; }
+.bezug-teile summary { display: flex; align-items: center; gap: 0.75rem; min-height: 2.75rem; border-radius: 0.3rem; cursor: pointer; list-style: none; }
+.bezug-teile summary::-webkit-details-marker { display: none; }
+.bezug-teile summary::before { content: ''; flex: none; width: 0.5rem; height: 0.5rem; margin: 0 0.15rem; border: solid var(--gold); border-width: 0 2px 2px 0; transform: rotate(-45deg); }
+.bezug-teile details[open] > summary::before { transform: rotate(45deg); }
+.bezug-teile summary > span { min-width: 0; overflow-wrap: anywhere; }
+.bezug-teile summary small { display: block; }
+.bezug-teile details > .unter { margin: 0.5rem 0; }
+.bezug-teile ul { margin: 0 0 0.75rem; padding: 0; list-style: none; }
+.bezug-teile li { display: flex; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; padding: 0.3rem 0; border-top: 1px solid var(--linie); font-size: 0.9rem; }
+.bezug-teile li > span { min-width: 0; overflow-wrap: anywhere; }
+.bezug-teile li .taste { flex: none; }
+:is(.bezug-teile, .bezug-teile summary, .bezug-abgleich h3, .bezug-person a, .bezug-zeile a):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.bezug-abgleich h3 { justify-self: start; font-size: 1.1rem; border-radius: 0.3rem; }
+.bezug-abgleich table { width: 100%; margin: 0.6rem 0 0.9rem; border-collapse: collapse; font-size: 0.9rem; line-height: 1.35; }
+.bezug-abgleich :is(th, td) { padding: 0.45rem 0.75rem 0.45rem 0; border-top: 1px solid var(--linie); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
+.bezug-abgleich thead th { border-top: 0; padding-block: 0 0.25rem; font-size: 0.8rem; font-weight: 500; color: var(--leise); }
+.bezug-abgleich tbody th { font-weight: 500; color: var(--leise); }
+
+.bezug-person { margin-bottom: 1.25rem; }
+.bezug-person dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(13rem, 100%), 1fr)); gap: 0.75rem 1.25rem; margin: 0.25rem 0 0.75rem; }
+.bezug-person dt { font-size: 0.85rem; color: var(--leise); }
+.bezug-person dd { margin: 0; overflow-wrap: anywhere; }
+.bezug-person dd.leer { color: var(--leise); }
+:is(.bezug-person, .bezug-zeile) a { display: inline-block; padding-block: 0.6rem; border-radius: 0.3rem; color: var(--gold); }
+.bezug-zeile { overflow-wrap: anywhere; }
+.bezug-zeile strong { color: var(--text); }
+.bezug-zeile + .formular { margin-top: 1rem; }

@@ -12,12 +12,37 @@ Persönliche Weihnachtskarte im Browser: Plakate aus bewegter Schrift, ein Kurzl
 | `/fuer/<kuerzel>` | Alte Links. Leitet auf `/<code>` weiter. |
 | `/versand` | Übersicht: anlegen, suchen, Link kopieren, Status sehen. Geschützt mit `VERSAND_CODE`. |
 | `/versand/<id>` | Karte gestalten, mit Live-Vorschau. Ebenfalls geschützt. |
+| `/versand/personen`, `/versand/personen/<id>` | Personen suchen, pflegen, archivieren und endgültig löschen. Geschützt, nur im neuen Datenmodell. |
+| `/versand/aussendungen`, `/versand/aussendungen/<id>` | Aussendungen anlegen und ihre Empfänger auswählen. Geschützt, nur im neuen Datenmodell. |
+| `/versand/aussendungen/<id>/grundgestaltung` | Womit jede Karte dieser Aussendung beginnt. Geschützt, nur im neuen Datenmodell. |
 | `/versand/miniatur/<id>` | Miniatur der Karte für die Übersicht, als SVG. Liest nur und zählt nie als Aufruf. Ohne Anmeldung kommt 404. |
 | `/versand/bilder` | Vorrat eigener Bilder: hochladen, umbenennen, löschen, aufräumen. Geschützt. Ohne Bildspeicher gibt es die Seite nicht. |
 | `/versand/muster` | Musterbogen: Auftakt, Schluss und alle Effekte nebeneinander, zum Prüfen von Name, Schrift und Farben. Ebenfalls geschützt, ohne Zugriff auf Baserow. |
 | `/versand/labor` | Typo-Labor: Schriftexperimente neben der Karte, als Standbilder. `/versand/labor/<id>` zeigt eines davon mit Bewegung und Reglern. Dazu `/versand/labor/unschaerfe`, die Prüfseite für Unschärfe: je ein Weg in Bewegung, die anderen als Standbild. Geschützt, ohne Zugriff auf Baserow. |
 
 Unbekannte Codes zeigen „Nicht gefunden“, ebenfalls in der Sprache des Browsers. Keine Seite soll in Suchmaschinen auftauchen, alle stehen auf `noindex`.
+
+## Zwei Datenmodelle
+
+Die App kennt zwei Arten, ihre Daten abzulegen. Welche gilt, entscheidet die Umgebungsvariable `DATENMODELL`. Der Empfänger merkt davon nichts, Kurzlinks und Karten bleiben gleich.
+
+| | `alt` (gilt, wenn die Variable fehlt) | `neu` |
+|---|---|---|
+| Tabellen in Baserow | eine: die Tabelle der Grüße | drei: Personen, Aussendungen, Karten |
+| Eine Zeile ist | Person und Karte zugleich | eines von dreien |
+| Zweite Karte für dieselbe Person | neue Zeile, die Angaben werden kopiert | neue Karte, die Person bleibt eine |
+| Person ändert sich | wirkt nur auf diese Zeile, auch wenn die Karte verschickt ist | wirkt auf alle offenen Karten, nie auf verschickte |
+| Löschen | in Baserow | in der App |
+
+Im neuen Modell heißt:
+
+- **Person**: wem geschrieben wird. Name, Ansprache, Sprache, Telefon, Link, Geburtstag, Wohnort und Notiz stehen nur hier.
+- **Aussendung**: wofür geschrieben wird, etwa „Weihnachten 2027“. Ihre **Grundgestaltung** gibt jeder Karte Farben, Schrift, Seiten und Texte vor. Eigene Texte gelten nur für Karten in derselben Sprache.
+- **Karte**: eine Person in einer Aussendung, mit eigenem Kurzlink, Status und Antwort. Was an ihr anders ist als in der Grundgestaltung, ist eine **Abweichung** und lässt sich in „Karte gestalten“ zurücksetzen.
+- **Offene Karte**: weder verschickt noch geöffnet. Sie folgt der Person und der Grundgestaltung.
+- **Feste Karte**: verschickt oder geöffnet. Sie trägt alles, was sie zeigt, selbst und ändert sich nur noch bewusst über „Karte gestalten“. Nimmst du „Verschickt“ zurück und hat sie niemand geöffnet, ist sie wieder offen.
+
+Diese README beschreibt den Alltag im alten Modell. Was im neuen anders ist, steht jeweils dabei. Den Wechsel führt `docs/umschalten-personen-karten.md` Schritt für Schritt, die Regeln für den Adress-Skill stehen in `docs/regeln-adress-skill.md`. Beide Modelle bleiben im Code, bis die alte Tabelle ausgedient hat.
 
 ## Ablauf
 
@@ -27,6 +52,14 @@ Auf der Versandseite:
 2. Name oder Miniatur anklicken, Karte gestalten, „Speichern“.
 3. „Kopieren“ legt den Kurzlink in die Zwischenablage. Verschickt wird er von Hand, die App sendet nichts.
 4. Schalter „Verschickt“ setzen.
+
+Im neuen Datenmodell beginnt es eine Stufe früher:
+
+1. Unter „Aussendungen“ mit „+ Neue Aussendung“ eine anlegen und ihre Grundgestaltung festlegen.
+2. In der Aussendung unter „Empfänger auswählen“ Personen anhaken, etwa alle aus einer früheren Aussendung. „Karten anlegen …“ fragt nach und vergibt die Kurzlinks, höchstens 100 auf einmal.
+3. In der Übersicht nach der Aussendung filtern, einzelne Karten gestalten, „Kopieren“, „Verschickt“.
+
+„+ Neue Person/Familie“ fragt dort zusätzlich nach der Aussendung. „Noch keine Karte“ ist möglich.
 
 Auf der Karte:
 
@@ -72,18 +105,19 @@ Jede Karte hat einen Anlass. Er bestimmt Gruß, Sprüche, Standard-Stichworte, S
 - Gespeichert ist er als `anlass` in der Gestaltung, also im Feld `Karte`. Fehlt er, ist es eine Weihnachtskarte. Karten von vor den Anlässen ändern sich nicht.
 - Er steht beim Anlegen fest. Für einen anderen Anlass bekommt dieselbe Person eine eigene Zeile mit eigenem Kurzlink.
 - Alles zu einem Anlass steht in einer Datei in `lib/anlaesse/`. `lib/anlass.ts` ist die eine Stelle, die der Code danach fragt.
+- Im neuen Datenmodell gehört der Anlass zur Aussendung. Er steht fest, sobald sie eine Karte hat.
 - „Probe“ gibt es nur im Musterbogen (`anlass=probe`). Statt Texten stehen dort die Schlüssel, dazu erfundene Vorschläge und Zahlen. So fällt auf, wo noch ein Weihnachtstext fest im Code steht.
 
 Wählbar sind Weihnachten, Geburtstag und Urlaub. In der Übersicht gibt es dafür:
 
 - **Anlass** beim Anlegen, vorbelegt mit dem zuletzt gewählten (Browser-Schlüssel `versand-anlass`), dazu eine Spalte und ein Filter. Die sechs Zahlen zählen dann, was der Filter zeigt.
-- **Empfänger übernehmen** legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Mit kommen Name, Ansprache, Telefon, Sprache, Geburtstag, Link und Notiz, zum Urlaub auch der Wohnort. Er stammt aus den Urlaubskarten mit genau demselben Namen. Nennt eine davon keinen oder einen anderen, bleibt er leer. Alles andere beginnt leer. Vor dem Anlegen steht die Zahl der neuen Zeilen da. Vorhandene Zeilen ändert das nie.
+- **Empfänger übernehmen** legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Mit kommen Name, Ansprache, Telefon, Sprache, Geburtstag, Link und Notiz, zum Urlaub auch der Wohnort. Er stammt aus den Urlaubskarten mit genau demselben Namen. Nennt eine davon keinen oder einen anderen, bleibt er leer. Alles andere beginnt leer. Vor dem Anlegen steht die Zahl der neuen Zeilen da. Vorhandene Zeilen ändert das nie. Im neuen Datenmodell steht dort stattdessen „Empfänger auswählen“ und führt zu den Aussendungen.
 
 Der Filter „Geburtstag“ ordnet nach dem nächsten Geburtstag und zeigt dazu die Spalten „Geburtstag“ und „in … Tagen“:
 
 - Liegt ein Geburtstag höchstens 14 Tage hin und ist dafür noch nichts verschickt, trägt die Zeile einen goldenen Balken und „● in … Tagen“.
 - Haben mehrere am selben Tag Geburtstag, steht dort „teilt den Tag mit …“. Das ist nur für dich, auf eine Karte kommt es nicht.
-- **Karte für 2027** (oder das passende Jahr) erscheint, wenn die Karte zu einem vergangenen Geburtstag gehört. Der Knopf legt für dieselbe Person eine neue Zeile an. Mit kommen Name, Ansprache, Sprache, Telefon, Link, Notiz, Geburtstag und die Gestaltung mit Absender, Schrift, Farben, Seiten und Sprüchen aus der Liste. Texte, Gruß, Stichworte, Sätze, Zahlen und freie Seiten beginnen leer, „Alter zeigen“ ist aus. Die alte Zeile bleibt unverändert, auch ihr Link.
+- **Karte für 2027** (oder das passende Jahr) erscheint, wenn die Karte zu einem vergangenen Geburtstag gehört. Der Knopf legt für dieselbe Person eine neue Zeile an. Mit kommen Name, Ansprache, Sprache, Telefon, Link, Notiz, Geburtstag und die Gestaltung mit Absender, Schrift, Farben, Seiten und Sprüchen aus der Liste. Texte, Gruß, Stichworte, Sätze, Zahlen und freie Seiten beginnen leer, „Alter zeigen“ ist aus. Die alte Zeile bleibt unverändert, auch ihr Link. Im neuen Datenmodell entsteht die Karte in der Aussendung des passenden Jahrs, etwa „Geburtstage 2027“, und beginnt mit deren Grundgestaltung. Fehlt die Aussendung, legt der Knopf sie an.
 - Von mehreren Karten einer Person steht nur die jüngste da, die früheren sind dort als „früher: 2026“ verlinkt. Unter „Alle Anlässe“ stehen alle.
 
 ## Übersicht
@@ -96,6 +130,13 @@ Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Li
 - **Halten**: Nach „Kopieren“ oder „Verschickt“ bleibt die Zeile an ihrem Platz, auch wenn sie nicht mehr zum Filter passt. Erst ein neuer Filter, eine neue Suche oder eine neue Sortierung ordnet neu. Ein erneuter Klick auf denselben Filter genügt.
 - **Antworten**: Passt eine Antwort nicht in zwei Zeilen, öffnet ein Klick den ganzen Text.
 
+Nur im neuen Datenmodell:
+
+- **Aussendung** als Filter und Spalte. `/versand?aussendung=<id>` öffnet die Übersicht gleich gefiltert.
+- **Löschen …** je Karte, mit Rückfrage. Die Person bleibt.
+- **Hinweise** an der Karte: „Karte steht fest“, „archiviert“, „ohne Person“, „ohne Aussendung“ und „nicht lesbar“. Die letzten drei heißen, dass in Baserow etwas fehlt oder beschädigt ist.
+- Unter der Überschrift steht klein, dass das neue Modell läuft.
+
 Nur in der Tabelle:
 
 - **Festgehaltener Name**: „Name“ steht ganz links und bleibt beim seitlichen Rollen stehen. Mit den Standardbreiten sind Name, Karte, Status und Kurzlink ab 720 px ohne Rollen zu sehen.
@@ -104,22 +145,38 @@ Nur in der Tabelle:
 
 **Miniaturen** zeigen den Auftakt als Standbild, in Schrift und Farben der Karte. Der Browser behält sie, bis sich Name, Schrift oder Farben ändern. Gleichzeitig geladene Miniaturen teilen sich einen Lesevorgang in Baserow. Lädt ein Bild nicht, steht dort eine Fläche in der Grundfarbe der Karte, und der Link zur Gestaltung geht weiter.
 
+## Personen und Aussendungen
+
+Nur im neuen Datenmodell.
+
+- **Angaben ändern**: auf der Seite der Person. Vor dem Speichern steht dort, auf wie viele offene Karten es wirkt und wie viele verschickte bleiben, wie sie sind.
+- **Gleiche Namen** sind erlaubt. Beim Anlegen nennt die App vorhandene Personen mit demselben Namen und fragt nach. Zwei Personen nachträglich zusammenlegen kann sie nicht.
+- **Archivieren** nimmt eine Person aus jeder Auswahl und aus den Geburtstagen. Ihre Links gehen weiter, Antworten kommen weiter an. „Zurückholen“ macht es rückgängig.
+- **Endgültig löschen …** gibt es nur bei archivierten Personen. Es löscht die Person, ihre Karten und ihre Antworten. Der Dialog nennt vorher die Zahlen. Kommt währenddessen eine Karte oder eine Antwort dazu, löscht die App nichts und fragt neu.
+- **Gelöschtes** liegt in Baserow noch drei Tage im Papierkorb. Die App holt nichts zurück. Bilder bleiben im Vorrat.
+- **Zweite Karte in derselben Aussendung**: geht nach Rückfrage. „Alle wählen“ lässt Personen aus, die schon eine haben.
+- **Feste Karte und geänderte Person**: „Karte gestalten“ zeigt die Unterschiede und bietet „Angaben der Person übernehmen“ an. Beim Empfänger ändert sich erst mit „Speichern“ etwas.
+- **Aussendung löschen** geht nur, solange sie keine Karte hat.
+
 ## Einrichten
 
 1. `npm install`
 2. `.env.example` nach `.env.local` kopieren und ausfüllen.
-3. `npm run baserow:check` prüft Token, Felder und Schreibrechte. Dabei entsteht eine Probezeile. Darf das Token nicht löschen, nennt das Skript die Zeile zum Löschen von Hand.
+3. `npm run baserow:check` prüft Token, Felder und Schreibrechte. Dabei entsteht eine Probezeile. Darf das Token nicht löschen, nennt das Skript die Zeile zum Löschen von Hand. Stehen die Nummern der drei neuen Tabellen in `.env.local`, prüft es auch diese, samt Feldtypen, Verknüpfungen und Löschrecht.
 4. `npm run dev`, dann `http://localhost:3000/versand`.
 
-Mit ausgefülltem `BASEROW_TOKEN` arbeitet auch der lokale Start mit der echten Tabelle, ebenso eine Vercel-Vorschau.
+Mit ausgefülltem `BASEROW_TOKEN` arbeitet auch der lokale Start mit den echten Tabellen, ebenso eine Vercel-Vorschau. Beide sollten dasselbe `DATENMODELL` haben wie die veröffentlichte Fassung.
 
 ## Umgebungsvariablen
 
 | Variable | Zweck |
 |---|---|
 | `BASEROW_API_URL` | Adresse von Baserow. Fehlt die Zeile, gilt `https://api.baserow.io`. |
-| `BASEROW_TOKEN` | Datenbank-Token mit Lesen, Anlegen und Ändern für die Tabelle. Aus ihm entsteht auch die Marke (ETag), an der Browser ein schon geladenes Kartenbild erkennen. Nach einem neuen Token lädt jeder Browser jedes Kartenbild einmal neu. |
-| `BASEROW_TABLE_GRUESSE` | Nummer der Tabelle |
+| `BASEROW_TOKEN` | Datenbank-Token der App. Es braucht Lesen, Anlegen und Ändern für die Tabelle der Grüße, für die drei neuen Tabellen dazu Löschen. Aus ihm entsteht auch die Marke (ETag), an der Browser ein schon geladenes Kartenbild erkennen. Nach einem neuen Token lädt jeder Browser jedes Kartenbild einmal neu. |
+| `BASEROW_TABLE_GRUESSE` | Nummer der Tabelle der Grüße, also des alten Datenmodells |
+| `DATENMODELL` | `alt` oder `neu`. Fehlt sie, gilt `alt`. Bei jedem anderen Wert ebenfalls, dann mit einem Hinweis auf `/versand`. |
+| `BASEROW_TABLE_PERSONEN`, `BASEROW_TABLE_AUSSENDUNGEN`, `BASEROW_TABLE_KARTEN` | Nummern der drei neuen Tabellen, bei `neu` mit Token Pflicht. Fehlt eine, zeigt die App einen Fehler und nie Beispieldaten. |
+| `BASEROW_TOKEN_UMZUG` | Zweites Token, nur für `npm run umzug`: nur Lesen, nur für die Tabelle der Grüße. Steht allein in `.env.local`, **nie in Vercel**. |
 | `VERSAND_CODE` | Zugangscode für `/versand`. Fehlt er, ist die Seite lokal offen und im Betrieb gesperrt. |
 | `NEXT_PUBLIC_BASIS_URL` | Öffentliche Adresse, Anfang aller Kurzlinks |
 | `NEXT_PUBLIC_ABSENDER` | Namenszeile auf deutschen Karten. Fehlt sie, gilt „Die Jankowskis: Claudia, Thorsten, Arthur, Richard“. |
@@ -131,11 +188,11 @@ Mit ausgefülltem `BASEROW_TOKEN` arbeitet auch der lokale Start mit der echten 
 | `BILDER_ORDNER` | Ordner statt Store, nur zum Prüfen eines gebauten Stands auf dem eigenen Rechner. Gehört nie zu Vercel. |
 | `WIKIPEDIA_KONTAKT` | Kontakt für Anfragen an die Wikipedia, etwa eine Mailadresse, freiwillig. Er geht bei jedem Abruf einer Tagesseite mit. Die Wikimedia bittet darum und kann Anfragen ohne Kontakt sperren. |
 
-Auf Vercel stehen dieselben Variablen. Die beiden mit `NEXT_PUBLIC_` wirken erst nach einem neuen Deployment.
+Auf Vercel stehen dieselben Variablen, außer wo „nie“ dabeisteht. Änderungen wirken dort erst nach einem neuen Deployment.
 
-## Baserow-Tabelle
+## Baserow: die alte Tabelle
 
-Neunzehn Felder, alle als Text:
+Gilt bei `DATENMODELL=alt`. Neunzehn Felder, alle als Text:
 
 | Feld | Typ | Inhalt |
 |---|---|---|
@@ -165,6 +222,41 @@ Das Feld `Anrede` aus der ersten Fassung wird nicht mehr genutzt und kann stehen
 
 Telefon, Link und Notizen erscheinen nie auf der Karte und nie in ihrem Quelltext.
 
+## Baserow: die drei neuen Tabellen
+
+Gilt bei `DATENMODELL=neu`. Alle Felder sind Text, nur `Person` und `Aussendung` sind Verknüpfungen. Was in Klammern „lang“ heißt, ist „Langer Text“, alles andere „Einzeiliger Text“. Maßgeblich ist `FELDER` in `lib/modell.ts`.
+
+| Tabelle | Pflegst du | Schreibt die App |
+|---|---|---|
+| **Personen** | `Name`, `Typ`, `Sprache`, `Telefon`, `Link`, `Geburtstag`, `Notiz` (lang) | `Wohnort` (lang, JSON), `Archiviert` (Zeitpunkt, leer heißt aktiv) |
+| **Aussendungen** | `Titel`, `Jahr`, `Anschreiben` (lang), `Gruss` (lang) | `Anlass`, `Textsprache`, `Gestaltung` (lang, JSON) |
+| **Karten** | bei offenen Karten `Anschreiben` und `Gruss` (beide lang) | `Kuerzel`, `KuerzelAlt`, `Person` und `Aussendung` (Link zu Tabelle), `Sprache`, `Abweichung` (lang, JSON), `Fest` (lang, JSON), `Status`, `Angeschrieben`, `Geoeffnet`, `Aufrufe`, `Danke`, `Antwort` (lang) |
+
+- Felder gleichen Namens bedeuten dasselbe wie in der alten Tabelle. Am einfachsten pflegst du alles in der App.
+- **Leer heißt „wie darüber“**: Leere `Sprache` einer Karte folgt der Person, leeres `Anschreiben` und leerer `Gruss` folgen der Aussendung.
+- **`Fest`** trägt den Inhalt einer verschickten Karte. Nie von Hand ändern: Ist es nicht lesbar, zeigt der Link einen Fehler, und die Übersicht nennt die Karte.
+- `AlteZeilen` (Personen), `Schluessel` (Aussendungen), `AlteZeile` (Karten) und `Pruefsumme` (alle drei) gehören dem Umzug. Sie sind einzeiliger Text und werden nur von ihm gelesen und geschrieben. Anlegen muss man sie trotzdem.
+- `Vorgaenger` gibt es nicht mehr. Frühere Geburtstagskarten ergeben sich aus Person, Anlass und Jahr.
+
+`baserow-felder-personen.csv`, `baserow-felder-aussendungen.csv` und `baserow-felder-karten.csv` enthalten je Tabelle die Kopfzeile zum Importieren und eine erfundene Beispielzeile. Eine CSV-Datei bringt keine Feldtypen mit: Lange Felder und die beiden Verknüpfungen stellt man danach um, die Beispielzeilen löscht man. Wie das geht, steht in `docs/umschalten-personen-karten.md`, Teil 2.
+
+## Umzug
+
+`npm run umzug` überträgt die alte Tabelle in die drei neuen. Die alte liest er nur. Vorher `docs/umschalten-personen-karten.md` lesen.
+
+| Aufruf | Wirkung |
+|---|---|
+| `npm run umzug -- --beispiel` | übt mit Beispieldaten im Arbeitsspeicher, ohne `.env.local` und ohne Netz |
+| `npm run umzug -- --trocken` | liest und zählt, fragt nichts, schreibt nichts. Geht auch mit `--beispiel` |
+| `npm run umzug` | fragt im Terminal, schreibt dann und berichtet |
+| `npm run umzug -- --neu-fragen` | dasselbe, vergisst aber vorher die gemerkten Antworten |
+
+- Zeilen mit gleichem Namen legt er nie ohne Bestätigung zusammen. Namen stehen nur in diesen Fragen, der Bericht nennt Zahlen und Zeilennummern.
+- Antworten und Bezug merkt er sich in `umzug/entscheidungen.json`, nur mit Nummern. Die Datei liegt nicht im Repo. Fehlt sie, obwohl die neuen Tabellen gefüllt sind, schreibt er nichts.
+- Ein weiterer Lauf holt nach, was in der alten Tabelle dazugekommen ist. Hat in den neuen Tabellen jemand etwas geändert, angelegt oder gelöscht, bricht er ab, ohne zu schreiben.
+- **Nach dem Umschalten nicht mehr starten.** Der Schutz greift erst, wenn sich in den neuen Tabellen etwas geändert hat. Deshalb danach `BASEROW_TOKEN_UMZUG` aus `.env.local` löschen.
+- Er endet mit 0, wenn alles stimmt oder der Trockenlauf kein Hindernis fand, sonst mit 1, nach Strg+C mit 130.
+
 ## Status
 
 | Status | Wann |
@@ -178,6 +270,7 @@ Telefon, Link und Notizen erscheinen nie auf der Karte und nie in ihrem Quelltex
 - Bloßes Laden zählt nicht. Vorschau-Abrufe der Messenger zählen dadurch nicht mit.
 - Links mit `?vorschau=1` zählen weder Öffnen noch „Danke“ und senden keine Antwort.
 - Ein Tipp auf „Danke“ erscheint in der Übersicht mit Zeitpunkt. Der erste bleibt stehen.
+- Im neuen Datenmodell wird die Karte fest, sobald sie „verschickt“ ist, geöffnet, bedankt oder beantwortet wird. „Link kopiert“ reicht nicht: Bis zum ersten Öffnen folgt sie noch der Person und der Grundgestaltung.
 
 ## Antworten von der Karte
 
@@ -203,6 +296,8 @@ Alte Kürzel wie `mueller-h4tz` ziehen um, sobald jemand `/versand` öffnet: Das
 
 Greift eine der ersten beiden Sperren, nennt die Versandseite den Grund.
 
+Im neuen Datenmodell gilt dasselbe für die Tabelle Karten. Neue Karten bekommen ihren Code schon beim Anlegen, und beide Links sind mit umgezogen.
+
 **Zurück zur alten Fassung:** Die alte Fassung kennt `KuerzelAlt` nicht und findet umgezogene Links nicht mehr. Dann die Werte aus `KuerzelAlt` von Hand nach `Kuerzel` zurückkopieren, und zwar nur dort, wo `KuerzelAlt` gefüllt ist. Neue Kurzlinks funktionieren in der alten Fassung nicht. Die neuen Codes vorher notieren, wenn sie schon verschickt sind.
 
 ## Karte gestalten
@@ -215,6 +310,7 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit Ansprache und Sprache.
 - **Szenen**: die Effekte stehen unten. Neue Karten beginnen mit allen sechs in der Reihenfolge Textbaum, Kreis, Echo, Kugel, Schwerkraft, Zusammenfinden. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
 - **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Die Liste steht in der Sprache der Karte. Fehlt ein gewählter Spruch in einer Sprache, zeigt die Karte den Spruch, der zum Effekt gehört. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
+- **Im neuen Datenmodell** stehen Name, Ansprache, Link, Telefon und Geburtstag nur zum Lesen da, mit einem Link zur Person. Dazu nennt die Seite, was von der Grundgestaltung abweicht. Bei einer festen Karte steht oben „Diese Karte ist verschickt. Speichern ändert sie auch beim Empfänger.“
 - **Foto**: ein eigenes Foto in den Buchstaben, auf der Seite „Fenster“. Gewählt wird es im Reiter „Auftakt“, siehe „Foto auf der Karte“.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
 - **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI, auch eine Übersetzung. Das Foto der Karte bleibt dabei. Änderungen von Hand nimmt es nicht zurück.
@@ -298,7 +394,7 @@ Die Zeile „Entfernung“ wird angehakt wie jede Zahl. Was sie sagt, hängt vom
 | Ohne Wohnort, mit `HEIMATORT` | „200 km von zu Hause“ |
 | Ohne beides | keine |
 
-Der Wohnort ist privat. Er steht nur im Feld `Karte` und auf der angemeldeten Versandseite, nie im Quelltext der Karte, in einer Adresse oder in einem Auftrag an die KI. Gespeichert werden Name und Lage mit zwei Nachkommastellen.
+Der Wohnort ist privat. Er steht nur im Feld `Karte`, im neuen Datenmodell bei der Person im Feld `Wohnort`, und auf der angemeldeten Versandseite, nie im Quelltext der Karte, in einer Adresse oder in einem Auftrag an die KI. Gespeichert werden Name und Lage mit zwei Nachkommastellen.
 
 Beide Suchen fragen Photon je Klick einmal und immer auf Deutsch, beim Tippen geht nichts hinaus. Aus einer Adresse mit Kommas fallen Postleitzahl und Teile mit Hausnummer weg, aus „Musterstraße 5, 38100 Braunschweig“ wird „Braunschweig“. Eine Straße ohne Hausnummer oder einen Personennamen erkennt die App nicht, beides ginge mit hinaus. Am besten also nur den Ort tippen.
 
@@ -313,7 +409,8 @@ Kennt die Schrift ein Zeichen des Orts nicht, sagt das Formular, welches.
 - **HEIC** und andere Formate gehen nur, wenn der Browser sie lesen kann. Sonst steht das bei der Datei, und die übrigen laufen weiter.
 - **Doppelte**: Dasselbe Foto aus demselben Browser ergibt einen Eintrag, Name und Tag des ersten bleiben. Verschiedene Browser verkleinern verschieden, dann entstehen zwei.
 - **Löschen** fragt nach, wenn eine Karte das Bild nutzt, und nennt die Namen. **Aufräumen** zeigt erst alle Bilder ohne Karte und löscht sie nach einem zweiten Klick. Ist die Tabelle nicht lesbar, wird nichts gelöscht. Zurückholen lässt sich kein Bild.
-- **Leerer Name**: Eine Zeile ohne `Name` zählt nicht als Karte. Leert jemand in Baserow den Namen, gilt ihr Bild als ungenutzt.
+- **Im neuen Datenmodell** zählen auch die Bilder in Grundgestaltungen und in festen Karten als benutzt.
+- **Leerer Name**, nur im alten Datenmodell: Eine Zeile ohne `Name` zählt nicht als Karte. Leert jemand in Baserow den Namen, gilt ihr Bild als ungenutzt.
 - „Karte für 2027“ und „Empfänger übernehmen“ nehmen das Bild nicht mit.
 
 Wer den Link einer Karte hat, kann ihr Bild sehen, auch einzeln unter `/<code>/bild`. Lade also nichts hoch, was der Empfänger nicht sehen darf.
@@ -408,7 +505,15 @@ Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 BASEROW_TOKEN= VERSAND_CODE= OPENROUTER_API_KEY= npm run dev
 ```
 
-Die leeren Werte schlagen `.env.local`. Die App läuft dann mit einundzwanzig Beispielen aus `daten/beispiel.ts` und berührt die echte Tabelle nicht. Änderungen gelten bis zum Neustart.
+Die leeren Werte schlagen `.env.local`. Die App läuft dann mit siebenundzwanzig Beispielen aus `daten/beispiel.ts` und berührt die echten Tabellen nicht. Änderungen gelten bis zum Neustart.
+
+Das neue Datenmodell läuft mit denselben Beispielen, wenn `DATENMODELL=neu` davorsteht:
+
+```
+DATENMODELL=neu BASEROW_TOKEN= VERSAND_CODE= OPENROUTER_API_KEY= npm run dev
+```
+
+Seine Zeilen rechnet `daten/beispielbestand.ts` mit demselben Code um wie der echte Umzug. Es sind 24 Personen, 6 Aussendungen und 27 Karten. Alle Adressen unten gelten in beiden Modellen.
 
 - `/k7m3xq`: Mara, Person, Standardkarte. Diese Seite zuerst öffnen. Kommt „Nicht gefunden“, läuft die App mit echten Daten.
 - `/versand`: Übersicht, oben steht „Du siehst Beispieldaten“
@@ -422,8 +527,13 @@ Die leeren Werte schlagen `.env.local`. Die App läuft dann mit einundzwanzig Be
 - `/bj4hmn` und `/gr5tad`: eine verschickte Geburtstagskarte von 2026 und eine zum selben Tag wie `/hn5vkw`
 - `/wb6tng` und `/qn7tfa`: Urlaubskarten mit Wohnort des Empfängers, eine Person und mehrere. `/wb8xms` ist die Weihnachtskarte derselben Person wie `/wb6tng`, zum Ausprobieren von „Empfänger übernehmen“
 - `/wnt4fd`, `/yv5gbt` und `/jh8urb`: Karten mit Bild. Familie Winterfeld zu Weihnachten im Raster, Ylvi zum Geburtstag in Duoton auf hellem Grund, Schierke im Urlaub mit Schwelle. Im Vorrat stehen die Karten beim Bild, und Löschen fragt nach
+- `/rf7dxm` und `/rf8ukb`: zwei Karten von Ronja Feddersen, eine beantwortet, eine englisch und offen. Im neuen Modell ist sie eine Person
+- `/jp5wkt` und `/jp6nhd`: zwei verschiedene Menschen namens Jan Petersen. Der erste ist im neuen Modell archiviert, `/fuer/jan-r4wk` ist sein alter Link
+- `/er2vgz` und `/er3wha`: Enno Rickmers, Geburtstagskarten für 2026 und 2027
 
 Ist `NEXT_PUBLIC_BASIS_URL` gesetzt, beginnen die Kurzlinks in der Übersicht damit. Für die Beispiele nur den Code übernehmen und an `http://localhost:3000/` hängen.
+
+Den Umzug prüft `npm run umzug -- --beispiel`, ohne Terminal mit vorbereiteten Antworten.
 
 Vor jeder Übergabe laufen `npm run build` und `npx tsc --noEmit` ohne Fehler.
 
@@ -458,6 +568,8 @@ Karten, bei denen nie Szenen gespeichert wurden, zeigen danach sechs statt drei 
 
 ## Anpassen
 
+- Zugriff auf Daten: Seiten, Aktionen und Routen fragen nur `lib/daten.ts`. Dahinter liegen `lib/baserow.ts` für das alte Modell und `lib/ablage/` für das neue.
+- Felder und Typen des neuen Modells: `lib/modell.ts`. Was eine Karte erbt und wann sie fest wird: `lib/erbe.ts`. Wie der Umzug rechnet: `lib/umzug.ts`, seine Fragen und sein Bericht: `scripts/umzug/`.
 - Gruß, Sprüche, Standard-Anschreiben und Linktexte: je Anlass in `lib/anlaesse/`. Texte lassen sich ändern, die IDs nicht, weil gespeicherte Karten darauf verweisen.
 - Alle anderen festen Texte: `lib/woerterbuch.ts`
 - Farbvorlagen und Kontrastgrenze: `lib/farben.ts`

@@ -1,0 +1,177 @@
+/* Seiten unter /versand/aussendungen. Alle Klassen beginnen mit `aus-`. Tasten, Felder, `.marke`, `.meldung` und
+   `.formular` kommen aus versand.css, Kopf und Dialoge aus bausteine.css. */
+
+.aussendungen {
+  --linie: color-mix(in srgb, var(--text) 14%, transparent);
+  --rand: color-mix(in srgb, var(--text) 30%, transparent);
+  --hauch: color-mix(in srgb, var(--text) 5%, transparent);
+  --ruhe: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.versand.aussendungen { max-width: 90rem; padding: 1.25rem 1rem 4rem; }
+.aussendungen p { margin: 0; }
+.aussendungen :is(.taste, .feld) { transition: background 0.2s, border-color 0.2s, color 0.2s, transform 0.15s; }
+.aussendungen .taste { justify-content: center; }
+.aussendungen a.taste { color: var(--text); }
+.aussendungen .taste:not([aria-disabled='true']):active { transform: scale(0.96); }
+.aussendungen .feld { border-color: var(--rand); background: var(--hauch); }
+.aussendungen .feld::placeholder { color: var(--leise); opacity: 1; }
+.aussendungen select.feld { color-scheme: dark; }
+.aussendungen select.feld option { background: var(--grund); }
+.aussendungen select.feld:disabled { opacity: 0.6; }
+.aussendungen :is(a, h1):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; border-radius: 0.3rem; }
+.aussendungen a.taste:focus-visible { border-radius: 0.6rem; }
+.aussendungen .meldung { margin: 1rem 0; color: var(--text); overflow-wrap: anywhere; }
+.aussendungen h1 { width: fit-content; }
+.aussendungen h3 { margin: 0; font-size: 1.35rem; line-height: 1.2; }
+
+/* ---------- Liste ---------- */
+.aus-kopfzeile { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem 2rem; }
+.aus-kopfzeile > p { flex: 1 1 18rem; max-width: 38rem; }
+.aus-leere { margin-top: 2rem !important; }
+.aus-liste { margin: 1.5rem 0 0; padding: 0; border-top: 1px solid var(--rand); list-style: none; }
+.aus-liste li {
+  position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.2rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--linie);
+  color: var(--leise); font-size: 0.9rem; line-height: 1.4; transition: background 0.2s;
+}
+.aus-liste a { color: var(--text); font-size: 1.6rem; font-weight: 780; font-stretch: 76%; line-height: 1.05; letter-spacing: -0.01em; text-decoration: none; overflow-wrap: anywhere; }
+/* Die ganze Zeile ist die Fläche des Links. */
+.aus-liste a::after { content: ''; position: absolute; inset: 0; }
+.aus-liste strong { color: var(--gold); }
+.aus-zahl { font-variant-numeric: tabular-nums; }
+
+/* ---------- Kopf einer Aussendung ---------- */
+.aus-band { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem 2rem; align-items: end; margin-top: 1.5rem; padding-bottom: 1.25rem; animation: aus-herein 0.4s var(--ruhe) both; }
+.aus-band h2 { margin: 0; font-size: clamp(2.4rem, 7vw, 5rem); font-weight: 780; font-stretch: 76%; line-height: 0.92; letter-spacing: -0.025em; text-wrap: balance; overflow-wrap: anywhere; }
+.aus-band p { margin-top: 0.6rem; }
+.aus-band p a { white-space: nowrap; }
+.aus-ort { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.75rem 1.5rem; margin-bottom: 1.25rem; padding: 0.9rem 1rem; border: 1px solid var(--gold); border-radius: 0.6rem; }
+.aus-ort p { flex: 1 1 18rem; color: var(--text); }
+
+.aus-angaben { padding: 1rem 0; border-block: 1px solid var(--linie); }
+.aus-felder { display: flex; flex-wrap: wrap; align-items: start; gap: 0.75rem 1rem; }
+.aus-felder label { display: grid; flex: 1 1 10rem; align-content: start; gap: 0.3rem; min-width: 0; font-size: 0.85rem; line-height: 1.2; color: var(--leise); }
+.aus-felder label.aus-schmal { flex: 0 1 6rem; }
+.aus-felder small { font-size: 0.8rem; line-height: 1.35; }
+.aus-felder > .taste { min-width: 8rem; min-height: 2.75rem; }
+.aus-formhinweise p { margin: 0.75rem 0 0; color: var(--text); line-height: 1.45; }
+.aus-formhinweise p:empty { display: none; }
+.bau-dialog .aus-formhinweise:not(:empty) { margin: -0.5rem 0 1.25rem; }
+.aus-angaben > .meldung { margin-bottom: 0; }
+
+/* ---------- Raster ---------- */
+.aus-auswahl { margin-top: 1.5rem; }
+.aus-suche { display: flex; flex-wrap: wrap; align-items: end; gap: 0.75rem; margin: 0.9rem 0 0.75rem; }
+.aus-suche > .feld { flex: 1 1 12rem; min-width: 0; min-height: 2.75rem; }
+.aus-suche > .taste { min-height: 2.75rem; }
+.aus-weitere { line-height: 1.4; }
+.aus-spaltenwahl { display: grid; flex: 1 1 100%; gap: 0.3rem; font-size: 0.85rem; color: var(--leise); }
+
+.aus-raster { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+.aus-raster th { font-weight: 400; text-align: left; }
+.aus-raster :is(th, td) { overflow-wrap: anywhere; }
+.aus-raster thead th { position: sticky; top: 0; z-index: 2; padding: 0.6rem 0.5rem 0.2rem; border-bottom: 1px solid var(--rand); background: var(--grund); font-size: 0.85rem; vertical-align: bottom; }
+.aus-raster thead b { display: block; line-height: 1.2; hyphens: auto; }
+.aus-raster thead .aus-wer b { min-height: 2.5rem; }
+.aus-raster thead button {
+  min-height: 2.5rem; padding: 0; border: 0; border-radius: 0.2rem; background: none; color: var(--gold); font-size: 0.85rem; line-height: 1.2; text-align: left;
+  text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; transition: color 0.2s;
+}
+.aus-raster thead button:active { opacity: 0.6; }
+.aus-raster thead button:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
+.aus-raster tbody :is(td, th) { height: 3.4rem; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--linie); font-size: 0.9rem; transition: background 0.2s; }
+.aus-raster small { display: block; margin-top: 0.15rem; font-size: 0.8rem; line-height: 1.3; color: var(--leise); }
+.aus-raster .aus-wer { padding-left: 0; font-size: 1rem; }
+.aus-wer strong { display: block; line-height: 1.2; }
+.aus-keine { color: var(--leise); }
+.aus-raster .marke { display: inline-block; white-space: nowrap; }
+.aus-raster .aus-ziel { width: 8.25rem; background: color-mix(in srgb, var(--grund) 88%, var(--gold)); }
+.aus-raster td.aus-ziel { padding: 0; }
+.aus-setzen { display: flex; align-items: center; gap: 0.5rem; min-height: 3.4rem; padding: 0.4rem 0.5rem; cursor: pointer; }
+.aus-setzen span { font-size: 0.8rem; line-height: 1.25; }
+.aus-setzen input {
+  appearance: none; display: grid; place-content: center; flex: none; width: 1.6rem; height: 1.6rem; margin: 0; border: 1.5px solid var(--gold); border-radius: 0.4rem;
+  cursor: pointer; transition: background 0.2s, transform 0.15s;
+}
+.aus-setzen input::after {
+  content: ''; width: 0.75rem; height: 0.4rem; margin-top: -0.2rem; border: solid var(--grund); border-width: 0 0 2.5px 2.5px; transform: rotate(-45deg) scale(0);
+  transition: transform 0.2s var(--ruhe);
+}
+.aus-setzen input:checked { background: var(--gold); }
+.aus-setzen input:checked::after { transform: rotate(-45deg); }
+.aus-setzen:active input { transform: scale(0.88); }
+.aus-setzen input:focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+.aus-gesperrt { display: grid; padding: 0.4rem 0.5rem; font-size: 0.8rem; line-height: 1.3; }
+.aus-gesperrt a { display: inline-flex; align-items: center; justify-self: start; min-height: 2rem; }
+.aus-raster td.aus-niemand { padding-block: 1.25rem; color: var(--leise); }
+
+/* Auf dem Handy rollt die ganze Seite, und neben Namen und Häkchen steht nur die gewählte frühere Aussendung. */
+@media (max-width: 719.98px) {
+  .aus-spalte:not(.aus-gezeigt), .aus-weitere { display: none; }
+  .aus-raster .aus-spalte { width: 7rem; }
+}
+
+/* ---------- Leiste unten ---------- */
+.aus-schluss { position: sticky; bottom: 0; z-index: 3; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1.5rem; padding: 0.75rem 0 calc(0.75rem + env(safe-area-inset-bottom)); background: var(--grund); }
+.aus-schluss > .meldung { flex: 1 1 100%; margin: 0; line-height: 1.4; }
+.aus-stand { flex: 1 1 8rem; min-width: 0; }
+.aus-stand p { color: var(--text); line-height: 1.4; }
+.aus-stand p + p { margin-top: 0.2rem; }
+.aus-stand b { font-variant-numeric: tabular-nums; }
+.aus-schluss > .taste { min-height: 2.75rem; }
+/* Kopfzeile und Leiste liegen über dem Raster. Der Fokus soll nie unter ihnen landen. */
+html:has(.aus-raster) { scroll-padding: 7rem 0 8rem; }
+
+.aus-loeschen { margin-top: 2rem; padding-top: 1.25rem; border-top: 1px solid var(--linie); }
+
+@keyframes aus-herein { from { opacity: 0; transform: translateY(8px); } }
+
+@media (min-width: 720px) {
+  .versand.aussendungen { padding: 2rem 2rem 4rem; }
+  .aus-liste li { grid-template-columns: minmax(0, 1fr) 18rem 13rem; align-items: baseline; }
+  .aus-zahl { text-align: right; }
+  .aus-band { grid-template-columns: minmax(0, 1fr) auto; }
+  /* Neben den Feldern auf ihrer Höhe, also unter der Zeile mit den Beschriftungen. */
+  .aus-felder > .taste { margin-top: calc(0.85rem * 1.2 + 0.3rem); }
+  .aus-suche > .feld { flex: 0 1 22rem; }
+  .aus-spaltenwahl { display: none; }
+  .aus-weitere { margin-left: auto !important; align-self: center; font-size: 0.9rem; }
+
+  /* Ein eigener Rahmen, der in beide Richtungen rollt. Nur so bleiben bei vielen Spalten und Personen beide Köpfe stehen. */
+  .aus-rollen { max-height: calc(100dvh - 6.5rem); min-height: 16rem; overflow: auto; scroll-padding: 5.5rem 14rem 1rem 17rem; border-bottom: 1px solid var(--linie); }
+  /* Sonst verbergen manche Systeme die Leisten, und niemand ahnt weitere Spalten hinter der rechten. */
+  .aus-rollen::-webkit-scrollbar { width: 0.6rem; height: 0.6rem; }
+  .aus-rollen::-webkit-scrollbar-thumb { border-radius: 999px; background: var(--rand); }
+  .aus-rollen::-webkit-scrollbar-corner { background: transparent; }
+  .aus-rollen:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+  .aus-raster { width: max-content; min-width: 100%; table-layout: auto; }
+  .aus-raster thead th { padding: 0.75rem 0.9rem 0.25rem; font-size: 0.9rem; }
+  .aus-raster tbody :is(td, th) { padding: 0.4rem 0.9rem; }
+  .aus-raster .aus-wer { position: sticky; left: 0; z-index: 1; width: 16rem; min-width: 16rem; max-width: 16rem; padding-left: 0.9rem; background: var(--grund); }
+  .aus-raster .aus-spalte { min-width: 11rem; max-width: 15rem; }
+  /* Ein langer Titel bricht um. Sonst wüchse seine Spalte unter die letzte, und er stieße dort an. */
+  .aus-raster thead .aus-spalte b { max-width: 9.2rem; }
+  .aus-raster .aus-ziel { position: sticky; right: 0; z-index: 1; width: 13rem; min-width: 13rem; max-width: 13rem; }
+  .aus-raster thead :is(.aus-wer, .aus-ziel) { z-index: 3; }
+  /* Solange rechts noch Spalten kommen, laufen sie vor der letzten aus, statt an ihr abzubrechen. */
+  .aus-raster .aus-ziel::before { content: ''; position: absolute; inset: 0 100% 0 auto; width: 2.5rem; background: linear-gradient(to right, transparent, var(--grund)); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+  .aus-rollen[data-mehr] .aus-ziel::before { opacity: 1; }
+  .aus-setzen, .aus-gesperrt { padding: 0.4rem 0.9rem; }
+  .aus-setzen { gap: 0.7rem; }
+  .aus-setzen span, .aus-gesperrt { font-size: 0.9rem; }
+  .aus-raster tbody tr:last-child > * { border-bottom: 0; }
+  .aus-schluss { justify-content: flex-end; }
+  .aus-stand { flex: 0 1 auto; text-align: right; }
+}
+
+@media (hover: hover) {
+  .aussendungen :is(.taste, .feld):not([aria-disabled='true'], :disabled):hover { border-color: var(--text); }
+  .aussendungen .taste.haupt:not([aria-disabled='true']):hover { background: var(--gold); border-color: var(--gold); }
+  .aussendungen .taste.bau-gefahr:hover { border-color: var(--akzent); }
+  .aus-liste li:hover { background: var(--hauch); }
+  .aus-raster thead button:hover { color: var(--text); }
+  .aus-raster tbody tr:hover > * { background: color-mix(in srgb, var(--grund) 94%, var(--text)); }
+  .aus-raster tbody tr:hover > .aus-ziel { background: color-mix(in srgb, var(--grund) 80%, var(--gold)); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .aussendungen *, .aussendungen *::before, .aussendungen *::after { animation: none !important; transition: none !important; }
+}

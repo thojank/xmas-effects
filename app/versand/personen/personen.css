@@ -1,0 +1,120 @@
+/* Personen: links die Liste, rechts das Blatt. Alle Klassen beginnen mit `per-`, weil versand.css viele kurze Namen schon
+   vergeben hat. Tasten, Felder, Marken, Miniaturen und die Ortssuche kommen von dort. */
+.per-seite {
+  --linie: color-mix(in srgb, var(--text) 14%, transparent);
+  --rand: color-mix(in srgb, var(--text) 30%, transparent);
+  --hauch: color-mix(in srgb, var(--text) 5%, transparent);
+  --ruhe: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.versand.per-seite { max-width: 90rem; padding: 1.25rem 1rem 4rem; }
+.per-seite :is(.taste, .filter, .feld, .mini) { transition: background 0.2s, border-color 0.2s, color 0.2s, box-shadow 0.2s, transform 0.15s; }
+.per-seite :is(.taste, .filter):not([aria-disabled='true']):active { transform: scale(0.96); }
+.per-seite :is(a, .filter, h2, h3):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.per-seite :is(h2, h3) { border-radius: 0.3rem; }
+.per-seite a.taste { color: var(--text); }
+.per-seite .feld { border-color: var(--rand); background: var(--hauch); }
+.per-seite .feld::placeholder { color: var(--leise); opacity: 1; }
+.per-seite .feld[aria-invalid='true'] { border-color: var(--akzent); }
+.per-seite select.feld { color-scheme: dark; }
+.per-seite select.feld option { background: var(--grund); }
+.per-seite .meldung { color: var(--text); overflow-wrap: anywhere; }
+.per-kartei form > .meldung { margin: 1rem 0 0; }
+
+/* ---------- Liste ---------- */
+.per-kartei { display: grid; grid-template-columns: minmax(0, 1fr); }
+.per-reiter { display: grid; gap: 0.75rem; min-width: 0; }
+.per-reiter > .taste { justify-content: center; }
+.per-gruppen { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.per-namen { position: relative; margin: 0; padding: 0; border-block: 1px solid var(--linie); list-style: none; }
+.per-namen li { animation: per-herein 0.35s var(--ruhe) both; }
+.per-namen li + li { border-top: 1px solid var(--linie); }
+.per-namen a {
+  position: relative; display: grid; gap: 0.15rem; align-content: center; min-height: 3.4rem; padding: 0.55rem 1.75rem 0.55rem 0.9rem; color: var(--text); text-decoration: none;
+  transition: background 0.2s;
+}
+/* Die Liste rollt in sich und schnitte einen Rahmen außen ab. */
+.per-seite .per-namen a:focus-visible { outline-offset: -3px; }
+.per-namen a::before {
+  content: ''; position: absolute; inset: 0.6rem auto 0.6rem 0; width: 3px; border-radius: 3px; background: var(--gold); transform: scaleY(0); transition: transform 0.25s var(--ruhe);
+}
+.per-namen a:active { background: color-mix(in srgb, var(--text) 12%, transparent); }
+.per-namen a[aria-current] { background: var(--hauch); }
+.per-namen a[aria-current]::before { transform: none; }
+.per-namen strong { font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
+.per-namen small { color: var(--leise); line-height: 1.35; overflow-wrap: anywhere; }
+.per-namen small.per-entwurf { color: var(--gold); font-weight: 700; }
+/* Der Platz ist immer da, sonst spränge die Zeile. Ein schneller Wechsel zeigt den Punkt gar nicht erst. */
+.per-wartet { position: absolute; top: 50%; right: 0.75rem; width: 0.5rem; height: 0.5rem; margin-top: -0.25rem; border-radius: 50%; background: var(--gold); opacity: 0; }
+.per-wartet.per-laeuft { animation: per-warten 1s 0.15s ease-in-out infinite; }
+.per-kartei :is(.per-niemand, .per-leer) { margin: 0; padding: 1.25rem 0; color: var(--leise); }
+
+/* „… ist angelegt“ weicht der nächsten Meldung, beide stünden am selben Platz. */
+.per-kartei:has(~ .bau-meldung) .per-reiter > .bau-meldung { display: none; }
+
+/* ---------- Blatt ---------- */
+.per-platz { min-width: 0; }
+.per-blatt { animation: per-herein 0.4s var(--ruhe) both; }
+.per-blatt > header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0.5rem 1rem; }
+.per-blatt h2 { min-width: 0; margin: 0; font-size: 2rem; line-height: 1.1; overflow-wrap: anywhere; }
+.per-blatt h3 { justify-self: start; width: fit-content; margin: 2.25rem 0 0.75rem; font-size: 1.1rem; }
+.per-blatt .per-zurueck { margin-bottom: 1rem; }
+.per-angaben.formular { grid-template-columns: minmax(0, 1fr); gap: 0.9rem 1.25rem; align-items: start; margin-top: 1.25rem; }
+.per-angaben label { align-content: start; min-width: 0; }
+.per-angaben small { font-size: 0.8rem; line-height: 1.4; }
+.per-angaben textarea.feld { line-height: 1.4; }
+.per-angaben .wohnort { gap: 0.3rem; margin-top: 0; }
+.per-angaben .gewaehlt p { margin: 0; color: var(--text); }
+.per-kartei .per-texte { margin-top: 1rem; padding: 0.6rem 0.75rem; border-left: 3px solid var(--gold); background: var(--hauch); font-size: 0.9rem; line-height: 1.5; overflow-wrap: anywhere; }
+.per-kartei .per-texte:empty { display: none; }
+.per-sichern { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem; margin-top: 1rem; }
+.per-sichern p { flex: 1 1 16rem; margin: 0; font-size: 0.9rem; }
+
+.per-karten { margin: 0; padding: 0; border-top: 1px solid var(--linie); list-style: none; }
+.per-karten li { display: grid; grid-template-columns: 48px minmax(0, 1fr); gap: 0.75rem 1rem; align-items: center; padding: 0.9rem 0; border-bottom: 1px solid var(--linie); }
+.per-karten li > div { min-width: 0; }
+.per-karten li > .tasten { grid-column: 2; }
+.per-karten b { display: block; margin-bottom: 0.3rem; overflow-wrap: anywhere; }
+.per-karten .marke { white-space: nowrap; }
+.per-karten small { color: var(--leise); }
+.per-kartei .per-hinweis { margin: 0.45rem 0 0; font-size: 0.9rem; }
+.per-kartei .per-antwort { margin: 0.45rem 0 0; padding-left: 0.75rem; border-left: 2px solid var(--gold); color: var(--text); font-size: 0.9rem; line-height: 1.4; white-space: pre-line; overflow-wrap: anywhere; }
+
+.per-ende { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1rem; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid var(--rand); }
+.per-ende p { flex: 1 1 18rem; margin: 0; font-size: 0.9rem; overflow-wrap: anywhere; }
+
+@keyframes per-herein { from { opacity: 0; transform: translateY(8px); } }
+@keyframes per-warten { 50% { opacity: 1; } }
+@media (hover: hover) {
+  .per-seite :is(.taste, .filter, .feld):not([aria-disabled='true'], .bau-gefahr):hover { border-color: var(--text); }
+  .per-seite .taste:not(.haupt, .bau-gefahr, [aria-disabled='true']):hover { background: var(--hauch); }
+  .per-seite :is(.taste.haupt:not([aria-disabled='true']), .filter[aria-pressed='true']):hover { background: var(--gold); border-color: var(--gold); }
+  .per-namen a:not([aria-current]):hover { background: var(--hauch); }
+}
+/* Dieselbe Grenze wie in der Übersicht und in `Kartei.tsx`. Darunter steht entweder die Liste oder das Blatt. */
+@media (max-width: 719.98px) {
+  .per-leer { display: none; }
+  /* Nicht die ganze Spalte: Die Meldung nach dem Anlegen steht darin und bliebe sonst unsichtbar. */
+  .per-offen > .per-reiter > :not(.bau-meldung) { display: none; }
+  /* Oben läge sie hier auf der Navigation. */
+  .per-reiter > .bau-meldung.bau-oben { inset-block: auto calc(0.6rem + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 720px) {
+  .versand.per-seite { padding: 2rem 2rem 4rem; }
+  .per-kartei { grid-template-columns: minmax(15rem, 21rem) minmax(0, 1fr); gap: 0 2.5rem; align-items: start; }
+  .per-reiter { position: sticky; top: 1rem; }
+  /* So hoch, dass ihr unteres Ende auch ganz oben auf der Seite noch im Fenster steht. */
+  .per-namen { max-height: max(14rem, calc(100vh - 20rem)); overflow-y: auto; }
+  .per-blatt .per-zurueck { display: none; }
+}
+@media (min-width: 960px) {
+  .per-angaben.formular { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .per-angaben > * { grid-column: span 2; }
+  .per-angaben > .per-halb { grid-column: span 3; }
+  .per-angaben > .per-ganz { grid-column: 1 / -1; }
+  .per-karten li { grid-template-columns: 48px minmax(0, 1fr) auto; }
+  .per-karten li > .tasten { grid-column: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .per-seite *, .per-seite *::before, .per-seite *::after { animation: none !important; transition: none !important; }
+  .per-wartet.per-laeuft { opacity: 1; }
+}

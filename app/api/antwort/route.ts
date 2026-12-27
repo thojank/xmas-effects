@@ -1,5 +1,5 @@
 import { leseAntwort, saeubereAntwort, schreibeAntwort } from '@/lib/antwort';
-import { aendereEmpfaenger, empfaengerPerKuerzel } from '@/lib/baserow';
+import { karteZuKuerzel, zaehleStand } from '@/lib/daten';
 import { jetztInBerlin } from '@/lib/text';
 import { ZUSTAENDE } from '@/lib/typen';
 
@@ -29,13 +29,13 @@ export async function POST(anfrage: Request) {
   if (typeof code !== 'string' || !text) return sage(400, 'ungueltig');
 
   try {
-    const e = await empfaengerPerKuerzel(code);
+    const e = await karteZuKuerzel(code);
     // Ohne das Feld in Baserow gibt es keinen Rückkanal. Die Karte zeigt das Textfeld dann gar nicht erst.
     if (!e || e.antwort === null) return sage(404, 'unbekannt');
     // Zwei Anfragen im selben Augenblick können beide durchkommen. Baserow kennt kein „nur wenn unverändert“.
     const inhalt = schreibeAntwort(leseAntwort(e.antwort), text, jetztInBerlin(), Date.now());
     if (inhalt === null) return sage(429, 'zu-oft');
-    await aendereEmpfaenger(e.id, { antwort: inhalt, status: ZUSTAENDE.geantwortet });
+    await zaehleStand(e, { antwort: inhalt, status: ZUSTAENDE.geantwortet });
     return sage(200);
   } catch (fehler) {
     console.error('Antwort nicht gespeichert', fehler);

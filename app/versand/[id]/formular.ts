@@ -5,7 +5,7 @@ import type { Uebersetzung } from '@/lib/eigentexte';
 import { ALTERSZAHLEN, ordneGeburtstag } from '@/lib/geburtstag';
 import { leseFreitext, leseZeilen } from '@/lib/freitext';
 import { leseWorte, ordneSpruch, ordneTag, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
-import { mitWohnort } from '@/lib/ort';
+import { mitWohnort, type Ort, type Wohnort } from '@/lib/ort';
 import type { Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
 import type { Typ } from '@/lib/typen';
@@ -30,15 +30,31 @@ export type Formular = {
   /** Nur bei Anlässen mit Ort von Bedeutung. */
   ort: Ortsformular;
   einstellung: Einstellung;
+  /** Jahr der Aussendung. Fehlt im alten Datenmodell. Zum Ansehen, ändern lässt es sich hier nicht. */
+  jahr?: number;
 };
 
-export function alsFormular({ name, typ, sprache, anschreiben, gruss, geburtstag, einstellung }: Kartenstand, link: string, telefon: string): Formular {
+/**
+ * Wonach sich eine Karte im neuen Datenmodell richtet: eine offene nach dem, was sie erbt, eine feste nach dem, was sie
+ * schon zeigt. Der Server rechnet beim Speichern genauso (`lib/daten.ts`), sonst zeigte die Vorschau etwas anderes.
+ */
+export type Vorbild = {
+  anschreiben: string;
+  /** Liegt der Ort noch hier, gilt auch seine Entfernung nach Hause. */
+  ort: Ort | null;
+  /** Dann gilt dort auch die Entfernung zum Empfänger, selbst wenn die Person umgezogen ist. */
+  mitWeg: boolean;
+  wohnort: Wohnort | null;
+};
+
+export function alsFormular({ name, typ, sprache, anschreiben, gruss, geburtstag, einstellung, jahr }: Kartenstand, link: string, telefon: string): Formular {
   return {
     name, typ, sprache, gruss, geburtstag, telefon, einstellung,
     anschreiben: anschreiben || standardAnschreiben(einstellung, typ, sprache),
     link: link || (einstellung.insta && `https://www.instagram.com/${einstellung.insta}`),
     worte: einstellung.worte.join(', '),
     ort: alsOrtsformular(einstellung.ort),
+    ...(jahr !== undefined && { jahr }),
   };
 }
 
@@ -52,21 +68,38 @@ function geordneteSprueche({ anlass, spruch }: Einstellung): Einstellung['spruch
   return geordnet;
 }
 
-export function alsEingaben(f: Formular): Eingaben {
+/** Zwei Orte auf demselben Punkt, wie ihn `leseOrt` rundet. */
+export const selberPunkt = (a: Ort | null | undefined, b: Ort | null | undefined) => a?.breite !== undefined && a.breite === b?.breite && a.laenge === b.laenge;
+
+function mitEntfernungen(ort: Ort, wohnort: Wohnort | null, vorbild: Vorbild | undefined): Ort {
+  if (!vorbild) return mitWohnort(ort, wohnort);
+  if (!selberPunkt(ort, vorbild.ort)) return mitWohnort(ort, vorbild.wohnort);
+  const { entfernung: _alteEntfernung, zumEmpfaenger: _alterWeg, ...rest } = ort;
+  const { entfernung, zumEmpfaenger } = vorbild.ort ?? {};
+  const mitHeimweg = { ...rest, ...(entfernung !== undefined && { entfernung }) };
+  if (!vorbild.mitWeg) return mitWohnort(mitHeimweg, vorbild.wohnort);
+  return { ...mitHeimweg, ...(zumEmpfaenger !== undefined && { zumEmpfaenger }) };
+}
+
+/** `vorbild` gibt es nur im neuen Datenmodell. */
+export function alsEingaben(f: Formular, vorbild?: Vorbild): Eingaben {
   const anschreiben = f.anschreiben.trim();
   const ort = anlassZu(f.einstellung.anlass).braucht === 'ort' ? ortAus(f.ort) : null;
+  // Steht in der Grundgestaltung wörtlich ein Standardtext, ist er trotzdem geerbt und nicht bewusst leer gelassen.
+  const istStandard = anschreiben === standardAnschreiben(f.einstellung, f.typ, f.sprache) && anschreiben !== vorbild?.anschreiben.trim();
   return ordneTag({
     name: f.name.trim().replace(/\s+/g, ' '),
     typ: f.typ,
     sprache: f.sprache,
-    anschreiben: anschreiben === standardAnschreiben(f.einstellung, f.typ, f.sprache) ? '' : anschreiben,
+    anschreiben: istStandard ? '' : anschreiben,
     gruss: f.gruss.trim(),
     geburtstag: ordneGeburtstag(f.geburtstag),
     einstellung: {
-      ...f.einstellung, worte: leseWorte(f.worte), ort: ort && mitWohnort(ort, f.einstellung.wohnort), freitext: leseFreitext(f.einstellung.freitext), spruch: geordneteSprueche(f.einstellung),
+      ...f.einstellung, worte: leseWorte(f.worte), ort: ort && mitEntfernungen(ort, f.einstellung.wohnort, vorbild), freitext: leseFreitext(f.einstellung.freitext), spruch: geordneteSprueche(f.einstellung),
     },
     link: f.link.trim(),
     telefon: f.telefon.trim(),
+    ...(f.jahr !== undefined && { jahr: f.jahr }),
   });
 }
 

@@ -1,10 +1,11 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { ladeTabelle } from '@/lib/baserow';
 import { bildspeicher } from '@/lib/bildspeicher';
+import { datenmodell, ladeBildquellen } from '@/lib/daten';
 import { istAngemeldet, zugangEingerichtet } from '@/lib/zugang';
 import Anmeldung from '../Anmeldung';
+import Navigation from '../Navigation';
 import { leseNutzung } from './nutzung';
 import Vorrat from './Vorrat';
 import '../versand.css';
@@ -33,25 +34,38 @@ export default async function Seite() {
   const [bilder, nutzung] = await Promise.all([
     speicher.liste().catch(alsText),
     // Ohne die Tabelle bleibt der Vorrat zu sehen, nur das Aufräumen ruht.
-    ladeTabelle().then(({ liste }) => leseNutzung(liste)).catch((fehler: unknown) => {
+    ladeBildquellen().then(leseNutzung).catch((fehler: unknown) => {
       console.error('Nutzung der Bilder nicht gelesen', fehler);
       return null;
     }),
   ]);
 
+  const weg = 'Auf eine Karte kommt ein Foto in ihrer Gestaltung: Reiter „Auftakt“, Abschnitt „Foto“, „Aus meinen Bildern“.';
+  const kopf = datenmodell === 'neu' ? (
+    <>
+      <header className="bau-kopf">
+        <h1>Versand</h1>
+        <Navigation hier="bilder" bilder />
+      </header>
+      <div className="kopf"><p>{weg}</p></div>
+    </>
+  ) : (
+    <header className="kopf">
+      <Link href="/versand" prefetch={false}>← Übersicht</Link>
+      <h1>Bilder</h1>
+      <p>{weg}</p>
+    </header>
+  );
+
   return (
     <div className="versand bilder">
-      <header className="kopf">
-        <Link href="/versand" prefetch={false}>← Übersicht</Link>
-        <h1>Bilder</h1>
-        <p>Auf eine Karte kommt ein Foto in ihrer Gestaltung: Reiter „Auftakt“, Abschnitt „Foto“, „Aus meinen Bildern“.</p>
-      </header>
+      {kopf}
       {typeof bilder === 'string' ? (
         <>
           <p className="meldung" role="alert">Der Bildspeicher antwortet nicht wie erwartet: {bilder}</p>
           <a className="taste" href="/versand/bilder">Erneut versuchen</a>
         </>
-      ) : <Vorrat lieferung={{ bilder, nutzung }} />}
+      ) : <Vorrat lieferung={{ bilder, nutzung }} grundgestaltungen={datenmodell === 'neu'} />}
     </div>
   );
 }

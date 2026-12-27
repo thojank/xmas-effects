@@ -26,7 +26,11 @@ const standVon = (lieferung: Lieferung) => gedaechtnis.get(lieferung) ?? lieferu
 
 const titelId = (id: string) => `bild-${id}`;
 
-export default function Vorrat({ lieferung }: { lieferung: Lieferung }) {
+export default function Vorrat({ lieferung, grundgestaltungen }: {
+  lieferung: Lieferung;
+  /** Bilder können auch in der Grundgestaltung einer Aussendung stehen. */
+  grundgestaltungen: boolean;
+}) {
   const [ansicht, setAnsicht] = useState(() => ({ lieferung, stand: standVon(lieferung) }));
   /** Die IDs, die beim Öffnen von „Aufräumen“ zu sehen waren. Was danach dazukommt, wird nicht mitgelöscht. */
   const [gezeigt, setGezeigt] = useState<ReadonlySet<string> | null>(null);
@@ -69,7 +73,7 @@ export default function Vorrat({ lieferung }: { lieferung: Lieferung }) {
 
   const oeffne = () => {
     if (!nutzung) return;
-    setMeldung(ungenutzt.length ? '' : 'Nichts aufzuräumen, jedes Bild steht auf einer Karte.');
+    setMeldung(ungenutzt.length ? '' : `Nichts aufzuräumen, jedes Bild steht auf einer Karte${grundgestaltungen ? ' oder in einer Grundgestaltung' : ''}.`);
     setGezeigt(ungenutzt.length ? new Set(ungenutzt.map(({ id }) => id)) : null);
   };
 
@@ -84,7 +88,7 @@ export default function Vorrat({ lieferung }: { lieferung: Lieferung }) {
     setGezeigt(null);
     setMeldung([
       `${bilderzahl(geloescht.length)} gelöscht.`,
-      geblieben > 0 && `${bilderzahl(geblieben)} ${geblieben === 1 ? 'steht' : 'stehen'} inzwischen auf einer Karte und ${geblieben === 1 ? 'bleibt' : 'bleiben'}.`,
+      geblieben > 0 && `${bilderzahl(geblieben)} ${geblieben === 1 ? 'steht' : 'stehen'} inzwischen auf einer Karte${grundgestaltungen ? ' oder in einer Grundgestaltung' : ''} und ${geblieben === 1 ? 'bleibt' : 'bleiben'}.`,
     ].filter(Boolean).join(' '));
     aendere((stand) => ({ bilder: stand.bilder.filter(({ id }) => !geloescht.includes(id)), nutzung: neu }));
   };
@@ -111,17 +115,17 @@ export default function Vorrat({ lieferung }: { lieferung: Lieferung }) {
           <p className="meldung">Welche Karten die Bilder nutzen, ist gerade nicht zu lesen. Aufräumen geht erst wieder nach dem Neuladen.</p>
         )}
         <p className="rueckmeldung" role="status">{meldung}</p>
-        {zumLoeschen.length > 0 && <Aufraeumen bilder={zumLoeschen} onFertig={aufgeraeumt} onSchliessen={schliesse} />}
+        {zumLoeschen.length > 0 && <Aufraeumen bilder={zumLoeschen} grundgestaltungen={grundgestaltungen} onFertig={aufgeraeumt} onSchliessen={schliesse} />}
         {bilder.length === 0 ? <p className="nichts">Noch keine Bilder. Oben lassen sich Fotos auswählen.</p> : (
           <ul className="vorrat">
             {bilder.map((bild) => (
               <Bildkachel
                 key={bild.id}
                 bild={bild}
-                karten={nutzung && (nutzung[bild.id] ?? [])}
+                stellen={nutzung && (nutzung[bild.id] ?? [])}
                 titelId={titelId(bild.id)}
                 onName={(name) => aendere((stand) => ({ bilder: stand.bilder.map((alt) => (alt.id === bild.id ? { ...alt, name } : alt)) }))}
-                onKarten={(karten) => aendere((stand) => ({ nutzung: stand.nutzung && { ...stand.nutzung, [bild.id]: karten } }))}
+                onStellen={(stellen) => aendere((stand) => ({ nutzung: stand.nutzung && { ...stand.nutzung, [bild.id]: stellen } }))}
                 onWeg={() => entferne(bild)}
               />
             ))}

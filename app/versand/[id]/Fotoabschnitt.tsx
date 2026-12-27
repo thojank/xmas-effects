@@ -38,8 +38,8 @@ export default function Fotoabschnitt({ neues, speicher, mitOrt, gewaehlt, entfe
   mitOrt: boolean;
   /** ID des Fotos auf der Karte, leer ohne Foto. */
   gewaehlt: string;
-  /** Der Link zeigt noch ein Foto, das hier schon entfernt ist. */
-  entfernt: boolean;
+  /** Gespeichert ist noch ein Foto, das hier schon entfernt ist. Der Satz dazu, sonst leer. */
+  entfernt: string;
   /** Ohne Foto stehen beide Wege immer da, sonst erst nach „Anderes Foto“. */
   wahlOffen: boolean;
   vorrat: Vorratsstand;
@@ -73,7 +73,7 @@ export default function Fotoabschnitt({ neues, speicher, mitOrt, gewaehlt, entfe
       <h3 id={FOTO_TITEL} ref={titel} tabIndex={-1}>Foto</h3>
       {!speicher && <p className="bildhinweis">Das Foto selbst kann die Karte hier nicht zeigen, denn es ist kein Speicher für Bilder eingerichtet. Den Ort kannst du trotzdem daraus lesen.</p>}
       {speicher && !gewaehlt && <p className="unter">Es erscheint in den Buchstaben, auf einer eigenen Seite „Fenster“.</p>}
-      {entfernt && <p className="unter offen" role="status">Entfernt, aber noch nicht gespeichert. Der Link zeigt das Foto bis „Speichern“.</p>}
+      {entfernt && <p className="unter offen" role="status">{entfernt}</p>}
       {children}
       {wahlOffen && (
         <>

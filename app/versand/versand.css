@@ -87,6 +87,8 @@ textarea.feld { min-height: 4.5rem; resize: vertical; }
 .filter[aria-pressed='true'] { background: var(--text); border-color: var(--text); color: var(--grund); font-weight: 700; }
 .anlassfilter { display: inline-flex; align-items: center; gap: 0.6rem; font-size: 0.9rem; color: var(--leise); }
 .anlassfilter .feld { width: auto; min-height: 2.5rem; padding-block: 0; }
+/* Ein langer Titel soll das Feld nicht breiter machen als den Schirm. */
+.anlassfilter .feld { max-width: min(16rem, 60vw); text-overflow: ellipsis; }
 .suchen { position: relative; display: flex; flex: 1 1 100%; gap: 0.5rem; }
 .suchen .feld { min-width: 0; min-height: 2.5rem; padding-block: 0; }
 .spaltenplatz { flex: none; }
@@ -119,6 +121,13 @@ button.antwort:active { color: var(--gold); }
 .sprachwechsel small:empty { display: none; }
 .uebersicht .sprachwechsel small { font-size: 0.8rem; color: var(--gold); }
 .eintrag .sprachwechsel { margin-top: 0.4rem; }
+.eintrag-tasten { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.4rem 0.75rem; margin-top: 0.4rem; }
+.eintrag-tasten .sprachwechsel { flex: 1 1 auto; margin-top: 0; }
+
+/* Neben dem Namen: archiviert, ohne Person, ohne Aussendung, nicht lesbar. Eckig, damit es nicht wie ein Status aussieht. */
+.kartenmarke { display: inline-block; padding: 0.05rem 0.4rem; border: 1px dashed var(--rand); border-radius: 0.3rem; font-size: 0.75rem; line-height: 1.4; color: var(--text); white-space: nowrap; }
+/* Statt des Kurzlinks, solange der Karte noch etwas fehlt. */
+.nachtrag { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; font-size: 0.9rem; color: var(--text); }
 
 /* ---------- Übersicht der Geburtstage ---------- */
 .bald-marke { display: block; margin-top: 0.2rem; font-size: 0.8rem; font-weight: 700; color: var(--gold); }
@@ -234,6 +243,8 @@ small.lagesuche { display: block; }
   .uebersicht .person:hover { color: var(--text); }
   button.antwort:hover { text-decoration-color: var(--gold); }
 }
+/* Nur im neuen Datenmodell: Die Meldung dazu steht am oberen Rand und soll nicht auf dem neuen Eintrag liegen. */
+.eintrag.neu-da[data-karte] { scroll-margin-top: 7rem; }
 /* Dieselbe Grenze wie zwischen Liste und Tabelle. */
 @media (min-width: 720px) {
   .versand.uebersicht { padding: 2rem 2rem 3rem; }

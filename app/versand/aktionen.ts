@@ -2,22 +2,31 @@
 
 import { revalidatePath } from 'next/cache';
 import { KARTENANLAESSE, anlassZu, leseAnlass } from '@/lib/anlass';
-import { aendereEmpfaenger, empfaengerPerId, geburtstagsfeldDa, ladeTabelle, legeEmpfaengerAn } from '@/lib/baserow';
-import { eigeneTexte } from '@/lib/eigentexte';
+import { aendereStand, datenmodell, geburtstagsfeldDa, karteZuId, ladeUebersicht, legeAussendungAn, legeEmpfaengerAn, legeKartenAn, setzeKartensprache } from '@/lib/daten';
 import { GEBURTSTAG_LAENGE, geburtstagsfehler, leseGeburtstag, naechsterGeburtstag, ordneGeburtstag } from '@/lib/geburtstag';
-import { LAENGEN, folgekarte, leseEinstellung, neueKarte, standVon } from '@/lib/karte';
+import { LAENGEN, fehltNoch, folgekarte, leseEinstellung, neueKarte, standVon } from '@/lib/karte';
 import type { Wohnort } from '@/lib/ort';
 import { SPRACHEN, STANDARD_SPRACHE, leseSprache } from '@/lib/sprache';
 import { heuteInBerlin, jetztInBerlin, neuerCode } from '@/lib/text';
 import { ZUSTAENDE, zustand, type Empfaenger, type Typ } from '@/lib/typen';
 import { istAngemeldet } from '@/lib/zugang';
+import { aussendungstitel } from './aussendungen/angaben';
+import { istGeburtstagskarte, kartenjahr } from './zeilen';
 
 const NICHT_ANGEMELDET = 'Nicht angemeldet.';
-const UNBEKANNT = 'Diese Person gibt es in der Tabelle nicht mehr. Bitte die Seite neu laden.';
+const UNBEKANNT = datenmodell === 'neu'
+  ? 'Diese Karte gibt es nicht mehr. Bitte die Seite neu laden.'
+  : 'Diese Person gibt es in der Tabelle nicht mehr. Bitte die Seite neu laden.';
 
 const OHNE_FELD = 'In Baserow fehlt das Feld „Geburtstag“. Bis dahin lassen sich keine Geburtstagskarten anlegen.';
 
 const alsText = (fehler: unknown) => `Speichern fehlgeschlagen: ${fehler instanceof Error ? fehler.message : 'unbekannter Fehler'}`;
+
+/** Im neuen Modell hängen auch die Seiten der Personen und Aussendungen am Stand einer Karte. */
+function aktualisiere() {
+  if (datenmodell === 'neu') revalidatePath('/versand', 'layout');
+  else revalidatePath('/versand');
+}
 
 /** `angelegt` ist der Name nach Erfolg, sonst leer. */
 export type AnlegeStand = { fehler: string; angelegt: string };
@@ -41,7 +50,7 @@ export async function neuerEmpfaenger(_vorher: AnlegeStand, daten: FormData): Pr
   const link = feld('link', LAENGEN.link);
   const telefon = feld('telefon', LAENGEN.telefon);
   try {
-    const tabelle = await ladeTabelle();
+    const tabelle = await ladeUebersicht();
     if (mitTag && !geburtstagsfeldDa(tabelle)) return { fehler: OHNE_FELD, angelegt: '' };
     // Leeres bleibt weg. So klappt das Anlegen nur mit Namen auch, solange ein neues Feld in Baserow fehlt.
     await legeEmpfaengerAn({
@@ -97,7 +106,7 @@ export async function uebernimmEmpfaenger(ids: number[], anlass: string): Promis
   const heute = heuteInBerlin();
   let angelegt = 0;
   try {
-    const tabelle = await ladeTabelle();
+    const tabelle = await ladeUebersicht();
     if (anlassZu(ziel).braucht === 'geburtstag' && !geburtstagsfeldDa(tabelle)) return { fehler: OHNE_FELD, angelegt: 0 };
     const { liste } = tabelle;
     const quellen = liste.filter(({ id }) => gewaehlt.has(id));
@@ -132,7 +141,7 @@ export async function uebernimmEmpfaenger(ids: number[], anlass: string): Promis
 export async function legeFolgekarteAn(id: number): Promise<string> {
   if (!(await istAngemeldet())) return NICHT_ANGEMELDET;
   try {
-    const { liste } = await ladeTabelle();
+    const { liste } = await ladeUebersicht();
     const alt = liste.find((e) => e.id === id);
     if (!alt) return UNBEKANNT;
     if (alt.geburtstag === null || alt.vorgaenger === null) return 'In Baserow fehlt das Feld „Geburtstag“ oder „Vorgaenger“.';
@@ -163,29 +172,108 @@ export async function legeFolgekarteAn(id: number): Promise<string> {
   return '';
 }
 
+/** `fehler` ist leer, wenn die Karte da ist. Sonst sind die anderen Angaben leer. */
+export type Folgeergebnis = { fehler: string; text: string; personId: number; jahr: number };
+
+/** Fehlt eines dieser Felder, sähe es aus, als gäbe es weder Aussendung noch Karte, und jeder Klick legte beides neu an. */
+const NOETIGE_FELDER: readonly string[] = ['Karten: Person', 'Karten: Aussendung', 'Aussendungen: Titel', 'Aussendungen: Anlass', 'Aussendungen: Jahr'];
+
+let letzterLauf: Promise<unknown> = Promise.resolve();
+
+/**
+ * Reiht Läufe auf. Baserow kennt kein „nur wenn es das noch nicht gibt“, also muss der zweite Klick sehen, was der erste
+ * angelegt hat. Gilt je Serverprozess.
+ */
+function nacheinander<T>(tu: () => Promise<T>): Promise<T> {
+  const lauf = letzterLauf.then(tu);
+  letzterLauf = lauf.catch(() => undefined);
+  return lauf;
+}
+
+/**
+ * Legt zu einer Geburtstagskarte die für den nächsten Geburtstag derselben Person an, nur im neuen Datenmodell. Sie kommt in
+ * die Aussendung des Zieljahrs, bei mehreren in die älteste, und beginnt mit deren Grundgestaltung. Fehlt die Aussendung,
+ * entsteht sie hier.
+ */
+export async function legeGeburtstagskarteAn(id: number): Promise<Folgeergebnis> {
+  const nichts = (fehler: string): Folgeergebnis => ({ fehler, text: '', personId: 0, jahr: 0 });
+  if (!(await istAngemeldet())) return nichts(NICHT_ANGEMELDET);
+  if (datenmodell !== 'neu') return nichts('Das geht nur im neuen Datenmodell.');
+  return nacheinander(async () => {
+    try {
+      const { liste, personen, aussendungen, fehlendeFelder } = await ladeUebersicht();
+      const fehlt = fehlendeFelder.find((feld) => NOETIGE_FELDER.includes(feld));
+      if (fehlt) return nichts(`In Baserow fehlt ein Feld (${fehlt}). Bis dahin geht das nicht.`);
+      const karte = liste.find((e) => e.id === id);
+      if (!karte) return nichts(UNBEKANNT);
+      const person = personen.find((p) => p.name && p.id === karte.bezug?.personId);
+      if (!person) return nichts('Dieser Karte fehlt die Person.');
+      if (person.archiviert) return nichts(`${person.name} ist archiviert und bekommt keine neue Karte.`);
+      const tag = leseGeburtstag(person.geburtstag);
+      if (!istGeburtstagskarte(karte) || !tag) return nichts('Das geht nur mit einer Geburtstagskarte und einer Person, deren Geburtstag eingetragen ist.');
+      const { jahr } = naechsterGeburtstag(tag, heuteInBerlin());
+      // In allen Aussendungen des Jahrs, nicht nur in der, in die sie käme.
+      if (liste.some((e) => e.bezug?.personId === person.id && istGeburtstagskarte(e) && (kartenjahr(e) ?? 0) >= jahr)) {
+        aktualisiere();
+        return nichts(`Die Karte für ${jahr} gibt es schon.`);
+      }
+      const [vorhandene] = aussendungen.filter((a) => a.titel && a.jahr === jahr && anlassZu(a.anlass).braucht === 'geburtstag').sort((a, b) => a.id - b.id);
+      const titel = vorhandene?.titel ?? `Geburtstage ${jahr}`;
+      const aussendungId = vorhandene?.id ?? await legeAussendungAn({ titel, anlass: 'geburtstag', jahr });
+      // Wirft nie. Ab hier kann eine neue Aussendung da sein, und das muss jede Antwort sagen.
+      const { angelegt, schon, fehler } = await legeKartenAn(aussendungId, [person.id], []);
+      aktualisiere();
+      if (schon.length) return nichts(`Die Karte für ${jahr} gibt es schon.`);
+      if (!angelegt) {
+        const karteFehlt = angelegt === null ? 'ob die Karte da ist, ist unbekannt' : 'die Karte noch nicht';
+        return nichts(`${vorhandene ? '' : `Die Aussendung „${titel}“ ist angelegt, ${karteFehlt}. `}${fehler}`);
+      }
+      const text = `Die Karte für ${person.name} ist angelegt, in ${vorhandene ? '' : 'der neuen Aussendung '}„${aussendungstitel(aussendungen).get(aussendungId) ?? titel}“.${fehler && ` ${fehler}`}`;
+      return { fehler: '', text, personId: person.id, jahr };
+    } catch (fehler) {
+      aktualisiere();
+      return nichts(`Anlegen fehlgeschlagen: ${fehler instanceof Error ? fehler.message : 'unbekannter Fehler'}`);
+    }
+  });
+}
+
+/**
+ * Warum niemand den Link einer offenen Karte verschicken soll, leer heißt: nichts spricht dagegen. Im alten Modell blendet
+ * nur die Übersicht den Link aus.
+ */
+function nochNicht(e: Empfaenger): string {
+  if (e.bezug && !e.bezug.fest && e.bezug.hinweis) return `Dieser Karte fehlt die ${e.bezug.hinweis === 'ohne-person' ? 'Person' : 'Aussendung'}. Ihr Link zeigt „Nicht gefunden“.`;
+  const fehlt = e.bezug && !e.bezug.fest && fehltNoch(standVon(e));
+  return fehlt ? `Zum Verschicken fehlt noch ${fehlt}.` : '';
+}
+
 export async function merkeKopiert(id: number): Promise<string> {
   if (!(await istAngemeldet())) return NICHT_ANGEMELDET;
   try {
-    const e = await empfaengerPerId(id);
+    const e = await karteZuId(id);
     if (!e) return UNBEKANNT;
     if (zustand(e) !== 'neu') return '';
-    await aendereEmpfaenger(e.id, { status: ZUSTAENDE.kopiert });
+    const grund = nochNicht(e);
+    if (grund) return grund;
+    await aendereStand(e, { status: ZUSTAENDE.kopiert });
   } catch (fehler) {
     return alsText(fehler);
   }
-  revalidatePath('/versand');
+  aktualisiere();
   return '';
 }
 
 export async function setzeVerschickt(id: number, an: boolean): Promise<string> {
   if (!(await istAngemeldet())) return NICHT_ANGEMELDET;
   try {
-    const e = await empfaengerPerId(id);
+    const e = await karteZuId(id);
     if (!e) return UNBEKANNT;
+    const grund = an && nochNicht(e);
+    if (grund) return grund;
     // Geöffnet bleibt geöffnet und geantwortet bleibt geantwortet, auch wenn „verschickt“ zurückgenommen wird.
     const bisher = zustand(e);
     const status = ZUSTAENDE[bisher === 'geoeffnet' || bisher === 'geantwortet' ? bisher : an ? 'verschickt' : 'kopiert'];
-    await aendereEmpfaenger(e.id, {
+    await aendereStand(e, {
       // Ein zweiter Klick aus einem alten Fenster verschiebt den Zeitpunkt nicht.
       angeschrieben: an ? e.angeschrieben || jetztInBerlin() : '',
       ...(status !== e.status && { status }),
@@ -193,7 +281,7 @@ export async function setzeVerschickt(id: number, an: boolean): Promise<string> 
   } catch (fehler) {
     return alsText(fehler);
   }
-  revalidatePath('/versand');
+  aktualisiere();
   return '';
 }
 
@@ -206,18 +294,15 @@ export async function setzeSprache(id: number, sprache: string): Promise<string>
   const neu = SPRACHEN.find((s) => s.id === sprache)?.id;
   if (!neu) return 'Diese Sprache gibt es nicht.';
   try {
-    const e = await empfaengerPerId(id);
+    const e = await karteZuId(id);
     if (!e) return UNBEKANNT;
     if (e.sprache === null) return 'In Baserow fehlt das Feld „Sprache“. Bis dahin sind alle Karten deutsch.';
     if (e.sprache === neu) return '';
-    if (eigeneTexte(standVon(e)).length) {
-      revalidatePath('/versand');
-      return 'Die Karte hat inzwischen eigene Texte. Bitte noch einmal wählen, dann geht es in der Gestaltung weiter.';
-    }
-    await aendereEmpfaenger(e.id, { sprache: neu });
+    const abgelehnt = await setzeKartensprache(e, neu);
+    // Auch dann: Die Übersicht hat etwas anderes gezeigt, als jetzt gilt.
+    aktualisiere();
+    return abgelehnt;
   } catch (fehler) {
     return alsText(fehler);
   }
-  revalidatePath('/versand');
-  return '';
 }

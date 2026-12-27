@@ -1,5 +1,5 @@
-import { empfaengerPerKuerzel } from '@/lib/baserow';
 import { bildspeicher } from '@/lib/bildspeicher';
+import { karteZuKuerzel } from '@/lib/daten';
 import { etagFuer, hatSchon } from '@/lib/etag';
 import { gezeigtesBild, leseEinstellung } from '@/lib/karte';
 
@@ -11,7 +11,7 @@ const ohneInhalt = (status: 404 | 503) => new Response(null, { status, headers: 
 
 /** ID des Bilds, das hinter diesem Kürzel auf der Karte zu sehen ist. Sie bleibt auf dem Server. */
 async function bildIdZu(code: string): Promise<string | null> {
-  const e = await empfaengerPerKuerzel(code);
+  const e = await karteZuKuerzel(code);
   return (e && gezeigtesBild(leseEinstellung(e.karte))?.id) ?? null;
 }
 

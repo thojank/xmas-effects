@@ -3,13 +3,15 @@
 import { useEffect, useRef, useState } from 'react';
 
 type Props = {
-  kuerzel: string;
+  /** Adresse der Karte im Rahmen bis vor den Entwurf, mit Fragezeichen. Sie zählt in der Vorschau keinen Aufruf. */
+  seite: string;
   /** Aus `alsEntwurf`. Jede Änderung geht als Nachricht an die Karte im Rahmen. */
   entwurf: string;
   /** Das Bild der Karte. Es reist nur als Nachricht, sein Name im Speicher nie. `null` heißt: keines oder noch nicht da. */
   bild: Blob | null;
   station: string;
-  name: string;
+  /** Wie der Rahmen vorgelesen wird. */
+  titel: string;
   /** Die Karte wurde in der Vorschau weitergeblättert. */
   beiStation: (station: string) => void;
 };
@@ -19,10 +21,10 @@ function istKartenNachricht(d: unknown): d is { quelle: 'karte'; art: unknown; a
   return typeof d === 'object' && d !== null && 'quelle' in d && d.quelle === 'karte' && 'art' in d;
 }
 
-export default function Vorschau({ kuerzel, entwurf, bild, station, name, beiStation }: Props) {
+export default function Vorschau({ seite, entwurf, bild, station, titel, beiStation }: Props) {
   const rahmen = useRef<HTMLIFrameElement>(null);
   // Der erste Stand steht in der Adresse, damit der Rahmen nicht kurz die gespeicherte Karte zeigt.
-  const [anfang] = useState(() => `/${kuerzel}?vorschau=1&entwurf=${encodeURIComponent(entwurf)}&ab=${encodeURIComponent(station)}`);
+  const [anfang] = useState(() => `${seite}entwurf=${encodeURIComponent(entwurf)}&ab=${encodeURIComponent(station)}`);
   /** Station, an der die Karte im Rahmen steht. */
   const inKarte = useRef(station);
   const aktuell = useRef({ entwurf, bild, station, beiStation });
@@ -75,7 +77,7 @@ export default function Vorschau({ kuerzel, entwurf, bild, station, name, beiSta
 
   return (
     <div className="geraet">
-      <iframe ref={rahmen} src={anfang} title={`Vorschau der Karte für ${name}`} />
+      <iframe ref={rahmen} src={anfang} title={titel} />
     </div>
   );
 }

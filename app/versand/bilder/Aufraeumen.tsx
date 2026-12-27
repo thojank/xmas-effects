@@ -7,9 +7,11 @@ import { bildadresse, bilderzahl, groesse, summe } from './angaben';
 
 const NICHT_ERREICHBAR: Aufraeumantwort = { fehler: 'Der Server ist nicht erreichbar. Bitte noch einmal versuchen.', geloescht: [], nutzung: null };
 
-/** Zeigt, was auf keiner Karte steht. Erst der Klick hier löscht, und nur das Gezeigte. */
-export default function Aufraeumen({ bilder, onFertig, onSchliessen }: {
+/** Zeigt, was niemand nutzt. Erst der Klick hier löscht, und nur das Gezeigte. */
+export default function Aufraeumen({ bilder, grundgestaltungen, onFertig, onSchliessen }: {
   bilder: readonly Vorratsbild[];
+  /** Geprüft sind auch die Grundgestaltungen der Aussendungen. */
+  grundgestaltungen: boolean;
   onFertig: (antwort: Aufraeumantwort) => void;
   onSchliessen: () => void;
 }) {
@@ -32,7 +34,7 @@ export default function Aufraeumen({ bilder, onFertig, onSchliessen }: {
   return (
     <section id="aufraeumen" className="aufraeumen" aria-labelledby="aufraeumen-titel" aria-busy={laeuft}>
       <h3 id="aufraeumen-titel" ref={titel} tabIndex={-1}>
-        {bilder.length === 1 ? '1 Bild steht auf keiner Karte' : `${bilder.length} Bilder stehen auf keiner Karte`}
+        {bilder.length === 1 ? '1 Bild steht auf keiner Karte' : `${bilder.length} Bilder stehen auf keiner Karte`}{grundgestaltungen && ' und in keiner Grundgestaltung'}
       </h3>
       <ul>
         {bilder.map(({ id, name }) => (
