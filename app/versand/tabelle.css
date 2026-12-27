@@ -51,6 +51,7 @@
 .rahmen :is(.person, .notiz) { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .rahmen .person { -webkit-line-clamp: 2; }
 .rahmen .art { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: var(--leise); }
+.rahmen .aussendung { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .rahmen .notiz { -webkit-line-clamp: 4; white-space: pre-line; overflow-wrap: anywhere; }
 .rahmen small { color: var(--leise); }
 /* So bleibt der Code am Ende der langen echten Adresse in der schmalen Spalte auf einer Zeile. */

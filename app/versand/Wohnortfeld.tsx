@@ -29,13 +29,36 @@ function entfernungstext(stand: Pick<Kartenstand, 'typ' | 'sprache' | 'einstellu
   return `Entfernung: „${zahl.zeile}“.${fehlt && ` Die Zeile steht noch nicht auf der Karte, ${fehlt}.`}`;
 }
 
-/** Sucht den Wohnort des Empfängers und hält den gewählten fest. Gespeichert werden nur Name und gerundete Lage. */
+/** Der Wohnort in „Karte gestalten“. Dort sagt er dazu, was aus ihm auf dieser Karte wird. */
 export default function Wohnortfeld({ stand, aendere }: {
   /** Der Stand, wie er gespeichert würde. */
   stand: Pick<Kartenstand, 'typ' | 'sprache' | 'einstellung'>;
   aendere: (wohnort: Wohnort | null) => void;
 }) {
   const { wohnort } = stand.einstellung;
+  return (
+    <Wohnortsuche
+      wohnort={wohnort}
+      titel="Wohnort des Empfängers"
+      zusatz={wohnort ? entfernungstext(stand) : ''}
+      uebernommen="Wohnort übernommen. Erst „Speichern“ macht ihn fest."
+      entfernt="Wohnort entfernt. Erst „Speichern“ macht es fest."
+      aendere={aendere}
+    />
+  );
+}
+
+/** Sucht einen Wohnort und hält den gewählten fest. Gespeichert werden nur Name und gerundete Lage. */
+export function Wohnortsuche({ wohnort, titel, zusatz = '', uebernommen, entfernt, aendere }: {
+  wohnort: Wohnort | null;
+  titel: string;
+  /** Steht unter dem gewählten Wohnort. */
+  zusatz?: string;
+  /** Meldung nach der Wahl und nach dem Entfernen. */
+  uebernommen: string;
+  entfernt: string;
+  aendere: (wohnort: Wohnort | null) => void;
+}) {
   const [eingabe, setEingabe] = useState('');
   const { treffer, meldung, melde, sucht, suche, verwirf } = useOrtssuche(HINWEISE);
   const feld = useRef<HTMLInputElement>(null);
@@ -62,24 +85,24 @@ export default function Wohnortfeld({ stand, aendere }: {
     verwirf();
     fokus.current = 'gewaehlt';
     setEingabe('');
-    melde('Wohnort übernommen. Erst „Speichern“ macht ihn fest.');
+    melde(uebernommen);
     aendere({ name, breite, laenge });
   };
 
   const entferne = () => {
     fokus.current = 'feld';
-    melde('Wohnort entfernt. Erst „Speichern“ macht es fest.');
+    melde(entfernt);
     aendere(null);
   };
 
   return (
     <div className="ortssuche wohnort" role="group" aria-labelledby={`${id}-titel`}>
-      <label id={`${id}-titel`} htmlFor={`${id}-feld`}>Wohnort des Empfängers</label>
+      <label id={`${id}-titel`} htmlFor={`${id}-feld`}>{titel}</label>
       {wohnort && (
         <div className="gewaehlt">
           <p ref={gewaehlt} tabIndex={-1}>
             <strong>{wohnort.name}</strong> <span>{koordinaten(wohnort, 'de')}</span>
-            <small>{entfernungstext(stand)}</small>
+            {zusatz && <small>{zusatz}</small>}
           </p>
           <button type="button" className="taste" onClick={entferne}>Entfernen<span className="nur-vorleser">: {wohnort.name}</span></button>
         </div>

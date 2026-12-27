@@ -1,8 +1,11 @@
 'use client';
 
 import { useEffect, useId, useOptimistic, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
+import { istVerschickt, type Empfaenger } from '@/lib/typen';
 import { merkeKopiert, setzeVerschickt } from './aktionen';
+import type { Zeile } from './zeilen';
 
 export default function KurzLink({ id, link, verschickt }: { id: number; link: string; verschickt: boolean }) {
   const router = useRouter();
@@ -72,6 +75,30 @@ export default function KurzLink({ id, link, verschickt }: { id: number; link: s
       <span className="rueckmeldung" role="status">{meldung}</span>
       {fehler && <p className="meldung" role="alert">{fehler}</p>}
     </div>
+  );
+}
+
+/** Was an der Stelle des Kurzlinks steht, in Tabelle und Liste gleich. */
+export function Linkangabe({ zeile: { e, link, fehlt, angaben } }: { zeile: Zeile }) {
+  if (angaben && !angaben.zeigbar) return <small>{e.bezug?.hinweis === 'fest-unlesbar' ? NICHT_LESBAR : NICHT_GEFUNDEN}</small>;
+  if (angaben && fehlt) return <Nachtrag e={e} fehlt={fehlt} aussendung={angaben.aussendung} />;
+  // Ohne Kürzel zeigte der Link auf die allgemeine Karte.
+  return link && !fehlt ? <KurzLink id={e.id} link={link} verschickt={istVerschickt(e)} /> : <KeinKurzlink fehlt={fehlt} />;
+}
+
+const NICHT_LESBAR = 'Der Link zeigt gerade einen Fehler. Bitte in Baserow das Feld „Fest“ dieser Karte prüfen.';
+const NICHT_GEFUNDEN = 'Der Link zeigt „Nicht gefunden“. In Baserow fehlt die Verknüpfung dieser Karte.';
+
+/** Der Ort kommt aus der Grundgestaltung und der Geburtstag von der Person. Beides ändert man dort, nicht an der Karte. */
+function Nachtrag({ e: { name, bezug }, fehlt, aussendung }: { e: Empfaenger; fehlt: string; aussendung: string }) {
+  const ort = fehlt === 'der Ort';
+  return (
+    <span className="nachtrag">
+      <span>Es fehlt noch {fehlt}</span>
+      <Link className="taste" href={ort ? `/versand/aussendungen/${bezug?.aussendungId}/grundgestaltung` : `/versand/personen/${bezug?.personId}?feld=geburtstag`} prefetch={false}>
+        {ort ? 'Ort eintragen' : 'Geburtstag eintragen'}<span className="nur-vorleser">{ort ? `, in der Grundgestaltung von „${aussendung}“` : ` bei ${name}`}</span>
+      </Link>
+    </span>
   );
 }
 

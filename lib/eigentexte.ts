@@ -4,7 +4,8 @@
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete.
 
 import { FREITEXT_IDS, leseFreitext } from './freitext';
-import { BAUSTEINE, type Kartenstand } from './karte';
+import { BAUSTEINE, type Kartenstand, type Spruchwahl } from './karte';
+import type { Versandkarte } from './modell';
 import type { Sprache } from './sprache';
 import { standardAnschreiben } from './text';
 
@@ -49,6 +50,17 @@ export function eigeneTexte({ typ, sprache, anschreiben, gruss, einstellung }: K
     { stelle: 'gruss', name: 'Gruß am Schluss', teile: [gruss.trim()], station: 'schluss' },
   ];
   return texte.map((text) => ({ ...text, teile: text.teile.filter(hatWorte) })).filter(({ teile }) => teile.length > 0);
+}
+
+/**
+ * Im neuen Datenmodell: nur die Texte, die eine offene Karte selbst trägt. Was sie von der Grundgestaltung erbt, zählt
+ * nicht, denn das wird nach einem Wechsel der Sprache neu gerechnet. `stand` ist der ganze Stand der Karte.
+ */
+export function texteDerAbweichung(stand: Kartenstand, { anschreiben, gruss, abweichung }: Pick<Versandkarte, 'anschreiben' | 'gruss' | 'abweichung'>): EigenerText[] {
+  const { worte = [], saetze = [], grusswort = '', zahlen = [], freitext = {}, spruch = {} } = abweichung;
+  const eigene: Record<string, Spruchwahl> = {};
+  for (const [id, wahl] of Object.entries(spruch)) if (wahl) eigene[id] = wahl;
+  return eigeneTexte({ ...stand, anschreiben, gruss, einstellung: { ...stand.einstellung, worte, saetze, grusswort, zahlen, freitext, spruch: eigene } });
 }
 
 /* ---------- Nach einem Wechsel der Sprache ---------- */

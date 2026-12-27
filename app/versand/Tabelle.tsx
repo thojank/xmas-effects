@@ -16,13 +16,14 @@ import {
 } from 'ag-grid-community';
 import { AgGridReact, type CustomCellRendererProps } from 'ag-grid-react';
 import { KARTENANLAESSE, anlassZu } from '@/lib/anlass';
-import { ZUSTAENDE, istVerschickt, type Typ } from '@/lib/typen';
+import { ZUSTAENDE, type Typ } from '@/lib/typen';
 import Antwort from './Antwort';
 import { Bald, Folgekarte, Fruehere, tageText } from './Geburtstagsinfo';
-import KurzLink, { KeinKurzlink } from './KurzLink';
+import KarteLoeschen from './KarteLoeschen';
+import { Linkangabe } from './KurzLink';
 import Miniatur from './Miniatur';
 import Sprachwechsel, { type Sprachmelder } from './Sprachwechsel';
-import { vergleiche, zeitenVon, type Sortierspalte, type Zeile } from './zeilen';
+import { laesstSichZeigen, loeschkarteZu, vergleiche, zeitenVon, type Kartenmelder, type Sortierspalte, type Zeile } from './zeilen';
 
 ModuleRegistry.registerModules([
   CellStyleModule, ColumnApiModule, GridStateModule, LocaleModule, RenderApiModule, RowStyleModule, ScrollApiModule,
@@ -91,18 +92,30 @@ type Zelle = CustomCellRendererProps<Zeile>;
 const TYPEN: Record<Typ, string> = { person: 'Person', familie: 'Familie', '': 'noch nicht gewählt' };
 const LEER = <span className="leer">–</span>;
 
-const Karte = ({ data }: Zelle) => data && <Miniatur id={data.e.id} name={data.e.name} bild={data.bild} />;
+const Karte = ({ data }: Zelle) => data && (
+  <Miniatur id={data.e.id} name={data.e.name} bild={data.bild} beschriftung={data.angaben?.ohneName ? `${data.e.name} gestalten` : undefined} />
+);
 
 const Name = ({ data }: Zelle) => data && (
   <div>
     <Link className="person" href={`/versand/${data.e.id}`} prefetch={false} title={data.e.name}>{data.e.name}</Link>
-    <span className="art">{TYPEN[data.e.typ]}</span>
+    {data.angaben?.marken.length ? (
+      <span className="art">
+        {/* Ohne Person gibt es niemanden, für den noch etwas zu wählen wäre. */}
+        {data.e.typ && `${TYPEN[data.e.typ]} `}
+        {data.angaben.marken.map((marke) => <span key={marke} className="kartenmarke">{marke}</span>)}
+      </span>
+    ) : <span className="art">{TYPEN[data.e.typ]}</span>}
     <Bald zeile={data} />
     <Fruehere zeile={data} />
   </div>
 );
 
-const Status = ({ data }: Zelle) => data && <span className={`marke ${data.stand}`}>{ZUSTAENDE[data.stand]}</span>;
+const Status = ({ data }: Zelle) => {
+  if (!data) return null;
+  const marke = <span className={`marke ${data.stand}`}>{ZUSTAENDE[data.stand]}</span>;
+  return data.e.bezug?.fest ? <div>{marke}<small className="art">Karte steht fest</small></div> : marke;
+};
 const Verschickt = ({ data }: Zelle) => data && (zeitenVon(data).verschickt || LEER);
 const Geoeffnet = ({ data }: Zelle) => data && (zeitenVon(data).geoeffnet || LEER);
 const Aufrufe = ({ data }: Zelle) => data && (data.e.aufrufe || LEER);
@@ -110,27 +123,46 @@ const Aufrufe = ({ data }: Zelle) => data && (data.e.aufrufe || LEER);
 const AntwortZelle = ({ data, context }: CustomCellRendererProps<Zeile, unknown, Kontext>) =>
   data && <div><Antwort zeile={data} onLies={context.onLies} /></div>;
 
-// Ohne Kürzel zeigte der Link auf die allgemeine Karte.
-const Kurzlink = ({ data }: Zelle) => data && (data.link && !data.fehlt
-  ? <KurzLink id={data.e.id} link={data.link} verschickt={istVerschickt(data.e)} />
-  : <KeinKurzlink fehlt={data.fehlt} />);
+const Kurzlink = ({ data }: Zelle) => data && <Linkangabe zeile={data} />;
 
 const Sprache = ({ data, context }: CustomCellRendererProps<Zeile, unknown, Kontext>) =>
   data && <Sprachwechsel e={data.e} zustand={data.stand} onFrage={context.onFrage} onFehler={context.onFehler} />;
 
-const Anlass = ({ data }: Zelle) => data && anlassZu(data.anlass).name;
+const Anlass = ({ data }: Zelle) => data && (data.angaben?.ohneAnlass ? LEER : anlassZu(data.anlass).name);
+
+const Aussendung = ({ data }: Zelle) => data && (data.angaben?.aussendung ? <span className="aussendung" title={data.angaben.aussendung}>{data.angaben.aussendung}</span> : LEER);
+
+/**
+ * Wer die Karte löscht, landet auf der Zeile darunter. Welche das ist, hängt an der Sortierung und steht nur im Gitter. Gemerkt
+ * wird sie bei jedem Klick, auch bei dem im Dialog: Danach ist diese Zeile weg.
+ */
+function Loeschen({ data, node, context }: CustomCellRendererProps<Zeile, unknown, Kontext>) {
+  const nachbar = useRef<number | null>(null);
+  if (!data) return null;
+  const merke = () => {
+    if (node.rowIndex === null) return;
+    const nummer = [node.rowIndex + 1, node.rowIndex - 1]
+      .map((stelle) => document.querySelector(`.rahmen [row-index="${stelle}"]`)?.getAttribute('row-id')).find(Boolean);
+    nachbar.current = nummer ? Number(nummer) : null;
+  };
+  return (
+    <span onClickCapture={merke}>
+      <KarteLoeschen karte={loeschkarteZu(data)} onGeloescht={(text) => context.onGeloescht(text, data.e.id, nachbar.current)} />
+    </span>
+  );
+}
 
 const Geburtstag = ({ data }: Zelle) => data && (
   <div>
-    {data.e.geburtstag || LEER}
+    {data.tag?.geburtstag || LEER}
     {data.tag && data.tag.teilt.length > 0 && <small className="art">teilt den Tag mit {data.tag.teilt.join(', ')}</small>}
   </div>
 );
 
-const InTagen = ({ data }: Zelle) => data?.tag && (
+const InTagen = ({ data, context }: CustomCellRendererProps<Zeile, unknown, Kontext>) => data?.tag && (
   <div className="in-tagen">
     {data.tag.inTagen < 0 ? LEER : tageText(data.tag.inTagen)}
-    <Folgekarte zeile={data} />
+    <Folgekarte zeile={data} onFolgekarte={context.onFolgekarte} onFehler={context.onFehler} />
   </div>
 );
 
@@ -165,7 +197,11 @@ type Tagesspalte = 'geburtstag' | 'inTagen';
 const TAGESSPALTEN: readonly Tagesspalte[] = ['geburtstag', 'inTagen'];
 const istTagesspalte = (spalte: string) => TAGESSPALTEN.some((id) => id === spalte);
 
-type Spalte = 'karte' | 'name' | 'status' | 'verschickt' | 'geoeffnet' | 'aufrufe' | 'antwort' | 'kurzlink' | 'sprache' | 'anlass' | 'notiz' | 'telefon' | Tagesspalte;
+/** Gibt es nur im neuen Datenmodell. */
+type Kartenspalte = 'aussendung' | 'loeschen';
+const KARTENSPALTEN: readonly Kartenspalte[] = ['aussendung', 'loeschen'];
+
+type Spalte = 'karte' | 'name' | 'status' | 'verschickt' | 'geoeffnet' | 'aufrufe' | 'antwort' | 'kurzlink' | 'sprache' | 'anlass' | 'notiz' | 'telefon' | Tagesspalte | Kartenspalte;
 
 /** AG Grid sortiert bei neuen Daten von selbst neu. Verglichen wird deshalb der gehaltene Stand, siehe zeilen.ts. */
 const nach = (spalte: Sortierspalte): Pick<ColDef<Zeile>, 'sortable' | 'comparator'> => ({
@@ -178,7 +214,8 @@ const nach = (spalte: Sortierspalte): Pick<ColDef<Zeile>, 'sortable' | 'comparat
 // Name, Karte, Status und Kurzlink sind zusammen 640 px breit. So passen sie auch bei 720 px Fensterbreite ohne
 // seitliches Rollen in die 656 px der Tabelle, selbst neben einer festen Bildlaufleiste. Der Name steht vor der Karte,
 // weil Festgehaltenes immer außen liegt. Hielte man die Karte mit fest, bliebe neben dem Kurzlink kein Platz für Meldungen.
-const SPALTEN: (ColDef<Zeile> & { colId: Spalte; headerName: string })[] = [
+type Spaltenangabe = ColDef<Zeile> & { colId: Spalte; headerName: string };
+const ALLE_SPALTEN: Spaltenangabe[] = [
   // Ist Festgehaltenes breiter als die Tabelle, lässt AG Grid es los oder sperrt mit `lockPinned` das seitliche Rollen.
   // Die Obergrenze verhindert beides: Bei 720 px bleibt daneben Platz für den breitesten Kurzlink.
   {
@@ -189,12 +226,13 @@ const SPALTEN: (ColDef<Zeile> & { colId: Spalte; headerName: string })[] = [
   { colId: 'status', headerName: 'Status', width: 120, minWidth: 120, cellRenderer: Status, ...nach('status') },
   {
     colId: 'kurzlink', headerName: 'Kurzlink', width: 264, minWidth: 264, maxWidth: 360, cellRenderer: Kurzlink, cellClass: 'zelle-kurzlink',
-    suppressNavigable: ({ data }) => !data?.link,
+    suppressNavigable: ({ data }) => (data?.angaben ? !data.angaben.zeigbar || (!data.link && !data.fehlt) : !data?.link),
   },
   { colId: 'geburtstag', headerName: 'Geburtstag', width: 150, minWidth: 120, cellRenderer: Geburtstag, cellClass: 'zahl', ...nach('geburtstag') },
   { colId: 'inTagen', headerName: 'in … Tagen', width: 160, minWidth: 144, cellRenderer: InTagen, cellClass: 'zahl', suppressNavigable: ({ data }) => !data?.tag?.neuesJahr, ...nach('inTagen') },
+  { colId: 'aussendung', headerName: 'Aussendung', width: 168, minWidth: 112, cellRenderer: Aussendung, ...nach('aussendung') },
   // Gleich nach dem Kurzlink und nie davor: Bis dorthin reicht, was ab 720 px ohne Rollen zu sehen sein muss.
-  { colId: 'sprache', headerName: 'Sprache', width: 152, minWidth: 152, cellRenderer: Sprache, suppressNavigable: ({ data }) => data?.e.sprache === null, ...nach('sprache') },
+  { colId: 'sprache', headerName: 'Sprache', width: 152, minWidth: 152, cellRenderer: Sprache, suppressNavigable: ({ data }) => !data || data.e.sprache === null || !laesstSichZeigen(data.e), ...nach('sprache') },
   // Solange es nur einen Anlass gibt, stünde in jeder Zeile dasselbe.
   ...(KARTENANLAESSE.length > 1
     ? [{ colId: 'anlass' as const, headerName: 'Anlass', width: 120, minWidth: 96, cellRenderer: Anlass, ...nach('anlass') }]
@@ -211,7 +249,12 @@ const SPALTEN: (ColDef<Zeile> & { colId: Spalte; headerName: string })[] = [
   },
   { colId: 'notiz', headerName: 'Notiz', width: 192, minWidth: 96, cellRenderer: Notiz, ...nach('notiz') },
   { colId: 'telefon', headerName: 'Telefon', width: 168, minWidth: 96, cellRenderer: Telefon, cellClass: 'zahl' },
+  // Ganz am Ende, damit niemand beim Kopieren daneben greift.
+  { colId: 'loeschen', headerName: 'Löschen', width: 136, minWidth: 136, cellRenderer: Loeschen, suppressNavigable: false },
 ];
+
+const SPALTEN = { alt: ALLE_SPALTEN.filter(({ colId }) => !KARTENSPALTEN.some((id) => id === colId)), neu: ALLE_SPALTEN };
+type Modell = keyof typeof SPALTEN;
 
 // Mit Tab erreichbar sind nur Zellen mit Bedienelementen, sonst hielte der Fokus auf jedem Status und jeder Zeit.
 const JEDE_SPALTE: ColDef<Zeile> = { sortable: false, suppressMovable: true, suppressNavigable: true, suppressKeyboardEvent: imInneren };
@@ -228,29 +271,32 @@ const STANDARD: Spaltenstand = { versteckt: ['notiz', 'telefon'], breiten: [] };
  * Standardbreiten vor Fassung 2. Gespeichert werden immer alle Breiten, auch wenn man nur eine Spalte ausblendet. Diese
  * Werte hat also meist niemand gewählt, und mit ihnen ragte der Kurzlink bei 720 px wieder aus der Tabelle.
  *
- * Die Spalten „Sprache“ und „Anlass“ kamen später dazu und brauchen keine neue Fassung: Gemerkt sind nur Breiten und Ausgeblendetes,
+ * Die Spalten „Sprache“, „Anlass“ und „Aussendung“ kamen später dazu und brauchen keine neue Fassung: Gemerkt sind nur Breiten und Ausgeblendetes,
  * nie die Reihenfolge. Eine Spalte, die der Speicher nicht kennt, steht deshalb an ihrem Platz, sichtbar und in
  * Standardbreite.
  */
 const FASSUNG = 2;
 const FRUEHER: Partial<Record<Spalte, number>> = { name: 208, status: 128, kurzlink: 288 };
 
-/** Name lässt sich nicht ausblenden, sonst wüsste man nicht mehr, wessen Zeile man sieht. */
-const WAEHLBAR = SPALTEN.filter(({ colId }) => colId !== 'name' && !istTagesspalte(colId));
+/**
+ * Name lässt sich nicht ausblenden, sonst wüsste man nicht mehr, wessen Zeile man sieht. Ebenso „Löschen“: Wer die Spalte
+ * vergessen hat, suchte den Knopf vergeblich.
+ */
+const waehlbare = (modell: Modell) => SPALTEN[modell].filter(({ colId }) => colId !== 'name' && colId !== 'loeschen' && !istTagesspalte(colId));
 
 const istZahl = (wert: unknown, von: number, bis: number): wert is number => typeof wert === 'number' && wert >= von && wert <= bis;
 
 /** Der Speicher gehört dem Browser und kann alles enthalten. Übernommen wird nur, was zu heutigen Spalten passt. */
-function pruefeSpalten(roh: unknown): Spaltenstand {
+function pruefeSpalten(roh: unknown, modell: Modell): Spaltenstand {
   if (typeof roh !== 'object' || roh === null) return STANDARD;
   const versteckt = 'versteckt' in roh ? roh.versteckt : null;
   const breiten = 'breiten' in roh ? roh.breiten : null;
   const alt = !('fassung' in roh) || roh.fassung !== FASSUNG;
   return {
-    versteckt: Array.isArray(versteckt) ? WAEHLBAR.map(({ colId }) => colId).filter((id) => versteckt.includes(id)) : STANDARD.versteckt,
+    versteckt: Array.isArray(versteckt) ? waehlbare(modell).map(({ colId }) => colId).filter((id) => versteckt.includes(id)) : STANDARD.versteckt,
     breiten: !Array.isArray(breiten) ? [] : breiten.flatMap((eintrag: unknown): ColumnSizeState[] => {
       if (typeof eintrag !== 'object' || eintrag === null || !('colId' in eintrag)) return [];
-      const spalte = SPALTEN.find(({ colId }) => colId === eintrag.colId);
+      const spalte = SPALTEN[modell].find(({ colId }) => colId === eintrag.colId);
       const width = 'width' in eintrag && istZahl(eintrag.width, 40, 2000) ? eintrag.width : undefined;
       const flex = 'flex' in eintrag && istZahl(eintrag.flex, 0.01, 100) ? eintrag.flex : undefined;
       if (spalte && alt && width !== undefined && width === FRUEHER[spalte.colId]) return [];
@@ -259,9 +305,9 @@ function pruefeSpalten(roh: unknown): Spaltenstand {
   };
 }
 
-function leseSpalten(): Spaltenstand {
+function leseSpalten(modell: Modell): Spaltenstand {
   try {
-    return pruefeSpalten(JSON.parse(localStorage.getItem(SCHLUESSEL) ?? 'null'));
+    return pruefeSpalten(JSON.parse(localStorage.getItem(SCHLUESSEL) ?? 'null'), modell);
   } catch {
     // Gesperrter Speicher oder kaputter Inhalt. Die Standardspalten genügen, eine Meldung hülfe niemandem.
     return STANDARD;
@@ -301,7 +347,7 @@ const MELDUNG_BREITE = 190;
 /** So breit liegt die senkrechte Bildlaufleiste von AG Grid am rechten Rand über den Zeilen, in px. */
 const LEISTE = 16;
 
-type Kontext = { onLies: (id: number) => void } & Sprachmelder;
+type Kontext = { onLies: (id: number) => void } & Sprachmelder & Kartenmelder;
 
 type Props = {
   /** Passend und in Startordnung. */
@@ -313,13 +359,14 @@ type Props = {
   spaltenplatz: HTMLElement | null;
   /** Gezeigt werden nur Geburtstagskarten, dann kommen zwei Spalten dazu. */
   geburtstage: boolean;
-} & Sprachmelder;
+  modell: Modell;
+} & Sprachmelder & Kartenmelder;
 
-export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz, geburtstage, onFrage, onFehler }: Props) {
-  const [anfang] = useState(leseSpalten);
+export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz, geburtstage, modell, onFrage, onFehler, onGeloescht, onFolgekarte }: Props) {
+  const [anfang] = useState(() => leseSpalten(modell));
   const [initialState] = useState(() => alsZustand(anfang, geburtstage));
   const [versteckt, setVersteckt] = useState<ReadonlySet<Spalte>>(() => new Set(anfang.versteckt));
-  const kontext = useMemo<Kontext>(() => ({ onLies, onFrage, onFehler }), [onLies, onFrage, onFehler]);
+  const kontext = useMemo<Kontext>(() => ({ onLies, onFrage, onFehler, onGeloescht, onFolgekarte }), [onLies, onFrage, onFehler, onGeloescht, onFolgekarte]);
   const gitter = useRef<AgGridReact<Zeile>>(null);
   const rahmen = useRef<HTMLDivElement>(null);
   /** Richtung des letzten Tab: 1 vorwärts, -1 zurück, 0 heißt, der Fokus kam anders. */
@@ -420,7 +467,7 @@ export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz, geb
       onPointerDownCapture={() => { richtung.current = 0; }}
       onFocus={inDieZelle}
     >
-      {spaltenplatz && createPortal(<Spaltenwahl versteckt={versteckt} onSchalte={schalteSpalte} />, spaltenplatz)}
+      {spaltenplatz && createPortal(<Spaltenwahl spalten={waehlbare(modell)} versteckt={versteckt} onSchalte={schalteSpalte} />, spaltenplatz)}
       <AgGridReact<Zeile>
         ref={gitter}
         theme={THEMA}
@@ -430,7 +477,7 @@ export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz, geb
         localeText={TEXTE}
         // Nur der Typ ist enger: AG Grid verlangt ein änderbares Array, ändert es aber nicht.
         rowData={zeilen as Zeile[]}
-        columnDefs={SPALTEN}
+        columnDefs={SPALTEN[modell]}
         defaultColDef={JEDE_SPALTE}
         context={kontext}
         getRowId={zeilenId}
@@ -454,7 +501,7 @@ export default function Tabelle({ zeilen, onLies, onNeuOrdnen, spaltenplatz, geb
 }
 
 /** Eigenes kleines Menü, AG Grid hat eine Spaltenauswahl nur in der Bezahlfassung. */
-function Spaltenwahl({ versteckt, onSchalte }: { versteckt: ReadonlySet<Spalte>; onSchalte: (spalte: Spalte, an: boolean) => void }) {
+function Spaltenwahl({ spalten, versteckt, onSchalte }: { spalten: readonly Spaltenangabe[]; versteckt: ReadonlySet<Spalte>; onSchalte: (spalte: Spalte, an: boolean) => void }) {
   const [offen, setOffen] = useState(false);
   const menue = useId();
   const knopf = useRef<HTMLButtonElement>(null);
@@ -489,7 +536,7 @@ function Spaltenwahl({ versteckt, onSchalte }: { versteckt: ReadonlySet<Spalte>;
         Spalten
       </button>
       <div id={menue} className="spaltenwahl" role="group" aria-label="Sichtbare Spalten" hidden={!offen}>
-        {WAEHLBAR.map(({ colId, headerName }) => (
+        {spalten.map(({ colId, headerName }) => (
           <label key={colId}>
             <input type="checkbox" checked={!versteckt.has(colId)} onChange={(ev) => onSchalte(colId, ev.target.checked)} />
             {headerName}

@@ -2,9 +2,9 @@ import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { notFound } from 'next/navigation';
 import Karte from '@/components/Karte';
-import { empfaengerPerKuerzel } from '@/lib/baserow';
-import { bildspeicher } from '@/lib/bildspeicher';
 import { STANDARD_ANLASS } from '@/lib/anlass';
+import { bildspeicher } from '@/lib/bildspeicher';
+import { karteZuKuerzel } from '@/lib/daten';
 import { fuerKarte, leseEntwurf, linktexte, ohneBild, standVon } from '@/lib/karte';
 import { spracheDesBrowsers } from '@/lib/sprache';
 import { BILDGROESSE } from '@/lib/vorschaubild';
@@ -23,7 +23,7 @@ const einzeln = (wert: string | string[] | undefined) => (typeof wert === 'strin
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { code } = await params;
-  const e = await empfaengerPerKuerzel(code).catch(() => null);
+  const e = await karteZuKuerzel(code).catch(() => null);
   if (!e) {
     // Ohne Karte gibt es keinen Empfänger, also zählt die Sprache des Browsers, wie auf der Seite „Nicht gefunden“.
     // Browser bekommen den Titel von hier, nicht aus `not-found.tsx`.
@@ -51,7 +51,7 @@ export default async function Seite({ params, searchParams }: Props) {
   const anfrage = await searchParams;
   const vorschau = Boolean(einzeln(anfrage.vorschau));
   const entwurf = einzeln(anfrage.entwurf);
-  const e = await empfaengerPerKuerzel(code);
+  const e = await karteZuKuerzel(code);
   if (!e) notFound();
 
   const gespeichert = standVon(e);

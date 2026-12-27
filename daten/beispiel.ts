@@ -191,6 +191,58 @@ const ANFANG: Beispiel[] = [
       bild: { id: 'a077369a217e889d', punkt: { x: 0.5, y: 0.35 }, art: 'schwelle' },
     }),
   },
+  // Ab hier Fälle für den Umzug ins neue Datenmodell, siehe `daten/beispielbestand.ts`.
+  // Dieselbe Person zweimal, mit verschiedenen Angaben: eine verschickte Karte mit Antwort, eine offene in anderer Sprache.
+  {
+    id: 22, name: 'Ronja Feddersen', typ: 'person', sprache: 'de', telefon: '0171 0000022', link: '',
+    kuerzel: 'rf7dxm', kuerzelAlt: '', anschreiben: 'Ronja, auf ein Neues.', gruss: '', status: 'geantwortet',
+    angeschrieben: '2026-12-20 18:30', geoeffnet: '2026-12-21 07:45', aufrufe: 3, danke: '2026-12-21 07:47',
+    antwort: '[2026-12-21 07:48 | 1797835680]\nmerktext-antwort-ronja', notiz: 'merktext-notiz-ronja-weihnachten',
+    karte: JSON.stringify({
+      spruch: { echo: { text: 'Wachs auf den Kufen.' } }, worte: ['Schlitten', 'Punsch'], szenen: ['echo', 'worte', 'kranz'],
+      farben: { grund: '#0f2a1f', schrift: '#f1ead9', akzent: '' }, notiz: 'merktext-kartennotiz-ronja',
+    }),
+  },
+  {
+    id: 23, name: 'Ronja Feddersen', typ: 'person', sprache: 'en', telefon: '0171 0000023', link: '',
+    kuerzel: 'rf8ukb', kuerzelAlt: '', anschreiben: '', gruss: '', status: 'Link kopiert', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-ronja-urlaub',
+    karte: JSON.stringify({
+      anlass: 'urlaub', ort: { name: 'Nerja', region: 'Andalusien', land: 'Spain', ebene: 'ort', breite: 36.75, laenge: -3.88, hoehe: 21, datum: '2026-01-11', entfernung: 2090, zumEmpfaenger: 2230 },
+      wohnort: { name: 'merktext-wohnort-ronja', breite: 54.44, laenge: 9.99 },
+      szenen: ['zahlen', 'kranz', 'echo', 'worte'], zahlen: [{ id: 'hoehe' }, { id: 'entfernung' }],
+    }),
+  },
+  // Zwei verschiedene Personen mit gleichem Namen. Die erste Karte ist alt, verschickt und noch über ihr altes Kürzel
+  // verlinkt. Ihr Text ist von Hand formatiert: Nach dem Umzug muss er Zeichen für Zeichen derselbe sein.
+  {
+    id: 24, name: 'Jan Petersen', typ: 'person', sprache: 'de', telefon: '0171 0000024', link: '',
+    kuerzel: 'jp5wkt', kuerzelAlt: 'jan-r4wk', anschreiben: '', gruss: 'Bis zum Deich.', status: 'verschickt',
+    angeschrieben: '2026-12-22 09:10', geoeffnet: '', aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-jan-eins',
+    karte: '{ "eigenschaften": ["festlich"],  "szenen": ["kranz", "kugel"],\n  "sprueche": { "kranz": "Ebbe, Flut, Kekse." }, "insta": "merktext.insta.jan" }',
+  },
+  {
+    id: 25, name: 'Jan Petersen', typ: 'person', sprache: 'de', telefon: '0171 0000025', link: '',
+    kuerzel: 'jp6nhd', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-jan-zwei', karte: '',
+  },
+  // Zwei Geburtstagskarten derselben Person, verbunden über `Vorgaenger`. Der ersten fehlt das Jahr in den Einstellungen.
+  {
+    id: 26, name: 'Enno Rickmers', typ: 'person', sprache: 'de', geburtstag: '19.03.1975', telefon: '', link: '',
+    kuerzel: 'er2vgz', kuerzelAlt: '', anschreiben: '', gruss: '', status: 'geöffnet', angeschrieben: '2026-03-18 20:05',
+    geoeffnet: '2026-03-19 06:50', aufrufe: 2, danke: '', antwort: '', notiz: 'merktext-notiz-enno',
+    karte: JSON.stringify({
+      anlass: 'geburtstag', absender: 'thorsten', szenen: ['zahlen', 'kranz', 'echo'], zahlen: [{ id: 'datum' }],
+    }),
+  },
+  {
+    id: 27, name: 'Enno Rickmers', typ: 'person', sprache: 'de', geburtstag: '19.03.1975', vorgaenger: '26', telefon: '', link: '',
+    kuerzel: 'er3wha', kuerzelAlt: '', anschreiben: '', gruss: '', status: '', angeschrieben: '', geoeffnet: '',
+    aufrufe: 0, danke: '', antwort: '', notiz: 'merktext-notiz-enno',
+    karte: JSON.stringify({
+      anlass: 'geburtstag', fuerJahr: 2027, absender: 'thorsten', szenen: ['zahlen', 'kranz', 'echo'], zahlen: [{ id: 'datum' }],
+    }),
+  },
 ];
 
 // Next.js bündelt Seiten und Route Handler getrennt, jedes Bündel hätte sonst seine eigene Liste und

@@ -46,8 +46,10 @@ export function Fotofortschritt({ lauf, versucheErneut, verwirf }: { lauf: Fotol
 }
 
 /** Das gewählte Foto. Steht an jeder Station gleich da, damit beim Blättern niemand glaubt, es sei weg. */
-export default function Fotoleiste({ foto: { name, abruf, dabei, gespeichert }, amFenster, wahlOffen, sieh, anderes, entferne, ladeBild }: {
+export default function Fotoleiste({ foto: { name, abruf, dabei, gespeichert }, ungespeichert, amFenster, wahlOffen, sieh, anderes, entferne, ladeBild }: {
   foto: Fotostand;
+  /** Der Satz, solange das Foto noch nicht gespeichert ist. */
+  ungespeichert: string;
   /** Die Vorschau zeigt das Foto gerade. */
   amFenster: boolean;
   /** Ob „Neues Foto“ und „Aus meinen Bildern“ darunter offen sind. Fehlt an Stationen, an denen es sie nicht gibt. */
@@ -63,7 +65,7 @@ export default function Fotoleiste({ foto: { name, abruf, dabei, gespeichert }, 
       <div className="fotoleiste-text">
         <p><strong>{name || 'Foto aus deinen Bildern'}</strong></p>
         <p className="unter">{dabei ? 'Auf der Karte, Seite „Fenster“.' : 'Nicht auf der Karte, denn der Stil „Fenster“ ist abgewählt.'}</p>
-        <p className="unter offen" role="status">{!gespeichert && 'Noch nicht gespeichert. Der Link zeigt es erst nach „Speichern“.'}</p>
+        <p className="unter offen" role="status">{!gespeichert && ungespeichert}</p>
         {abruf.stand === 'laedt' && <p className="unter">Das Bild wird geladen …</p>}
       </div>
       {abruf.stand === 'fehlt' && (

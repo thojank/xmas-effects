@@ -13,6 +13,9 @@ import { datumForm, zahlForm, type Tag } from './zahlform';
 export const ORT_LAENGE = 40;
 const TIEFSTE = -450;
 const HOECHSTE = 8900;
+const KENNUNG_MUSTER = /^[A-Z]{2}$/;
+/** Dafür hat `Intl.DisplayNames` einen Namen, es sind aber keine Länder: Bündnisse, Sammelgebiete und Platzhalter. */
+const KEIN_LAND: ReadonlySet<string> = new Set(['EU', 'EZ', 'QO', 'UN', 'XA', 'XB', 'ZZ']);
 
 export type Punkt = { breite: number; laenge: number };
 
@@ -21,6 +24,8 @@ export type Ort = {
   name: string;
   region: string;
   land: string;
+  /** Zweistellige Kennung des Landes, etwa „ES“. Nur mit ihr lässt es sich in einer anderen Sprache nennen. */
+  landkennung?: string;
   /** Was groß im Auftakt steht. */
   ebene: 'ort' | 'region';
   /** Dezimalgrad mit zwei Nachkommastellen. Es gibt beide oder keine. */
@@ -83,6 +88,7 @@ export function leseOrt(roh: unknown): Ort | null {
   const region = text(d.region);
   return {
     name, region, land: text(d.land),
+    ...(typeof d.landkennung === 'string' && KENNUNG_MUSTER.test(d.landkennung) && { landkennung: d.landkennung }),
     // Ohne Region bliebe der Auftakt leer.
     ebene: d.ebene === 'region' && region ? 'region' : 'ort',
     ...(punkt && { breite: rundeGrad(punkt.breite), laenge: rundeGrad(punkt.laenge) }),
@@ -109,6 +115,33 @@ export function leseTreffer(roh: unknown): Ortstreffer | null {
   const { region, land } = roh as Record<string, unknown>;
   // In der Region stehen auch Kreis und Stadt, damit sich gleichnamige Orte unterscheiden.
   return { ...wohnort, region: text(region, 3 * ORT_LAENGE), land: text(land) };
+}
+
+/** Nennt zu einer Kennung das Land, gekürzt wie in `leseOrt`. Leer heißt unbekannt. */
+function landnamen(sprache: Sprache): (kennung: string) => string {
+  const namen = new Intl.DisplayNames(sprache, { type: 'region', fallback: 'none' });
+  // Bei allem, was keine zwei Buchstaben sind, wirft `of` einen Fehler.
+  return (kennung) => (KENNUNG_MUSTER.test(kennung) && !KEIN_LAND.has(kennung) ? text(namen.of(kennung)) : '');
+}
+
+/** Aus „Spanien“, „Spain“ oder „España“ wird je nach Sprache „ES“. Leer heißt unbekannt. */
+export function landkennungZu(land: string, sprache: Sprache): string {
+  const gesucht = text(land).toLowerCase();
+  if (!gesucht) return '';
+  const nameZu = landnamen(sprache);
+  const buchstaben = [...'ABCDEFGHIJKLMNOPQRSTUVWXYZ'];
+  // Veraltete Kennungen tragen denselben Namen wie ihre Nachfolger, „DD“ etwa heißt auch „Deutschland“. `Intl.Locale`
+  // ersetzt sie, es zählt also nur, was dabei bleibt, wie es ist.
+  return buchstaben.flatMap((a) => buchstaben.map((b) => a + b))
+    .find((kennung) => nameZu(kennung).toLowerCase() === gesucht && new Intl.Locale(`und-${kennung}`).region === kennung) ?? '';
+}
+
+/**
+ * Der Ort für eine Karte in anderer Sprache. Das Land kommt aus der Kennung, ohne sie entfällt es, sonst stünde
+ * „Spanien“ auf einer englischen Karte. Name und Region bleiben, wie sie getippt sind.
+ */
+export function ortInSprache(ort: Ort, sprache: Sprache): Ort {
+  return { ...ort, land: ort.landkennung ? landnamen(sprache)(ort.landkennung) : '' };
 }
 
 /** Was groß im Auftakt, im Seitentitel und in der Linkvorschau steht. */

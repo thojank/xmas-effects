@@ -1,66 +1,56 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { aendereEmpfaenger, empfaengerPerId } from '@/lib/baserow';
+import { INZWISCHEN_FEST, datenmodell, karteZuId, speichereGestaltung, type Gestaltungseingaben, type Speicherwunsch } from '@/lib/daten';
 import type { Uebersetzung } from '@/lib/eigentexte';
-import { geburtstagsfehler } from '@/lib/geburtstag';
-import { LAENGEN, STANDARD, alsKartenJson, fehltNoch, jahrDerKarte, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
+import { LAENGEN, STANDARD, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
 import { mitEntfernung } from '@/lib/heimat';
 import { kiAnschreiben, kiAnweisung, kiOrt, kiTag, kiUebersetzung } from '@/lib/ki';
-import { leseOrt, mitWohnort } from '@/lib/ort';
+import { leseOrt } from '@/lib/ort';
 import { STANDARD_SPRACHE } from '@/lib/sprache';
 import type { Vorschlaege } from '@/lib/stoff';
-import { heuteInBerlin } from '@/lib/text';
 import { istAngemeldet } from '@/lib/zugang';
 import { ANWEISUNG_LAENGE } from './formular';
 
 const NICHT_ANGEMELDET = 'Nicht angemeldet.';
 const LEERER_STAND: Kartenstand = { name: '', typ: '', sprache: STANDARD_SPRACHE, anschreiben: '', gruss: '', geburtstag: '', einstellung: STANDARD };
 
-export type Eingaben = Kartenstand & { link: string; telefon: string };
+export type Eingaben = Gestaltungseingaben;
 
 const grund = (fehler: unknown) => (fehler instanceof Error ? fehler.message : 'unbekannter Fehler');
 
 // Die Typen der Aktionen gelten nur im eigenen Code. Von außen kann alles ankommen.
 const zeile = (wert: unknown, laenge: number) => (typeof wert === 'string' ? wert.trim().replace(/\s+/g, ' ').slice(0, laenge) : '');
 
-export async function speichereKarte(id: number, roh: Eingaben): Promise<string> {
+const KARTE_FEHLT = datenmodell === 'neu'
+  ? 'Diese Karte gibt es nicht mehr. Bitte zurück zur Übersicht.'
+  : 'Diese Person gibt es in der Tabelle nicht mehr. Bitte zurück zur Übersicht.';
+
+/** Im neuen Datenmodell zeigen auch die Seiten der Person und der Aussendung, wie die Karte dasteht. */
+function frischeAuf(): void {
+  if (datenmodell === 'neu') revalidatePath('/versand', 'layout');
+  else revalidatePath('/versand');
+}
+
+/** `neu` gibt es nur im neuen Datenmodell. Fehlt es, lässt sich dort keine feste Karte ändern. */
+export async function speichereKarte(id: number, roh: Eingaben, neu?: Speicherwunsch): Promise<string> {
   if (!(await istAngemeldet())) return NICHT_ANGEMELDET;
   try {
-    const e = await empfaengerPerId(id);
-    if (!e) return 'Diese Person gibt es in der Tabelle nicht mehr. Bitte zurück zur Übersicht.';
-    const { einstellung, sprache: gewaehlt, geburtstag, ...texte } = pruefeStand(roh, standVon(e));
-    const heute = heuteInBerlin();
-    if (!texte.name) return 'Bitte einen Namen eintragen.';
-    const falsch = geburtstagsfehler(geburtstag, heute);
-    if (falsch) return falsch;
-    const fehlt = fehltNoch({ geburtstag, einstellung });
-    if (fehlt) return `Zum Speichern fehlt noch ${fehlt}.`;
-    einstellung.fuerJahr = jahrDerKarte({ geburtstag, einstellung }, heute);
-    // Der Browser kennt den Heimatort nicht. Was er als Entfernung schickt, zählt deshalb nie.
-    // Ebenso die zum Wohnort: Auf der Karte steht, was der Server aus beiden Orten rechnet.
-    if (einstellung.ort) einstellung.ort = mitWohnort(mitEntfernung(einstellung.ort), einstellung.wohnort);
-    // Ohne das Feld `Sprache` bleibt die Karte deutsch, und das Feld wird nie geschrieben: Baserow ließe es
-    // wortlos fallen, und jedes Speichern endete mit der Meldung über ein fehlendes Feld.
-    const feldDa = e.sprache !== null;
-    const sprache = feldDa ? gewaehlt : STANDARD_SPRACHE;
-    const link = zeile(roh?.link, LAENGEN.link);
-    await aendereEmpfaenger(e.id, {
-      ...texte,
-      ...(feldDa && { sprache }),
-      // Ebenso der Geburtstag. Ohne das Feld kann ihn hier niemand eintragen.
-      ...(e.geburtstag !== null && { geburtstag }),
-      link,
-      telefon: zeile(roh?.telefon, LAENGEN.telefon),
-      // Der alte Instagram-Name belegt einen leeren Link vor. Wer den Link leert, will ihn nicht zurückbekommen.
-      karte: alsKartenJson(link ? einstellung : { ...einstellung, insta: '' }, sprache),
-    });
+    const e = await karteZuId(id);
+    if (!e) return KARTE_FEHLT;
+    const eingaben = { ...pruefeStand(roh, standVon(e)), link: zeile(roh?.link, LAENGEN.link), telefon: zeile(roh?.telefon, LAENGEN.telefon) };
+    const abgelehnt = await speichereGestaltung(e, eingaben, { warFest: neu?.warFest === true, uebernimmPerson: neu?.uebernimmPerson === true });
+    if (abgelehnt) {
+      // Mit der frischen Seite steht der Hinweis auf die verschickte Karte da. Erst danach gilt ein zweites Speichern als bewusst.
+      if (abgelehnt === INZWISCHEN_FEST) frischeAuf();
+      return abgelehnt;
+    }
   } catch (fehler) {
     // Fehlt nur ein Feld in Baserow, ist der Rest gespeichert. Die Übersicht soll das zeigen.
-    revalidatePath('/versand');
+    frischeAuf();
     return `Speichern fehlgeschlagen: ${grund(fehler)}`;
   }
-  revalidatePath('/versand');
+  frischeAuf();
   return '';
 }
 

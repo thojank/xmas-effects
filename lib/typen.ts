@@ -4,6 +4,28 @@ import type { Sprache } from './sprache';
 /** Leer heißt „noch nicht gewählt“ und zählt überall als Familie. */
 export type Typ = 'person' | 'familie' | '';
 
+/** Woran eine Karte im neuen Datenmodell hängt und wie sie dazu steht. Futter für die Übersicht, nie für die Karte. */
+export type Kartenbezug = {
+  /** `null` heißt: Die Verknüpfung ist leer, siehe `hinweis`. */
+  personId: number | null;
+  aussendungId: number | null;
+  /** Titel der Aussendung. */
+  aussendung: string;
+  jahr: number;
+  /** Eine feste Karte folgt weder der Person noch der Aussendung. */
+  fest: boolean;
+  /** Die Person ist archiviert. */
+  archiviert: boolean;
+  /** Teile, die von der Grundgestaltung abweichen. */
+  abweichend: readonly string[];
+  /**
+   * Zahl der eigenen Texte aus der Abweichung der Karte, bei festen Karten aller eigenen Texte. Geerbte zählen nicht,
+   * weil sie bei einem Sprachwechsel neu gerechnet werden.
+   */
+  eigeneTexte: number;
+  hinweis: '' | 'ohne-person' | 'ohne-aussendung' | 'fest-unlesbar';
+};
+
 export type Empfaenger = {
   id: number;
   name: string;
@@ -44,6 +66,10 @@ export type Empfaenger = {
   notiz: string;
   /** Einstellungen der Karte als JSON, siehe lib/karte.ts */
   karte: string;
+  /** Jahr der Aussendung. Fehlt im alten Datenmodell. */
+  jahr?: number;
+  /** Fehlt im alten Datenmodell. */
+  bezug?: Kartenbezug;
 };
 
 /** Zeichenvorrat der Kurzcodes, ohne die leicht verwechselbaren i, l, o, 0 und 1. */

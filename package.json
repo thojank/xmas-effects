@@ -8,7 +8,8 @@
     "start": "next start",
     "baserow:check": "node --env-file=.env.local scripts/baserow-check.mjs",
     "ki:check": "node --env-file=.env.local scripts/ki-check.mjs",
-    "umrisse": "node scripts/umrisse.mjs"
+    "umrisse": "node scripts/umrisse.mjs",
+    "umzug": "node scripts/umzug.mjs"
   },
   "dependencies": {
     "@fontsource-variable/anybody": "^5.3.1",

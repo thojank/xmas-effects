@@ -38,7 +38,7 @@ const schalte = (liste: string[], id: string) => (liste.includes(id) ? liste.fil
 
 const ortsgruss = (ort: Ortsformular) => (ort.ebene === 'region' && ort.region.trim() ? ort.region.trim() : ort.name.trim());
 
-export function BlattAuftakt({ form, kartenname, typOffen, geburtstagsfeld, heute, zahlen, aendere, stelleEin, waehleTyp, waehleAbsender, vorschlaege, pruefe, children }: {
+export function BlattAuftakt({ form, kartenname, typOffen, geburtstagsfeld, heute, zahlen, aendere, stelleEin, waehleTyp, waehleAbsender, vorschlaege, pruefe, person, fuerAlle = false, children }: {
   form: Formular;
   /** Der Name, den die Vorschau zeigt. Nie leer, auch wenn das Feld es gerade ist. */
   kartenname: string;
@@ -57,6 +57,10 @@ export function BlattAuftakt({ form, kartenname, typOffen, geburtstagsfeld, heut
   vorschlaege?: Vorschlaege;
   /** Texte der Plakate, deren Zeichen die Schrift kennen muss. Weihnachten kommt ohne diese Prüfung aus. */
   pruefe?: readonly string[];
+  /** Was im neuen Datenmodell der Person gehört, zum Lesen. Es ersetzt die Felder dafür. */
+  person?: ReactNode;
+  /** Die Grundgestaltung einer Aussendung. Was nur zu einer Person passt, fehlt dann. */
+  fuerAlle?: boolean;
   /** Die Angaben, aus denen der Stoff dieses Anlasses entsteht. */
   children?: ReactNode;
 }) {
@@ -67,7 +71,7 @@ export function BlattAuftakt({ form, kartenname, typOffen, geburtstagsfeld, heut
   const aktiv = EIGENSCHAFTEN.filter((x) => einstellung.eigenschaften.includes(x.id));
   return (
     <div className="blatt">
-      <h2>Für wen und in welcher Stimmung?</h2>
+      <h2>{fuerAlle ? 'In welcher Stimmung?' : 'Für wen und in welcher Stimmung?'}</h2>
       {children}
       {pruefe && <Zeichenpruefung schrift={einstellung.schrift} texte={pruefe} />}
       {anlassZu(einstellung.anlass).stoff && (
@@ -135,21 +139,26 @@ export function BlattAuftakt({ form, kartenname, typOffen, geburtstagsfeld, heut
       </fieldset>
       <fieldset>
         <legend>Angaben</legend>
+        {person}
         <div className="formular">
-          <label>Name auf der Karte
-            <input className="feld" required aria-invalid={!form.name.trim()} maxLength={LAENGEN.name} autoComplete="off" value={form.name} onChange={(ev) => aendere({ name: ev.target.value })} />
-          </label>
-          <label>Ansprache
-            <select
-              className="feld"
-              value={form.typ}
-              onChange={(ev) => waehleTyp(ev.target.value === 'person' || ev.target.value === 'familie' ? ev.target.value : '')}
-            >
-              {(typOffen || form.typ === '') && <option value="">Noch nicht gewählt (gilt als Familie)</option>}
-              <option value="person">Person, also „{anrede.person}“</option>
-              <option value="familie">Familie, also „{anrede.mehrere}“</option>
-            </select>
-          </label>
+          {!person && (
+            <>
+              <label>Name auf der Karte
+                <input className="feld" required aria-invalid={!form.name.trim()} maxLength={LAENGEN.name} autoComplete="off" value={form.name} onChange={(ev) => aendere({ name: ev.target.value })} />
+              </label>
+              <label>Ansprache
+                <select
+                  className="feld"
+                  value={form.typ}
+                  onChange={(ev) => waehleTyp(ev.target.value === 'person' || ev.target.value === 'familie' ? ev.target.value : '')}
+                >
+                  {(typOffen || form.typ === '') && <option value="">Noch nicht gewählt (gilt als Familie)</option>}
+                  <option value="person">Person, also „{anrede.person}“</option>
+                  <option value="familie">Familie, also „{anrede.mehrere}“</option>
+                </select>
+              </label>
+            </>
+          )}
           <label>Absender
             <Absenderwahl absender={einstellung.absender} aendere={waehleAbsender} hinweis="absender-hinweis" />
             <small id="absender-hinweis">
@@ -158,21 +167,27 @@ export function BlattAuftakt({ form, kartenname, typOffen, geburtstagsfeld, heut
                 : 'Steht unter dem Anschreiben, am Schluss und im Link.'}
             </small>
           </label>
-          <label>Link
-            <input className="feld" inputMode="url" maxLength={LAENGEN.link} autoComplete="off" placeholder="freiwillig" value={form.link} onChange={(ev) => aendere({ link: ev.target.value })} />
-          </label>
-          <label>Telefon
-            <input className="feld" type="tel" maxLength={LAENGEN.telefon} autoComplete="off" placeholder="freiwillig" value={form.telefon} onChange={(ev) => aendere({ telefon: ev.target.value })} />
-          </label>
-          {geburtstagsfeld && anlassZu(einstellung.anlass).braucht !== 'geburtstag' && (
+          {!person && (
+            <>
+              <label>Link
+                <input className="feld" inputMode="url" maxLength={LAENGEN.link} autoComplete="off" placeholder="freiwillig" value={form.link} onChange={(ev) => aendere({ link: ev.target.value })} />
+              </label>
+              <label>Telefon
+                <input className="feld" type="tel" maxLength={LAENGEN.telefon} autoComplete="off" placeholder="freiwillig" value={form.telefon} onChange={(ev) => aendere({ telefon: ev.target.value })} />
+              </label>
+            </>
+          )}
+          {!person && geburtstagsfeld && anlassZu(einstellung.anlass).braucht !== 'geburtstag' && (
             <Geburtstagsfeld wert={form.geburtstag} heute={heute} aendere={(geburtstag) => aendere({ geburtstag })} />
           )}
           <label className="breit">Stichworte, erscheinen auf der Karte
             <input className="feld" data-text="worte" autoComplete="off" placeholder="Mit Komma getrennt, höchstens acht" value={form.worte} onChange={(ev) => aendere({ worte: ev.target.value })} />
           </label>
-          <label className="breit">Notizen, nur für die KI
-            <textarea className="feld" rows={3} maxLength={LAENGEN.notiz} value={einstellung.notiz} onChange={(ev) => stelleEin({ notiz: ev.target.value })} />
-          </label>
+          {!fuerAlle && (
+            <label className="breit">Notizen, nur für die KI
+              <textarea className="feld" rows={3} maxLength={LAENGEN.notiz} value={einstellung.notiz} onChange={(ev) => stelleEin({ notiz: ev.target.value })} />
+            </label>
+          )}
         </div>
       </fieldset>
     </div>
@@ -180,12 +195,16 @@ export function BlattAuftakt({ form, kartenname, typOffen, geburtstagsfeld, heut
 }
 
 /** Alles zum Ort einer Karte: tippen, die Lage suchen, Vorschläge holen, dazu der Wohnort des Empfängers. */
-export function Ortsblatt({ ort, stand, aendere, aendereWohnort, hole, gesperrt, kiAktiv }: {
+export function Ortsblatt({ ort, stand, aendere, aendereWohnort, wohnort, hole, gesperrt, kiAktiv, freiwillig }: {
   ort: Ortsformular;
+  /** Eine Grundgestaltung darf noch ohne Ort sein. */
+  freiwillig: boolean;
   /** Der Stand, wie er gespeichert würde. */
   stand: Kartenstand;
   aendere: (teil: Partial<Ortsformular>) => void;
   aendereWohnort: (wohnort: Wohnort | null) => void;
+  /** Der Wohnort zum Lesen. Im neuen Datenmodell gehört er der Person, dann fehlt das Feld. */
+  wohnort?: ReactNode;
   /** Fragt die KI nach Vorschlägen zum Ort. */
   hole: () => void;
   gesperrt: boolean;
@@ -195,7 +214,7 @@ export function Ortsblatt({ ort, stand, aendere, aendereWohnort, hole, gesperrt,
   return (
     <fieldset>
       <legend>Ort</legend>
-      <Ortsfelder ort={ort} aendere={aendere} />
+      <Ortsfelder ort={ort} aendere={aendere} freiwillig={freiwillig} />
       <Lagesuche ort={ort} aendere={aendere} />
       <div className="unter-feld">
         <button type="button" className="taste" aria-disabled={gesperrt} aria-describedby="ort-ki" onClick={hole}>Vorschläge zum Ort holen</button>
@@ -204,21 +223,23 @@ export function Ortsblatt({ ort, stand, aendere, aendereWohnort, hole, gesperrt,
           {kiAktiv ? 'Die KI erfährt nur Ort, Region und Land. Was sie vorschlägt, ist nicht geprüft.' : 'Gesperrt, OPENROUTER_API_KEY fehlt.'}
         </small>
       </div>
-      <Wohnortfeld stand={stand} aendere={aendereWohnort} />
+      {wohnort ?? <Wohnortfeld stand={stand} aendere={aendereWohnort} />}
     </fieldset>
   );
 }
 
 /** Alles zum Tag einer Geburtstagskarte: Datum, Jahr der Karte, Sternzeichen an der Grenze und das Alter. */
-export function Geburtstagsblatt({ form, heute, aendereTag, aendere, jahrgang, hole, gesperrt, kiAktiv }: {
+export function Geburtstagsblatt({ form, heute, aendereTag, aendere, tagUndJahr, jahrgang, hole, gesperrt, kiAktiv }: {
   form: Formular;
   heute: Required<Tag>;
   aendereTag: (geburtstag: string) => void;
   aendere: (wie: (f: Formular) => Formular) => void;
+  /** Tag und Jahr zum Lesen. Im neuen Datenmodell gehören sie der Person und der Aussendung, dann fehlen die Felder. */
+  tagUndJahr?: ReactNode;
   /** Vorgeschlagene Namen aus demselben Geburtsjahr. */
   jahrgang: readonly string[];
-  /** Fragt die KI nach Vorschlägen aus der Tagesseite. */
-  hole: () => void;
+  /** Fragt die KI nach Vorschlägen aus der Tagesseite. Fehlt die Angabe, gibt es hier keine. */
+  hole?: () => void;
   gesperrt: boolean;
   kiAktiv: boolean;
 }) {
@@ -231,16 +252,18 @@ export function Geburtstagsblatt({ form, heute, aendereTag, aendere, jahrgang, h
   return (
     <fieldset className="tag">
       <legend>Geburtstag</legend>
-      <div className="formular">
-        <Geburtstagsfeld wert={form.geburtstag} heute={heute} noetig aendere={aendereTag} />
-        <label>Karte für das Jahr
-          <select className="feld" value={fuerJahr ?? ''} disabled={!jahre.length} aria-describedby="jahr-hinweis" onChange={(ev) => stelle({ fuerJahr: Number(ev.target.value) })}>
-            {!jahre.length && <option value="">erst den Geburtstag eintragen</option>}
-            {jahre.map((jahr) => <option key={jahr} value={jahr}>{jahr}</option>)}
-          </select>
-          <small id="jahr-hinweis">Vorgabe ist der nächste Geburtstag.</small>
-        </label>
-      </div>
+      {tagUndJahr ?? (
+        <div className="formular">
+          <Geburtstagsfeld wert={form.geburtstag} heute={heute} noetig aendere={aendereTag} />
+          <label>Karte für das Jahr
+            <select className="feld" value={fuerJahr ?? ''} disabled={!jahre.length} aria-describedby="jahr-hinweis" onChange={(ev) => stelle({ fuerJahr: Number(ev.target.value) })}>
+              {!jahre.length && <option value="">erst den Geburtstag eintragen</option>}
+              {jahre.map((jahr) => <option key={jahr} value={jahr}>{jahr}</option>)}
+            </select>
+            <small id="jahr-hinweis">Vorgabe ist der nächste Geburtstag.</small>
+          </label>
+        </div>
+      )}
       {tag && zeichen.length > 1 && (
         <div role="group" aria-labelledby="zeichen-hinweis">
           <p className="unter" id="zeichen-hinweis">
@@ -272,24 +295,28 @@ export function Geburtstagsblatt({ form, heute, aendereTag, aendere, jahrgang, h
             : 'Aus: Alter, Wochentag der Geburt und gelebte Tage stehen nirgends, auch nicht im Quelltext der Karte. An: Sie stehen unter „Zahlen“ zur Auswahl.'}
         </p>
       </div>
-      <div className="unter-feld">
-        <button type="button" className="taste" aria-disabled={gesperrt} aria-describedby="tag-ki" onClick={hole}>Vorschläge zum Tag holen</button>
-        {tag && <a href={tagesadresse(tag, form.sprache)} target="_blank" rel="noreferrer">Tagesseite ansehen</a>}
-        <small id="tag-ki">
-          {kiAktiv ? 'Die KI wählt nur aus der Tagesseite der Wikipedia (CC BY-SA 4.0). Was sie vorschlägt, ist nicht geprüft.' : 'Gesperrt, OPENROUTER_API_KEY fehlt.'}
-        </small>
-      </div>
+      {hole && (
+        <div className="unter-feld">
+          <button type="button" className="taste" aria-disabled={gesperrt} aria-describedby="tag-ki" onClick={hole}>Vorschläge zum Tag holen</button>
+          {tag && <a href={tagesadresse(tag, form.sprache)} target="_blank" rel="noreferrer">Tagesseite ansehen</a>}
+          <small id="tag-ki">
+            {kiAktiv ? 'Die KI wählt nur aus der Tagesseite der Wikipedia (CC BY-SA 4.0). Was sie vorschlägt, ist nicht geprüft.' : 'Gesperrt, OPENROUTER_API_KEY fehlt.'}
+          </small>
+        </div>
+      )}
     </fieldset>
   );
 }
 
-export function BlattAnschreiben({ text, nurLesen, aendere, verbessere, gesperrt, kiAktiv }: {
+export function BlattAnschreiben({ text, nurLesen, aendere, verbessere, gesperrt, kiAktiv, zusatz = '' }: {
   text: string;
   nurLesen: boolean;
   aendere: (text: string) => void;
   verbessere: () => void;
   gesperrt: boolean;
   kiAktiv: boolean;
+  /** Was zum Text sonst noch zu sagen ist. */
+  zusatz?: string;
 }) {
   return (
     <div className="blatt">
@@ -315,6 +342,7 @@ export function BlattAnschreiben({ text, nurLesen, aendere, verbessere, gesperrt
         </div>
         <p className="unter" id="anschreiben-hinweis">
           Die Zeile mit unseren Namen steht immer darunter.{!text.trim() && ' Leer zeigt die Karte den Standardtext.'}
+          {zusatz && ` ${zusatz}`}
         </p>
       </div>
     </div>

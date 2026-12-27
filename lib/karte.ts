@@ -89,6 +89,8 @@ export type Kartenstand = {
   /** Aus dem Feld `Geburtstag`: `TT.MM.` oder `TT.MM.JJJJ`, leer heißt unbekannt. Steht nie auf der Karte, siehe `gezeigtesAlter`. */
   geburtstag: string;
   einstellung: Einstellung;
+  /** Jahr der Aussendung. Fehlt im alten Datenmodell und auf der allgemeinen Karte, dann zählt der Tag des Öffnens. */
+  jahr?: number;
 };
 
 export type KartenSzene = { effekt: string; spruch: string; hinweis: string };
@@ -268,6 +270,8 @@ function leseFarben(d: Record<string, unknown>, eigenschaften: string[]): Farben
   };
 }
 
+const leseJahr = (wert: unknown) => (typeof wert === 'number' && Number.isInteger(wert) && wert >= 1900 && wert <= 2200 ? wert : undefined);
+
 /** Macht aus gespeichertem JSON oder einem Entwurf immer eine gültige Einstellung. Nur `imEntwurf` gilt ein Bild ohne ID. */
 export function leseEinstellung(roh: unknown, imEntwurf = false): Einstellung {
   let d: Record<string, unknown> = {};
@@ -309,7 +313,7 @@ export function leseEinstellung(roh: unknown, imEntwurf = false): Einstellung {
     ort: anlassZu(anlass).braucht === 'ort' ? leseOrt(d.ort) : null,
     wohnort: anlassZu(anlass).braucht === 'ort' ? leseWohnort(d.wohnort) : null,
     bild: leseBild(d.bild, imEntwurf),
-    fuerJahr: hatGeburtstag && typeof d.fuerJahr === 'number' && Number.isInteger(d.fuerJahr) && d.fuerJahr >= 1900 && d.fuerJahr <= 2200 ? d.fuerJahr : null,
+    fuerJahr: (hatGeburtstag && leseJahr(d.fuerJahr)) || null,
     alterZeigen: hatGeburtstag && d.alterZeigen === true,
     sternzeichen: hatGeburtstag ? leseSternzeichen(d.sternzeichen) : '',
     freitext: leseFreitext(d.freitext),
@@ -458,6 +462,7 @@ export function standVon(e: Empfaenger): Kartenstand {
   return {
     name: e.name, typ: e.typ, sprache: e.sprache ?? STANDARD_SPRACHE, anschreiben: e.anschreiben, gruss: e.gruss, geburtstag: e.geburtstag ?? '',
     einstellung: leseEinstellung(e.karte),
+    ...(e.jahr !== undefined && { jahr: e.jahr }),
   };
 }
 
@@ -492,7 +497,10 @@ export function ohneBild(stand: Kartenstand): Kartenstand {
 /** Der eigene Gruß der Karte, sonst der aus ihrem Stoff, sonst der des Anlasses. */
 function grusswortFuer(stand: Kartenstand): Grusswort {
   const { anlass, grusswort: eigenes } = stand.einstellung;
-  const vomAnlass = grusswort(anlass, stand.sprache);
+  const vorlage = grusswort(anlass, stand.sprache);
+  // Nach Weihnachten 2026 kommt 2027, egal wann jemand die Karte öffnet. Ohne `jahr` bleibt der Platzhalter stehen, und
+  // der Kreis setzt das Jahr beim Zeichnen ein.
+  const vomAnlass = stand.jahr === undefined ? vorlage : { ...vorlage, jahr: fuelle(vorlage.jahr, { jahr: stand.jahr + 1 }) };
   if (eigenes) return { ...vomAnlass, ganz: eigenes, zeilen: eigenes.split(' ') };
   const ganz = anlassZu(anlass).stoff?.gruss?.(stand);
   return ganz ? { ...vomAnlass, ganz, zeilen: inZweiZeilen(ganz) } : vomAnlass;
@@ -588,6 +596,7 @@ export function pruefeStand(roh: unknown, bisher: Kartenstand, imEntwurf = false
   if (!istObjekt(roh)) return bisher;
   const text = (wert: unknown, sonst: string, laenge: number) =>
     typeof wert === 'string' ? wert.replace(/\r\n?/g, '\n').trim().slice(0, laenge) : sonst;
+  const jahr = leseJahr(roh.jahr) ?? bisher.jahr;
   return ordneTag({
     name: text(roh.name, bisher.name, LAENGEN.name).replace(/\s+/g, ' '),
     typ: roh.typ === 'person' || roh.typ === 'familie' || roh.typ === '' ? roh.typ : bisher.typ,
@@ -596,6 +605,7 @@ export function pruefeStand(roh: unknown, bisher: Kartenstand, imEntwurf = false
     gruss: text(roh.gruss, bisher.gruss, LAENGEN.gruss),
     geburtstag: typeof roh.geburtstag === 'string' ? ordneGeburtstag(roh.geburtstag) : bisher.geburtstag,
     einstellung: istObjekt(roh.einstellung) ? leseEinstellung(roh.einstellung, imEntwurf) : bisher.einstellung,
+    ...(jahr !== undefined && { jahr }),
   });
 }
 
@@ -604,13 +614,14 @@ export function pruefeStand(roh: unknown, bisher: Kartenstand, imEntwurf = false
  * bleibt nur die gerundete Entfernung am Ort, vom Bild nur Ausschnitt und Behandlung.
  */
 export function alsEntwurf(stand: Kartenstand): string {
-  const { name, typ, sprache, anschreiben, gruss, einstellung: { wohnort, ...einstellung } } = stand;
+  const { name, typ, sprache, anschreiben, gruss, jahr, einstellung: { wohnort, ...einstellung } } = stand;
   const ort = einstellung.ort && mitWohnort(einstellung.ort, wohnort);
   const bild = einstellung.bild && { id: '', punkt: einstellung.bild.punkt, art: einstellung.bild.art };
   // Das Geburtsjahr nur, wenn die Karte es ohnehin verrät.
   const geburtstag = zeigbarerGeburtstag(stand);
   return JSON.stringify({
     e: { ...einstellung, ort, bild, notiz: '', insta: '' }, gruss, anschreiben, name, typ, sprache, ...(anlassZu(einstellung.anlass).braucht === 'geburtstag' && { geburtstag }),
+    ...(jahr !== undefined && { jahr }),
   });
 }
 

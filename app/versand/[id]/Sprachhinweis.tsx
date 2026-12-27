@@ -4,13 +4,15 @@ import { sprachName, type Sprache } from '@/lib/sprache';
 const ERLEDIGT = { uebersetzt: 'übersetzt', gelassen: 'bleibt so' } as const;
 
 /** Nennt nach einem Wechsel der Sprache jeden eigenen Text, der noch in der alten steht, und was sich damit tun lässt. */
-export default function Sprachhinweis({ altlasten, jetzt, sprache, mitOrt, wartet, kiAktiv, uebersetze, aendere, nimmStandard, lasse, schliesse }: {
+export default function Sprachhinweis({ altlasten, jetzt, sprache, mitOrt, landFolgt = false, wartet, kiAktiv, uebersetze, aendere, nimmStandard, lasse, schliesse }: {
   altlasten: readonly Altlast[];
   /** Die eigenen Texte, wie sie jetzt dastehen. */
   jetzt: readonly EigenerText[];
   sprache: Sprache;
   /** Die Karte nennt einen Ort mit Region oder Land. */
   mitOrt: boolean;
+  /** Das Land wechselt mit der Sprache, wenn es bekannt ist. So im neuen Datenmodell. */
+  landFolgt?: boolean;
   /** Gerade läuft eine Anfrage. */
   wartet: boolean;
   kiAktiv: boolean;
@@ -31,7 +33,9 @@ export default function Sprachhinweis({ altlasten, jetzt, sprache, mitOrt, warte
         {offen === 0
           ? 'Bitte in der Vorschau nachlesen. Fest wird es mit „Speichern“.'
           : 'Die festen Texte sind schon umgestellt. Speichern geht, sobald jeder dieser Texte übersetzt, geändert oder ausdrücklich so gelassen ist.'}
-        {mitOrt && ' Region und Land bleiben immer so stehen, wie sie getippt sind. Sie stehen im Reiter „Auftakt“.'}
+        {mitOrt && (landFolgt
+          ? ' Ort und Region bleiben so stehen, wie sie getippt sind, nur ein bekanntes Land wechselt mit. Sie stehen im Reiter „Auftakt“.'
+          : ' Region und Land bleiben immer so stehen, wie sie getippt sind. Sie stehen im Reiter „Auftakt“.')}
       </p>
       <div className="unter-feld">
         {offen > 0

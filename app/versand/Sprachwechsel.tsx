@@ -9,6 +9,7 @@ import type { Empfaenger, Zustand } from '@/lib/typen';
 import { setzeSprache } from './aktionen';
 import { istDraussen, type Sprachfrage } from './Sprachfrage';
 import Sprachwahl from './Sprachwahl';
+import { laesstSichZeigen } from './zeilen';
 
 /** Was die Übersicht beisteuert. Dialog und Fehler stehen dort, in einer Zelle der Tabelle wäre kein Platz. */
 export type Sprachmelder = {
@@ -16,6 +17,13 @@ export type Sprachmelder = {
   /** Leer nimmt die Meldung zurück. */
   onFehler: (text: string) => void;
 };
+
+/**
+ * Ob die Wahl gleich gelten darf. Im neuen Modell zählen nur Texte, die an dieser Karte hängen, geerbte rechnet der Server neu.
+ * Was schon beim Empfänger ist, ändert sich dort nur bewusst, also in der Gestaltung.
+ */
+const giltSofort = (e: Empfaenger, zustand: Zustand) =>
+  (e.bezug ? e.bezug.eigeneTexte === 0 && !e.bezug.fest && !istDraussen(zustand) : eigeneTexte(standVon(e)).length === 0);
 
 /**
  * Sprache einer Karte in der Übersicht. Ohne eigene Texte speichert die Wahl sofort. Mit eigenen Texten führt sie in die
@@ -37,7 +45,7 @@ export default function Sprachwechsel({ e, zustand, onFrage, onFehler }: { e: Em
   const waehle = (neu: Sprache) => {
     setMeldung('');
     onFehler('');
-    const sofort = eigeneTexte(standVon(e)).length === 0;
+    const sofort = giltSofort(e, zustand);
     const ja = () => starte(async () => {
       setSprache(neu);
       if (!sofort) {
@@ -51,6 +59,9 @@ export default function Sprachwechsel({ e, zustand, onFrage, onFehler }: { e: Em
     if (istDraussen(zustand)) onFrage({ name: e.name, zustand, sprache: neu, sofort, ja });
     else ja();
   };
+
+  // Eine Karte, die sich nicht zeigen lässt, lässt sich auch nicht gestalten.
+  if (!laesstSichZeigen(e)) return <span className="sprachwechsel">{sprachName(e.sprache ?? STANDARD_SPRACHE)}</span>;
 
   return (
     <span className="sprachwechsel">

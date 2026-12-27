@@ -37,8 +37,8 @@ export const gradText = (grad: number) => alsText(rundeGrad(grad), 2);
 /** Breite und Länge sind da und stimmen. */
 export const hatLage = (f: Ortsformular) => lesePunkt(alsZahl(f.breite), alsZahl(f.laenge)) !== null;
 
-/** Alle Angaben zum Ort zum Tippen. Nur der Name muss sein. */
-export default function Ortsfelder({ ort, aendere }: { ort: Ortsformular; aendere: (teil: Partial<Ortsformular>) => void }) {
+/** Alle Angaben zum Ort zum Tippen. Nur der Name muss sein, in einer Grundgestaltung nicht einmal der. */
+export default function Ortsfelder({ ort, aendere, freiwillig = false }: { ort: Ortsformular; aendere: (teil: Partial<Ortsformular>) => void; freiwillig?: boolean }) {
   const id = useId();
   const [breite, laenge, hoehe] = [alsZahl(ort.breite), alsZahl(ort.laenge), alsZahl(ort.hoehe)];
   const eineHalbe = Boolean(ort.breite.trim()) !== Boolean(ort.laenge.trim());
@@ -59,7 +59,7 @@ export default function Ortsfelder({ ort, aendere }: { ort: Ortsformular; aender
   return (
     <div className="formular ortsfelder">
       <label>Ort
-        <input {...text('name')} required aria-invalid={!ort.name.trim()} placeholder="Zum Beispiel: Nerja" />
+        <input {...text('name')} required={!freiwillig} aria-invalid={!freiwillig && !ort.name.trim()} placeholder="Zum Beispiel: Nerja" />
       </label>
       <label>Region oder Landschaft
         <input {...text('region')} placeholder="freiwillig" />

@@ -1,4 +1,4 @@
-import { empfaengerPerKuerzel } from '@/lib/baserow';
+import { karteZuKuerzel } from '@/lib/daten';
 import { allgemeineKarte, standVon } from '@/lib/karte';
 import { STANDARD_SPRACHE } from '@/lib/sprache';
 import { BILDGROESSE, BILDTEXT, vorschaubild } from '@/lib/vorschaubild';
@@ -11,6 +11,6 @@ export const contentType = 'image/png';
 // Ein unbekannter Code bekommt das Bild der allgemeinen Karte, auf Deutsch.
 export default async function Bild({ params }: { params: Promise<{ code: string }> }) {
   const { code } = await params;
-  const e = await empfaengerPerKuerzel(code).catch(() => null);
+  const e = await karteZuKuerzel(code).catch(() => null);
   return vorschaubild(e ? standVon(e) : allgemeineKarte(STANDARD_SPRACHE));
 }
