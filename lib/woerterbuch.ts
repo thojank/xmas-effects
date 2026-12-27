@@ -26,10 +26,12 @@ export type Woerterbuch = {
     /** Kleine Zeile am Auftakt. Platzhalter `{name}`. */
     fuer: string;
   };
-  /** Name der allgemeinen Karte ohne Code. */
-  allgemeinName: string;
+  /** Name auf Karten ohne Empfänger: der allgemeinen, immer an eine Person, und der weitergeleiteten. */
+  allgemeinName: Je;
   rueckfrage: JeAbsender;
-  knopf: { weiter: string; nochmal: string; danke: string; senden: string; sendet: string };
+  knopf: { weiter: string; nochmal: string; danke: string; senden: string; sendet: string; weiterleiten: string; kopiert: string };
+  /** Fenster des Browsers mit dem Link, wenn sich nichts teilen und nichts kopieren lässt. */
+  linkfenster: string;
   /** Fortschritt für Vorleser. Platzhalter `{n}` und `{m}`. */
   seite: string;
   hinweis: { schuetteln: string };
@@ -51,12 +53,13 @@ const de: Woerterbuch = {
   absender: 'Die Jankowskis: Claudia, Thorsten, Arthur, Richard',
   und: 'und',
   titel: { fuer: 'Für {name}' },
-  allgemeinName: 'dich',
+  allgemeinName: { person: 'dich', mehrere: 'euch' },
   rueckfrage: {
     mehrere: { person: 'Magst du uns etwas zurückschreiben?', mehrere: 'Mögt ihr uns etwas zurückschreiben?' },
     einer: { person: 'Magst du mir etwas zurückschreiben?', mehrere: 'Mögt ihr mir etwas zurückschreiben?' },
   },
-  knopf: { weiter: 'Weiter', nochmal: 'Nochmal', danke: 'Danke', senden: 'Senden', sendet: 'Sendet …' },
+  knopf: { weiter: 'Weiter', nochmal: 'Nochmal', danke: 'Danke', senden: 'Senden', sendet: 'Sendet …', weiterleiten: 'Weiterleiten', kopiert: 'Link kopiert' },
+  linkfenster: 'Link zum Weiterleiten',
   seite: 'Seite {n} von {m}',
   hinweis: { schuetteln: 'Schütteln oder mit dem Finger rühren' },
   dank: {
@@ -85,12 +88,13 @@ const en: Woerterbuch = {
   absender: 'The Jankowskis: Claudia, Thorsten, Arthur, Richard',
   und: 'and',
   titel: { fuer: 'For {name}' },
-  allgemeinName: 'you',
+  allgemeinName: { person: 'you', mehrere: 'you' },
   rueckfrage: {
     mehrere: { person: 'Fancy writing back?', mehrere: 'Fancy writing back?' },
     einer: { person: 'Fancy writing back?', mehrere: 'Fancy writing back?' },
   },
-  knopf: { weiter: 'Next', nochmal: 'Again', danke: 'Thanks', senden: 'Send', sendet: 'Sending…' },
+  knopf: { weiter: 'Next', nochmal: 'Again', danke: 'Thanks', senden: 'Send', sendet: 'Sending…', weiterleiten: 'Pass it on', kopiert: 'Link copied' },
+  linkfenster: 'Link to pass on',
   seite: 'Page {n} of {m}',
   hinweis: { schuetteln: 'Give it a shake, or stir with a finger' },
   dank: {
@@ -116,12 +120,13 @@ const es: Woerterbuch = {
   absender: 'Los Jankowski: Claudia, Thorsten, Arthur, Richard',
   und: 'y',
   titel: { fuer: 'Para {name}' },
-  allgemeinName: 'ti',
+  allgemeinName: { person: 'ti', mehrere: 'vosotros' },
   rueckfrage: {
     mehrere: { person: '¿Te apetece escribirnos algo?', mehrere: '¿Os apetece escribirnos algo?' },
     einer: { person: '¿Te apetece escribirme algo?', mehrere: '¿Os apetece escribirme algo?' },
   },
-  knopf: { weiter: 'Siguiente', nochmal: 'Otra vez', danke: 'Gracias', senden: 'Enviar', sendet: 'Enviando…' },
+  knopf: { weiter: 'Siguiente', nochmal: 'Otra vez', danke: 'Gracias', senden: 'Enviar', sendet: 'Enviando…', weiterleiten: 'Compartir', kopiert: 'Enlace copiado' },
+  linkfenster: 'Enlace para compartir',
   seite: 'Página {n} de {m}',
   hinweis: { schuetteln: 'Agitar o remover con el dedo' },
   dank: {

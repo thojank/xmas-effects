@@ -34,13 +34,14 @@ Steht im Kreis, im Textbaum, in Zusammenfinden, im Bild der Linkvorschau und als
 |---|---|---|---|
 | `absender` | Die Jankowskis: Claudia, Thorsten, Arthur, Richard | The Jankowskis: Claudia, Thorsten, Arthur, Richard | Los Jankowski: Claudia, Thorsten, Arthur, Richard |
 | `titel.fuer` | Für {name} | For {name} | Para {name} |
-| `allgemein.name` | dich | you | ti |
+| `allgemein.name`, eine Person | dich | you | ti |
+| `allgemein.name`, mehrere | euch | you | vosotros |
 | `titel.seite` | Frohe Weihnachten | Merry Christmas | Feliz Navidad |
 | `link.beschreibung` | Frohe Weihnachten von den Jankowskis | Merry Christmas from the Jankowskis | Feliz Navidad de parte de los Jankowski |
 
 - Im Spanischen bleibt der Familienname in der Mehrzahl unverändert: „Los Jankowski“.
 - „The“ und „Los“ haben drei Buchstaben wie „Die“. Die Regel für den Artikel im Schlussplakat greift also weiter.
-- `allgemein.name` ist der Name der allgemeinen Karte ohne Code. Mit `titel.fuer` ergibt er „For you“ und „Para ti“.
+- `allgemein.name` ist der Name auf Karten ohne Empfänger. Die allgemeine Karte ohne Code spricht immer eine Person an, die weitergeleitete so viele wie die persönliche. Mit `titel.fuer` ergibt er „For you“ und „Para ti“.
 - Der Text im Bild der Linkvorschau setzt sich aus `gruss.ganz` und dem Teil des Absenders vor dem Doppelpunkt zusammen: „Merry Christmas · The Jankowskis“, „Feliz Navidad · Los Jankowski“.
 
 ## 3 Anschreiben und Rückfrage
@@ -61,6 +62,9 @@ Steht im Kreis, im Textbaum, in Zusammenfinden, im Bild der Linkvorschau und als
 | `knopf.danke` | beide | Danke | Thanks | Gracias |
 | `knopf.senden` | beide | Senden | Send | Enviar |
 | `knopf.sendet` | beide | Sendet … | Sending… | Enviando… |
+| `knopf.weiterleiten` | beide | Weiterleiten | Pass it on | Compartir |
+| `knopf.kopiert` | beide | Link kopiert | Link copied | Enlace copiado |
+| `linkfenster` | beide | Link zum Weiterleiten | Link to pass on | Enlace para compartir |
 | `seite` | beide | Seite {n} von {m} | Page {n} of {m} | Página {n} de {m} |
 | `hinweis.schuetteln` | beide | Schütteln oder mit dem Finger rühren | Give it a shake, or stir with a finger | Agitar o remover con el dedo |
 | `dank.ohne-antwort` | eine Person | Danke zurück! Wir freuen uns. | Thanks right back! That’s made our day. | ¡Gracias a ti! Nos hace mucha ilusión. |
@@ -72,6 +76,7 @@ Steht im Kreis, im Textbaum, in Zusammenfinden, im Bild der Linkvorschau und als
 | `stoerung.fehler` | mehrere | Das hat nicht geklappt. Bitte gleich noch einmal senden. | That didn’t send. Please try again. | No se ha enviado. Intentadlo otra vez. |
 | `stoerung.zu-oft` | beide | Das waren viele Nachrichten. In einer Stunde geht es wieder. | That’s quite a few messages. Try again in an hour. | Demasiados mensajes seguidos. En una hora se puede enviar otra vez. |
 
+- `knopf.weiterleiten`, vom 27.12.2026: „Pass it on“ heißt „Gib es weiter“ und klingt wärmer als „Forward“. **Urteil: prüfen.** „Reenviar“ hieße, dieselbe Nachricht noch einmal zu schicken, deshalb „Compartir“.
 - `rest.eins` ist neu. Deutsch kommt mit einer Form aus, Englisch und Spanisch brauchen die Einzahl.
 - `dank.ohne-antwort` und `stoerung.fehler` hängen im Spanischen an der Ansprache. Im Deutschen und Englischen sind beide Zeilen gleich.
 - Englisch und Spanisch setzen die Auslassungspunkte ohne Leerzeichen an das Wort.

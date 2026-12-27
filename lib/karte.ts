@@ -569,7 +569,36 @@ export function linktexte(stand: Kartenstand): Linktexte {
 
 /** Stand der allgemeinen Karte ohne Empfänger. */
 export function allgemeineKarte(sprache: Sprache): Kartenstand {
-  return { name: WOERTERBUCH[sprache].allgemeinName, typ: 'person', sprache, anschreiben: '', gruss: '', geburtstag: '', einstellung: STANDARD };
+  return { name: WOERTERBUCH[sprache].allgemeinName.person, typ: 'person', sprache, anschreiben: '', gruss: '', geburtstag: '', einstellung: STANDARD };
+}
+
+/**
+ * Die Fassung zum Weiterleiten: dieselbe Gestaltung ohne alles, was vom Empfänger erzählt oder jemand getippt hat. Beginnt
+ * bei den Vorgaben und übernimmt nur, was hier steht. Ein neues Feld bleibt so draußen, bis es jemand erlaubt.
+ * `null` heißt: Diese Karte lässt sich nicht weiterleiten. Zum Geburtstag bliebe ohne Name und Tag nichts übrig.
+ */
+export function neutralerStand(stand: Kartenstand): Kartenstand | null {
+  const { typ, sprache, jahr, einstellung: alt } = stand;
+  const { anlass, absender, eigenschaften, farben, schrift, kursiv, schnee, ort } = alt;
+  if (anlassZu(anlass).braucht === 'geburtstag' || fehltNoch(stand)) return null;
+  const hoehe = ort?.hoehe;
+  const zahlen = hoehe === undefined ? [] : alt.zahlen.filter((wahl) => 'id' in wahl && wahl.id === 'hoehe');
+  const vorgabe = standardFuer(anlass);
+  const szenen = alt.szenen.filter((id) => !istFreitext(id) && id !== 'fenster' && (id !== 'zahlen' || zahlen.length > 0));
+  return {
+    name: WOERTERBUCH[sprache].allgemeinName[anspracheVon(typ)],
+    typ, sprache, anschreiben: '', gruss: '', geburtstag: '',
+    einstellung: {
+      ...vorgabe,
+      absender, eigenschaften, farben, schrift, kursiv, schnee, zahlen,
+      szenen: szenen.length ? szenen : vorgabe.szenen,
+      spruch: Object.fromEntries(Object.entries(alt.spruch).filter(([id, wahl]) => szenen.includes(id) && !('text' in wahl))),
+      // Datum und Koordinaten verrieten Fremden, wann jemand wo war. Auch die Entfernung nach Hause fehlt: Sie träte sonst
+      // an die Stelle der Entfernung zum Empfänger.
+      ort: ort && { name: ort.name, region: ort.region, land: ort.land, ebene: ort.ebene, ...(hoehe !== undefined && { hoehe }) },
+    },
+    ...(jahr !== undefined && { jahr }),
+  };
 }
 
 /**

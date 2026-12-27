@@ -130,6 +130,8 @@ button, input, select, textarea { font: inherit; color: inherit; }
 @media (max-height: 30rem) and (min-width: 40rem) {
   .fuss { --links: calc(var(--stationen) * 21px + 23px); --rechts: 5rem; }
   .fuss-danke { --rechts: 9.5rem; }
+  /* „Enlace copiado“ braucht 6.1rem, mehr als die Striche einer Karte mit wenigen Seiten. */
+  .fuss-weiter { --links: max(var(--stationen) * 21px + 23px, 6.25rem + 22px); }
   .kleintext { min-height: 48px; padding: 0 var(--rechts) calc((48px - 1.3 * var(--klein)) / 2) var(--links); display: flex; flex-wrap: wrap; align-items: end; align-content: end; column-gap: 22px; }
   .klein + .klein { margin-top: 0; }
   .spruch span { display: inline-block; }
@@ -137,7 +139,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
   /* Das Formular deckt die ganze Breite, sonst schnitte seine linke Kante mitten durch das Plakat. */
   .rueckkanal { left: calc(-1 * (var(--rand) + var(--links))); padding-left: calc(var(--rand) + var(--links)); }
   .leiste { position: absolute; inset: auto var(--rand) calc(10px + env(safe-area-inset-bottom)); margin: 0; pointer-events: none; }
-  .knoepfe { pointer-events: auto; }
+  .leiste .knopf { pointer-events: auto; }
 }
 
 @media (prefers-reduced-motion: reduce) {
