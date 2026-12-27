@@ -13,6 +13,7 @@ import type { Tag } from '@/lib/zahlform';
 import { neuerEmpfaenger, type AnlegeStand } from './aktionen';
 import AntwortDialog from './AntwortDialog';
 import Kompaktliste from './Kompaktliste';
+import Sprachdialog, { type Sprachfrage } from './Sprachfrage';
 import Uebernehmen from './Uebernehmen';
 import {
   FILTER, fuehreFort, liesZeilen, nachGeburtstag, nimmAuf, startordnung, zaehle, zeigtGeburtstage,
@@ -109,6 +110,8 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
   const [ansicht, setAnsicht] = useState(() => beginne(empfaenger, heute));
   const [offen, setOffen] = useState<'' | 'neu' | 'uebernehmen'>('');
   const [gelesen, setGelesen] = useState<number | null>(null);
+  const [sprachfrage, setSprachfrage] = useState<Sprachfrage | null>(null);
+  const [sprachfehler, setSprachfehler] = useState('');
   const [spaltenplatz, setSpaltenplatz] = useState<HTMLDivElement | null>(null);
   const { zeilen, auswahl, aufnahme, erwartet, neueId } = ansicht;
   // Der Server kennt die Breite nicht. `null` heißt: noch offen, also weder Tabelle noch Liste.
@@ -205,10 +208,12 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
         </div>
       </div>
 
+      {sprachfehler && <p className="meldung" role="alert">{sprachfehler}</p>}
       {breit === null && <Platzhalter />}
-      {breit === true && <Tabelle zeilen={sichtbar} onLies={setGelesen} onNeuOrdnen={ordneNeu} spaltenplatz={spaltenplatz} geburtstage={geburtstage} />}
-      {breit === false && <Kompaktliste zeilen={sichtbar} onLies={setGelesen} />}
+      {breit === true && <Tabelle zeilen={sichtbar} onLies={setGelesen} onNeuOrdnen={ordneNeu} spaltenplatz={spaltenplatz} geburtstage={geburtstage} onFrage={setSprachfrage} onFehler={setSprachfehler} />}
+      {breit === false && <Kompaktliste zeilen={sichtbar} onLies={setGelesen} onFrage={setSprachfrage} onFehler={setSprachfehler} />}
       <AntwortDialog zeile={sichtbar.find(({ e }) => e.id === gelesen) ?? null} onSchliessen={() => setGelesen(null)} />
+      {sprachfrage && <Sprachdialog frage={sprachfrage} onSchliessen={() => setSprachfrage(null)} />}
     </>
   );
 }

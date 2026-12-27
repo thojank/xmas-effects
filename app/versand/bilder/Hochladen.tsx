@@ -1,9 +1,8 @@
 'use client';
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { leseBildname } from '@/lib/bild';
 import type { Vorratsbild } from '@/lib/bildspeicher';
-import { ladeHoch } from '@/lib/hochladen';
+import { UNLESBAR, ladeHoch, nameAusDatei } from '@/lib/hochladen';
 import { verkleinere } from '@/lib/verkleinern';
 
 type Stand = 'wartet' | 'verkleinert' | 'laedt' | 'fertig' | 'vorhanden' | 'unlesbar' | 'gescheitert';
@@ -24,11 +23,10 @@ const STANDTEXT: Readonly<Partial<Record<Stand, string>>> = {
   verkleinert: 'Wird verkleinert …',
   laedt: 'Wird hochgeladen …',
   fertig: 'Im Vorrat',
-  unlesbar: 'Der Browser kann diese Datei nicht lesen, HEIC bitte vorher als JPEG sichern.',
+  unlesbar: UNLESBAR,
 };
 
 const istOffen = ({ stand }: Auftrag) => stand === 'wartet' || stand === 'verkleinert' || stand === 'laedt';
-const ohneEndung = (dateiname: string) => dateiname.replace(/\.[^.]+$/, '');
 
 /** Ein Satz für alle Dateien zusammen. Vorleseprogramme lesen ihn bei jeder Änderung vor. */
 function zusammenfassung(auftraege: readonly Auftrag[]): string {
@@ -97,7 +95,7 @@ export default function Hochladen({ onBild }: { onBild: (bild: Vorratsbild) => b
   const nimm = (dateien: readonly File[]) => {
     if (dateien.length === 0) return;
     const neue = dateien.map((datei): Auftrag => ({
-      nr: naechsteNr.current++, name: leseBildname(ohneEndung(datei.name)) || 'Ohne Namen', datei, jpeg: null, stand: 'wartet', text: '',
+      nr: naechsteNr.current++, name: nameAusDatei(datei), datei, jpeg: null, stand: 'wartet', text: '',
     }));
     // Was fertig ist, macht der neuen Auswahl Platz. Gescheitertes bleibt, sonst ginge es unbemerkt verloren.
     setAuftraege((alle) => [...(alle.some(istOffen) ? alle : alle.filter(({ stand }) => stand === 'gescheitert')), ...neue]);

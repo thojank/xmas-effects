@@ -6,6 +6,11 @@ import type { Vorratsbild } from './bildspeicher';
 /** In ms. Reicht für 600 KB in einem schlechten Netz. Ohne Grenze hinge eine tote Verbindung für immer. */
 const GEDULD = 60_000;
 
+/** Der Name eines neuen Bilds: der Dateiname ohne Endung. */
+export const nameAusDatei = ({ name }: File) => leseBildname(name.replace(/\.[^.]+$/, '')) || 'Ohne Namen';
+
+export const UNLESBAR = 'Der Browser kann diese Datei nicht lesen, HEIC bitte vorher als JPEG sichern.';
+
 /** Was der Server sagt, wenn er das Bild nicht nimmt. */
 const ABLEHNUNG: Readonly<Record<number, string>> = {
   404: 'Du bist nicht mehr angemeldet. Bitte die Seite neu laden.',

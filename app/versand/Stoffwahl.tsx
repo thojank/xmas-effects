@@ -29,6 +29,7 @@ export default function Stoffwahl({ stand, ohneWahl, vorschlaege = KEINE_VORSCHL
     <div className="stoffwahl">
       <Gruppe
         titel="Gruß"
+        stelle="grusswort"
         hinweis={`Ein oder zwei Wörter, je höchstens ${STOFF_GRENZEN.grusswort} Zeichen. Einer gilt${ohneWahl ? `, ohne Wahl „${ohneWahl}“` : ''}.`}
         vorschlaege={vorschlaege.gruss}
         gewaehlt={grusswort ? [grusswort] : []}
@@ -51,6 +52,7 @@ export default function Stoffwahl({ stand, ohneWahl, vorschlaege = KEINE_VORSCHL
       />
       <Gruppe
         titel="Sätze"
+        stelle="saetze"
         hinweis="Angehakte Sätze stehen bei jeder Szene als Spruch zur Wahl."
         vorschlaege={vorschlaege.saetze}
         gewaehlt={saetze}
@@ -67,8 +69,10 @@ export default function Stoffwahl({ stand, ohneWahl, vorschlaege = KEINE_VORSCHL
 
 const KEINE: readonly Vorschlag[] = [];
 
-function Gruppe({ titel, hinweis, vorschlaege: erste, weitere = KEINE, gewaehlt, voll = false, lies, laenge, fehler, schalte }: {
+function Gruppe({ titel, stelle, hinweis, vorschlaege: erste, weitere = KEINE, gewaehlt, voll = false, lies, laenge, fehler, schalte }: {
   titel: string;
+  /** Name des Tippfelds für den Sprung aus dem Hinweis auf offene Texte. */
+  stelle?: string;
   hinweis: string;
   vorschlaege: readonly Vorschlag[];
   /** Eigene Gruppe am Ende der Vorschläge: Menschen vom selben Tag im selben Jahr. */
@@ -106,7 +110,7 @@ function Gruppe({ titel, hinweis, vorschlaege: erste, weitere = KEINE, gewaehlt,
           <ul role="list">{weitere.filter((v) => !erste.some((x) => x.text === v.text)).map(zeige)}</ul>
         </>
       )}
-      <Selbst titel={titel} laenge={laenge} lies={lies} fehler={fehler} gesperrt={voll} dazu={(text) => { merke(); schalte(text, true); }} />
+      <Selbst titel={titel} stelle={stelle} laenge={laenge} lies={lies} fehler={fehler} gesperrt={voll} dazu={(text) => { merke(); schalte(text, true); }} />
     </fieldset>
   );
 }
@@ -152,6 +156,7 @@ function Zahlengruppe({ wahl, zahlen, aendere }: { wahl: readonly Zahlwahl[]; za
       </ul>
       <Selbst
         titel="Zahlen"
+        stelle="zahlen"
         laenge={STOFF_GRENZEN.zahlZeile}
         lies={(text) => leseSatz(text, STOFF_GRENZEN.zahlZeile)}
         fehler={`Bitte höchstens ${STOFF_GRENZEN.zahlZeile} Zeichen.`}
@@ -183,8 +188,8 @@ function Haken({ an, gesperrt, schalte, children }: { an: boolean; gesperrt: boo
 }
 
 /** Feld für Eigenes. Was es ergänzt, steht danach angehakt in der Liste. */
-function Selbst({ titel, laenge, lies, fehler, gesperrt, dazu }: {
-  titel: string; laenge: number; lies: (text: string) => string; fehler: string; gesperrt: boolean; dazu: (text: string) => void;
+function Selbst({ titel, stelle, laenge, lies, fehler, gesperrt, dazu }: {
+  titel: string; stelle?: string; laenge: number; lies: (text: string) => string; fehler: string; gesperrt: boolean; dazu: (text: string) => void;
 }) {
   const [text, setText] = useState('');
   const [falsch, setFalsch] = useState(false);
@@ -207,6 +212,7 @@ function Selbst({ titel, laenge, lies, fehler, gesperrt, dazu }: {
     <div className="selbst">
       <input
         className="feld"
+        data-text={stelle}
         aria-label={`${titel}: selbst schreiben`}
         aria-invalid={falsch}
         aria-describedby={falsch ? id : undefined}

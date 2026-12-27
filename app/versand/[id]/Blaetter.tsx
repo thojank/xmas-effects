@@ -11,7 +11,7 @@ import {
 } from '@/lib/karte';
 import type { Wohnort } from '@/lib/ort';
 import { hatKursive } from '@/lib/schriften';
-import { ANREDEN, SPRACHEN, leseSprache, type Sprache } from '@/lib/sprache';
+import { ANREDEN, type Sprache } from '@/lib/sprache';
 import { spruecheIn } from '@/lib/sprueche';
 import type { Vorschlaege, Zahl } from '@/lib/stoff';
 import type { Typ } from '@/lib/typen';
@@ -20,7 +20,6 @@ import Absenderwahl from '../Absenderwahl';
 import Farbwahl from '../Farbwahl';
 import Freitextfelder from '../Freitextfelder';
 import Geburtstagsfeld from '../Geburtstagsfeld';
-import Fotoleser from '../Fotoleser';
 import Lagesuche from '../Lagesuche';
 import Ortsfelder, { type Ortsformular } from '../Ortsfelder';
 import Schriftwahl from '../Schriftwahl';
@@ -39,14 +38,12 @@ const schalte = (liste: string[], id: string) => (liste.includes(id) ? liste.fil
 
 const ortsgruss = (ort: Ortsformular) => (ort.ebene === 'region' && ort.region.trim() ? ort.region.trim() : ort.name.trim());
 
-export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, geburtstagsfeld, heute, zahlen, aendere, stelleEin, waehleTyp, waehleSprache, waehleAbsender, vorschlaege, pruefe, children }: {
+export function BlattAuftakt({ form, kartenname, typOffen, geburtstagsfeld, heute, zahlen, aendere, stelleEin, waehleTyp, waehleAbsender, vorschlaege, pruefe, children }: {
   form: Formular;
   /** Der Name, den die Vorschau zeigt. Nie leer, auch wenn das Feld es gerade ist. */
   kartenname: string;
   /** Gespeichert ist noch kein Typ, die Lücke bleibt deshalb wählbar. */
   typOffen: boolean;
-  /** Die Tabelle hat das Feld `Sprache`. */
-  sprachfeld: boolean;
   /** Die Tabelle hat das Feld `Geburtstag`. */
   geburtstagsfeld: boolean;
   heute: Required<Tag>;
@@ -55,7 +52,6 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, geburtsta
   aendere: (teil: Partial<Formular>) => void;
   stelleEin: StelleEin;
   waehleTyp: (typ: Typ) => void;
-  waehleSprache: (sprache: Sprache) => void;
   waehleAbsender: (absender: AbsenderId) => void;
   /** Ungeprüfte Vorschläge für die Auswahlliste. */
   vorschlaege?: Vorschlaege;
@@ -154,22 +150,6 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, geburtsta
               <option value="familie">Familie, also „{anrede.mehrere}“</option>
             </select>
           </label>
-          <label>Sprache der Karte
-            <select
-              className="feld"
-              value={form.sprache}
-              disabled={!sprachfeld}
-              aria-describedby="sprache-hinweis"
-              onChange={(ev) => waehleSprache(leseSprache(ev.target.value))}
-            >
-              {SPRACHEN.map(({ id, name }) => <option key={id} value={id}>{name}</option>)}
-            </select>
-            <small id="sprache-hinweis">
-              {sprachfeld
-                ? 'Gilt für alle festen Texte der Karte. Was du selbst tippst, bleibt, wie es ist.'
-                : 'Gesperrt: In Baserow fehlt das Feld „Sprache“. Bis dahin sind alle Karten deutsch.'}
-            </small>
-          </label>
           <label>Absender
             <Absenderwahl absender={einstellung.absender} aendere={waehleAbsender} hinweis="absender-hinweis" />
             <small id="absender-hinweis">
@@ -188,7 +168,7 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, geburtsta
             <Geburtstagsfeld wert={form.geburtstag} heute={heute} aendere={(geburtstag) => aendere({ geburtstag })} />
           )}
           <label className="breit">Stichworte, erscheinen auf der Karte
-            <input className="feld" autoComplete="off" placeholder="Mit Komma getrennt, höchstens acht" value={form.worte} onChange={(ev) => aendere({ worte: ev.target.value })} />
+            <input className="feld" data-text="worte" autoComplete="off" placeholder="Mit Komma getrennt, höchstens acht" value={form.worte} onChange={(ev) => aendere({ worte: ev.target.value })} />
           </label>
           <label className="breit">Notizen, nur für die KI
             <textarea className="feld" rows={3} maxLength={LAENGEN.notiz} value={einstellung.notiz} onChange={(ev) => stelleEin({ notiz: ev.target.value })} />
@@ -199,7 +179,7 @@ export function BlattAuftakt({ form, kartenname, typOffen, sprachfeld, geburtsta
   );
 }
 
-/** Alles zum Ort einer Karte: tippen, aus einem Foto lesen, die Lage suchen, Vorschläge holen, dazu der Wohnort des Empfängers. */
+/** Alles zum Ort einer Karte: tippen, die Lage suchen, Vorschläge holen, dazu der Wohnort des Empfängers. */
 export function Ortsblatt({ ort, stand, aendere, aendereWohnort, hole, gesperrt, kiAktiv }: {
   ort: Ortsformular;
   /** Der Stand, wie er gespeichert würde. */
@@ -215,7 +195,6 @@ export function Ortsblatt({ ort, stand, aendere, aendereWohnort, hole, gesperrt,
   return (
     <fieldset>
       <legend>Ort</legend>
-      <Fotoleser sprache={stand.sprache} aendere={aendere} />
       <Ortsfelder ort={ort} aendere={aendere} />
       <Lagesuche ort={ort} aendere={aendere} />
       <div className="unter-feld">
@@ -318,6 +297,7 @@ export function BlattAnschreiben({ text, nurLesen, aendere, verbessere, gesperrt
       <div>
         <textarea
           className="feld"
+          data-text="anschreiben"
           rows={5}
           maxLength={LAENGEN.anschreiben}
           aria-label="Anschreiben"
@@ -344,7 +324,7 @@ export function BlattAnschreiben({ text, nurLesen, aendere, verbessere, gesperrt
 /** Warum ein gewählter Stil auf der Karte fehlt. */
 function fehltWeil(id: string, bilder: boolean): string {
   if (id !== 'fenster') return 'fehlt auf der Karte, bis Zahlen gewählt sind';
-  return bilder ? 'fehlt auf der Karte, bis ein Bild gewählt ist' : 'fehlt auf der Karte, hier gibt es keinen Speicher für Bilder';
+  return bilder ? 'fehlt auf der Karte, bis ein Foto gewählt ist' : 'fehlt auf der Karte, hier gibt es keinen Speicher für Bilder';
 }
 
 export function BlattSzenen({ einstellung, sprache, zeigbar, bilder, station, stelleEin, melde, children }: {
@@ -358,7 +338,7 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, bilder, station, st
   station: string;
   stelleEin: StelleEin;
   melde: (text: string) => void;
-  /** Der Abschnitt „Bild“. Fehlt ohne Speicher. */
+  /** Was es an dieser Szene zum Foto zu sagen gibt. */
   children?: ReactNode;
 }) {
   const { szenen } = einstellung;
@@ -391,7 +371,7 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, bilder, station, st
     if (neu.includes(id)) stelleEin({ szenen: neu }, id);
     // Fällt die gezeigte Szene weg, rückt die nächste nach. So bleibt dieses Blatt stehen.
     else stelleEin({ szenen: neu }, id === station ? neu[Math.min(szenen.indexOf(id), neu.length - 1)] : undefined);
-    if (id === 'fenster' && bilder && einstellung.bild && !neu.includes(id)) melde('Ohne den Stil „Fenster“ erscheint das Bild nicht auf der Karte.');
+    if (id === 'fenster' && bilder && einstellung.bild && !neu.includes(id)) melde('Ohne den Stil „Fenster“ erscheint das Foto nicht auf der Karte.');
   };
 
   const schiebe = (i: number, j: number) => {
@@ -441,6 +421,7 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, bilder, station, st
           <div className="eigener-spruch">
             <input
               className="feld"
+              data-text={`spruch:${station}`}
               maxLength={LAENGEN.spruch}
               autoComplete="off"
               aria-label="Eigener Spruch für diese Szene"
@@ -516,6 +497,7 @@ export function BlattSchluss({ gruss, aendere }: { gruss: string; aendere: (grus
         <input
           id="gruss"
           className="feld"
+          data-text="gruss"
           maxLength={GRUSS_LAENGE}
           autoComplete="off"
           placeholder="Zum Beispiel: Bis bald an der Ostsee."

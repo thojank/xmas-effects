@@ -22,6 +22,11 @@ export type Bildart = (typeof BILDARTEN)[number]['id'];
 export type Kartenbild = {
   /** Name im Vorrat. Leer nur im Entwurf, siehe `leseBild`. */
   id: string;
+  /**
+   * Wie es im Vorrat hieß, als es gewählt wurde. Nur für die Gestaltung, damit sie dafür nicht den Vorrat lesen muss.
+   * Fehlt bei älteren Karten. Privat wie die ID: steht weder auf der Karte noch im Entwurf.
+   */
+  name?: string;
   /** Welcher Ausschnitt zu sehen ist: der Anteil des Überstands links und oben, je 0 bis 1. So passt er zu jedem Format. */
   punkt: { x: number; y: number };
   art: Bildart;
@@ -55,8 +60,10 @@ export function leseBild(roh: unknown, imEntwurf = false): Kartenbild | null {
   const id = imEntwurf ? '' : istBildId(roh.id) ? roh.id : null;
   if (id === null) return null;
   const punkt = istObjekt(roh.punkt) ? roh.punkt : {};
+  const name = imEntwurf ? '' : leseBildname(roh.name);
   return {
     id,
+    ...(name && { name }),
     punkt: { x: anteil(punkt.x), y: anteil(punkt.y) },
     art: BILDARTEN.find((art) => art.id === roh.art)?.id ?? 'raster',
   };

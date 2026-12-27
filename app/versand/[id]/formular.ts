@@ -1,7 +1,9 @@
 import type { AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
+import type { Kartenbild } from '@/lib/bild';
+import type { Uebersetzung } from '@/lib/eigentexte';
 import { ALTERSZAHLEN, ordneGeburtstag } from '@/lib/geburtstag';
-import { leseFreitext } from '@/lib/freitext';
+import { leseFreitext, leseZeilen } from '@/lib/freitext';
 import { leseWorte, ordneSpruch, ordneTag, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
 import { mitWohnort } from '@/lib/ort';
 import type { Sprache } from '@/lib/sprache';
@@ -96,9 +98,13 @@ export function mitAlter(f: Formular, alterZeigen: boolean, jahrgang: readonly s
   return mitStoff(neu, { zahlen: f.einstellung.zahlen.filter((wahl) => !('id' in wahl && ALTERSZAHLEN.includes(wahl.id))), worte: leseWorte(f.worte).filter((wort) => !jahrgang.includes(wort)) });
 }
 
-/** Setzt oder entfernt die Seite „Fenster“, ohne die anderen umzustellen. Neu kommt sie ans Ende, also vor den Schluss. */
+/**
+ * Setzt oder entfernt die Seite „Fenster“, ohne die anderen umzustellen. Neu kommt sie dorthin, wo der Anlass sie haben
+ * will: im Urlaub an den Anfang, sonst ans Ende, also vor den Schluss.
+ */
 function mitFenster({ anlass, szenen }: Pick<Einstellung, 'anlass' | 'szenen'>, soll: boolean): string[] {
-  if (soll) return szenen.includes('fenster') ? szenen : [...szenen, 'fenster'];
+  if (soll && szenen.includes('fenster')) return szenen;
+  if (soll) return anlassZu(anlass).fotoZuerst ? ['fenster', ...szenen] : [...szenen, 'fenster'];
   const ohne = szenen.filter((id) => id !== 'fenster');
   // War es die einzige Szene, gelten die Vorgaben des Anlasses. Ohne Szene gibt es keine Karte.
   return ohne.length ? ohne : [...anlassZu(anlass).szenen];
@@ -108,10 +114,18 @@ function mitFenster({ anlass, szenen }: Pick<Einstellung, 'anlass' | 'szenen'>, 
  * Wählt ein Bild aus dem Vorrat, `null` entfernt es. Mit dem Bild kommt und geht die Seite „Fenster“. Ein anderes Bild
  * beginnt in der Mitte, denn der alte Ausschnitt galt dem alten Motiv. Die Behandlung bleibt.
  */
-export function mitBild(f: Formular, id: string | null): Formular {
+export function mitBild(f: Formular, neu: Pick<Kartenbild, 'id' | 'name'> | null): Formular {
   const { bild: alt } = f.einstellung;
-  const bild = id === null ? null : alt?.id === id ? alt : { id, punkt: { x: 0.5, y: 0.5 }, art: alt?.art ?? 'raster' };
+  const bild: Kartenbild | null = neu && {
+    id: neu.id, ...(neu.name && { name: neu.name }),
+    ...(alt?.id === neu.id ? { punkt: alt.punkt, art: alt.art } : { punkt: { x: 0.5, y: 0.5 }, art: alt?.art ?? 'raster' }),
+  };
   return { ...f, einstellung: { ...f.einstellung, bild, szenen: mitFenster(f.einstellung, bild !== null) } };
+}
+
+/** Das Foto und seine Seite, wie sie in `von` sind. KI und Zufall ändern beides nie, also nimmt „Rückgängig“ es auch nicht weg. */
+export function mitFotoAus(f: Formular, { einstellung: { bild, szenen } }: Formular): Formular {
+  return { ...f, einstellung: { ...f.einstellung, bild, szenen: mitFenster(f.einstellung, szenen.includes('fenster')) } };
 }
 
 /**
@@ -144,4 +158,33 @@ export function mitVorschlag(f: Formular, gesendet: Kartenstand, vorschlag: Kart
   if (vorschlag.anschreiben !== gesendet.anschreiben) neu.anschreiben = vorschlag.anschreiben;
   if (vorschlag.gruss !== gesendet.gruss) neu.gruss = vorschlag.gruss;
   return neu;
+}
+
+/**
+ * Setzt Übersetzungen ein. Jede ersetzt nur genau den Text, der hinausging. Was während des Wartens geändert wurde, bleibt
+ * so stehen. Ein angehakter Satz wechselt auch dort, wo er als Spruch gewählt ist.
+ */
+export function mitUebersetzung(f: Formular, uebersetzung: Uebersetzung): Formular {
+  const neu = (stelle: string, text: string) => uebersetzung[stelle]?.find(({ alt }) => alt === text)?.neu ?? text;
+  const worte = leseWorte(f.worte);
+  const { einstellung: e } = f;
+  const einzeilig = (text: string) => text.trim().replace(/\s+/g, ' ');
+  return {
+    ...f,
+    anschreiben: neu('anschreiben', f.anschreiben.trim()),
+    gruss: neu('gruss', f.gruss.trim()),
+    worte: worte.some((wort) => neu('worte', wort) !== wort) ? worte.map((wort) => neu('worte', wort)).join(', ') : f.worte,
+    einstellung: {
+      ...e,
+      grusswort: neu('grusswort', e.grusswort),
+      saetze: [...new Set(e.saetze.map((satz) => neu('saetze', satz)))],
+      zahlen: e.zahlen.map((wahl) => ('text' in wahl ? { text: neu('zahlen', wahl.text) } : wahl)),
+      spruch: Object.fromEntries(Object.entries(e.spruch).map(([effekt, wahl]) => {
+        if (!('text' in wahl)) return [effekt, wahl];
+        const text = einzeilig(wahl.text);
+        return [effekt, { text: neu(`spruch:${effekt}`, neu('saetze', text)) }];
+      })),
+      freitext: Object.fromEntries(Object.entries(e.freitext).map(([id, zeilen]) => [id, zeilen.map((zeile) => neu(id, leseZeilen([zeile])[0] ?? zeile))])),
+    },
+  };
 }

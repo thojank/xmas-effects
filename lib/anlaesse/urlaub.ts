@@ -120,6 +120,7 @@ export const urlaub: AnlassEintrag = {
   spruchIds: SPRUCH_IDS,
   standardSpruch: { kranz: 'u-rundherum', worte: 'u-zaehlt', echo: 'u-von-weit', kugel: 'u-schneekugel', finden: 'u-angekommen', baum: 'u-hoch-hinaus', fenster: 'u-postkarte' },
   braucht: 'ort',
+  fotoZuerst: true,
   ki: { karte: 'Urlaubskarte' },
   stoff: {
     auftakt: ({ einstellung: { ort } }) => (ort ? ortsname(ort) : ''),

@@ -41,14 +41,29 @@ Wischen geht in beide Richtungen, am Rechner auch mit den Pfeiltasten. Nichts l�
 
 Jede Karte gibt es auf Deutsch, Englisch und Spanisch. Die Sprache gehört zum Empfänger, der Kurzlink bleibt `/<code>`.
 
-- Gewählt wird beim Anlegen und in der Gestaltung unter „Angaben“. Die Vorschau folgt sofort.
+- Gewählt wird beim Anlegen, danach im Kopf der Gestaltung, an jeder Station sichtbar, oder direkt in der Übersicht.
+- In der Gestaltung folgt die Vorschau sofort, der Link erst nach „Speichern“. In der Übersicht gilt die Wahl sofort. Hat die Karte eigene Texte, führt sie stattdessen in die Gestaltung, und gespeichert ist noch nichts.
+- Ist die Karte schon verschickt oder geöffnet, fragt die Seite vorher nach: Der Link zeigt danach die neue Sprache.
 - Übersetzt ist alles, was der Empfänger sieht oder hört: Gruß, Standard-Anschreiben, Sprüche, Standard-Stichworte, Hinweise, Knöpfe, Antwortformular, Absenderzeile, Titel und Beschreibung des Links, die Zeile im Vorschaubild und `lang`.
-- Was du selbst tippst, bleibt, wie es ist: eigenes Anschreiben, eigener Spruch, Gruß am Schluss und Stichworte.
+- Eigene Texte wechseln nicht von selbst, siehe „Eigene Texte nach einem Wechsel“.
 - Spanisch spricht mit „tú“ und „vosotros“ an, nie mit „usted“. Das große ẞ gibt es nur auf deutschen Karten.
 - Die Texte stehen je Sprache mit denselben Schlüsseln: was zu jedem Anlass gleich ist in `lib/woerterbuch.ts`, der Rest in `lib/anlaesse/`. Vorlage ist `docs/texte-v2.md`.
-- Voraussetzung ist das Feld `Sprache` in Baserow. Ohne das Feld bleiben alle Karten deutsch, die Wahl ist gesperrt, und die Versandseite nennt das fehlende Feld.
+- Voraussetzung ist das Feld `Sprache` in Baserow. Ohne das Feld bleiben alle Karten deutsch, die Wahl ist überall gesperrt, und die Versandseite nennt das fehlende Feld.
 - `NEXT_PUBLIC_ABSENDER` gilt nur für deutsche Karten. Englisch und Spanisch nehmen die Namenszeile aus dem Wörterbuch.
 - Die Versandseite selbst bleibt deutsch.
+
+### Eigene Texte nach einem Wechsel
+
+Eigener Text ist alles, was du getippt, angehakt oder von der KI übernommen hast: Anschreiben, Gruß am Schluss, eigene Sprüche, Sätze, Stichworte, Grußwort, getippte Zeilen unter „Zahlen“ und freie Seiten. Auch der Spruch einer abgewählten Szene zählt. Nach dem Wechsel nennt die Gestaltung jeden einzeln:
+
+- **Mit KI übersetzen** schickt alle offenen Texte in einer Anfrage los, siehe „KI“. Das Ergebnis steht zuerst nur in der Vorschau. „Rückgängig“ holt die alten Texte zurück, „Speichern“ macht es fest.
+- **Selbst ändern** führt zum Feld.
+- **Standardtext nehmen** gibt es beim Anschreiben. Auch das nimmt „Rückgängig“ zurück.
+- **So lassen** ist für Texte, die in beiden Sprachen stimmen, etwa ein Ortsname als Stichwort.
+
+Solange ein Text offen ist, wird nicht gespeichert. So entsteht keine gemischte Karte aus Versehen. Wechselst du zurück zur ersten Sprache, ist nichts mehr offen. Bei Listen und freien Seiten gilt ein Text als offen, bis jeder Eintrag geändert ist.
+
+Ort, Region und Land einer Urlaubskarte zählen als Namen: Sie bleiben, wie sie getippt sind, auch „Spanien“ auf einer englischen Karte. Ändern lassen sie sich im Reiter „Auftakt“. Welche Texte es gibt, steht in `lib/eigentexte.ts`.
 
 ## Anlässe
 
@@ -73,7 +88,7 @@ Der Filter „Geburtstag“ ordnet nach dem nächsten Geburtstag und zeigt dazu 
 
 ## Übersicht
 
-Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Liste. Kopf, Filter, Suche und Kurzlinks sind in beiden gleich. Die Liste nennt die Sprache nur, wenn sie nicht Deutsch ist.
+Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Liste. Kopf, Filter, Suche und Kurzlinks sind in beiden gleich. Die Sprache lässt sich in beiden direkt ändern, die Rückmeldung steht beim Feld.
 
 - **Filter**: Die sechs Zahlen im Kopf filtern nach Status. Sie zählen immer alle Empfänger des gewählten Anlasses, auch während einer Suche.
 - **Suche**: findet Teile von Name, Notiz und Antwort, dazu die Sprache ab drei Buchstaben vom Wortanfang, also „eng“ oder „Spanisch“. Groß- und Kleinschreibung zählt nicht. Suche und Filter wirken zusammen.
@@ -192,17 +207,17 @@ Greift eine der ersten beiden Sperren, nennt die Versandseite den Grund.
 
 ## Karte gestalten
 
-Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Beide wandern zusammen. Jede Änderung erscheint sofort in der Vorschau, der Link zeigt sie erst nach „Speichern“.
+Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Beide wandern zusammen. Jede Änderung erscheint sofort in der Vorschau, der Link zeigt sie erst nach „Speichern“. Die Sprache steht im Kopf neben Name und Status.
 
-- **Auftakt**: Farben, Schrift, Schnee und sieben Eigenschaften, dazu Name, Ansprache, Sprache, Absender, Link, Telefon, Stichworte und Notizen.
+- **Auftakt**: Farben, Schrift, Schnee und sieben Eigenschaften, dazu Name, Ansprache, Absender, Link, Telefon, Stichworte und Notizen.
   - Stichworte laufen auf der Karte in Textbaum, Kreis und Kugel mit.
   - Notizen sind nur für die KI. Sie stehen im Feld `Karte`, nicht im Feld `Notiz`.
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit Ansprache und Sprache.
 - **Szenen**: die Effekte stehen unten. Neue Karten beginnen mit allen sechs in der Reihenfolge Textbaum, Kreis, Echo, Kugel, Schwerkraft, Zusammenfinden. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
 - **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Die Liste steht in der Sprache der Karte. Fehlt ein gewählter Spruch in einer Sprache, zeigt die Karte den Spruch, der zum Effekt gehört. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
-- **Bild**: ein eigenes Foto in den Buchstaben, auf der Seite „Fenster“, siehe „Bild auf der Karte“.
+- **Foto**: ein eigenes Foto in den Buchstaben, auf der Seite „Fenster“. Gewählt wird es im Reiter „Auftakt“, siehe „Foto auf der Karte“.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
-- **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI. Änderungen von Hand nimmt es nicht zurück.
+- **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI, auch eine Übersetzung. Das Foto der Karte bleibt dabei. Änderungen von Hand nimmt es nicht zurück.
 
 ### Farben
 
@@ -263,7 +278,8 @@ Gelesen wird die Seite in `lib/tagesseite.ts` über die Schnittstelle der Wikipe
 Eine Urlaubskarte braucht einen Ort. Ohne ihn lässt sie sich nicht speichern, und statt des Kurzlinks steht in der Übersicht ein Hinweis. Groß im Auftakt steht der Ort oder die Region, darunter „Für …“ und eine Zeile mit Region, Land und Datum. Auch Seitentitel und Vorschaubild zeigen den Ort.
 
 - **Tippen** geht immer. Nur der Name muss sein.
-- **Aus einem Foto lesen**: Der Browser liest Koordinaten, Höhe und Tag aus dem Foto (`lib/fotodaten.ts`). Das Foto verlässt ihn nicht. Fehlen die Ortsdaten, sagt das Formular es.
+- **Aus dem Foto der Karte**: Wählst du oben unter „Foto“ ein neues Foto, liest der Browser Koordinaten, Höhe und Tag aus dem Original (`lib/fotodaten.ts`) und trägt sie als Vorschlag ein. Leere Felder füllt er gleich. Steht irgendwo schon etwas anderes, fragt das Formular vorher. Fehlen die Ortsdaten, sagt es das. Fotos aus dem Vorrat haben nie welche.
+- **Ohne Bildspeicher** heißt der Knopf „Ort aus einem Foto lesen“. Die Seite sagt dann, dass sie das Foto selbst nicht zeigen kann.
 - **Ortsname**: Mit den genauen Koordinaten fragt der Server einmal je Foto [Photon](https://photon.komoot.io) von komoot (`lib/ortsdienst.ts`). Der Dienst braucht keinen Schlüssel und erlaubt gelegentliche Anfragen. Die Daten stammen von OpenStreetMap (ODbL), das steht im Formular. Antwortet er nicht, wird getippt.
 - **Lage suchen**: Fehlen Breite und Länge, sucht der Knopf sie zum getippten Ort mit Region und Land. Übernommen wird nur die Lage. Name, Region und Land bleiben, wie sie getippt sind.
 - **Wohnort des Empfängers**, freiwillig: Ort tippen, „Suchen“ drücken, einen Treffer wählen. Auf der Karte steht davon nur die Entfernung, siehe unten.
@@ -290,7 +306,7 @@ Kennt die Schrift ein Zeichen des Orts nicht, sagt das Formular, welches.
 
 ### Eigene Bilder
 
-`/versand/bilder` ist der Vorrat eigener Fotos. Auf eine Karte kommt eines davon erst in ihrer Gestaltung, siehe „Bild auf der Karte“. Der Link steht in der Übersicht, sobald es einen Bildspeicher gibt.
+`/versand/bilder` ist der Vorrat eigener Fotos. Auf eine Karte kommt eines davon in ihrer Gestaltung, siehe „Foto auf der Karte“. Hier vorab hochladen musst du nicht. Unter jedem Bild stehen die Karten, die es nutzen, ein Klick auf den Namen öffnet die Gestaltung. Der Link steht in der Übersicht, sobald es einen Bildspeicher gibt.
 
 - **Hochladen**: eine oder mehrere Dateien, sie laufen nacheinander. Der Browser verkleinert jedes Foto auf höchstens 1600 px und zielt auf höchstens 400 KB. Ort, Kamera und alle anderen Fotodaten fallen dabei weg. Das Original verlässt das Gerät nicht.
 - **Prüfung**: Der Server nimmt nur Angemeldete und nur JPEG bis 600 KB und 1600 px. Trägt eine Datei noch Fotodaten, auch ein Farbprofil, lehnt er sie ab.
@@ -304,19 +320,26 @@ Wer den Link einer Karte hat, kann ihr Bild sehen, auch einzeln unter `/<code>/b
 
 **Speicher**: Auf Vercel liegen die Bilder in einem privaten Blob-Store, unter `vorrat/`. Ein Bild heißt nach der Prüfsumme seines Inhalts. Namen, Maße und Tage aller Bilder stehen zusammen in `vorrat/verzeichnis.json`. Diese Datei bitte nicht löschen: Die App baut sie zwar aus der Dateiliste neu auf, aber ohne Namen und Maße. Mit `npm run dev` liegt alles im Ordner `.bilder/` im Projekt, auch wenn `BLOB_STORE_ID` gesetzt ist. Er beginnt mit den drei gemeinfreien Testbildern aus dem Labor.
 
-**Kontingent**: Im Hobby-Tarif sind je Monat 2.000 teure Zugriffe (Schreiben, Auflisten) und 10.000 einfache (Lesen) frei, dazu 1 GB. Darüber sperrt Vercel den Store für 30 Tage. Ein neues Bild kostet zwei teure Zugriffe, Umbenennen, Löschen und Aufräumen je einen, die Seite zu öffnen ein Lesen. Übersicht, Linkvorschau und Karten ohne Bild fragen den Store nicht. Eine Karte mit Bild kostet je Browser ein Lesen, sobald jemand bis kurz vor die Seite „Fenster“ blättert, jeder weitere Besuch keines. In der Gestaltung kostet das Bild je Browser ein Lesen, die Auswahl zu öffnen eines dazu und eines je Bild, das dieser Browser noch nicht kennt. Der Ordner-Speicher schreibt jeden Zugriff nach `zugriffe.log`, dort lässt sich nachzählen.
+**Kontingent**: Im Hobby-Tarif sind je Monat 2.000 teure Zugriffe (Schreiben, Auflisten) und 10.000 einfache (Lesen) frei, dazu 1 GB. Darüber sperrt Vercel den Store für 30 Tage. Ein neues Bild kostet zwei teure Zugriffe, Umbenennen, Löschen und Aufräumen je einen, die Seite zu öffnen ein Lesen. Übersicht, Linkvorschau und Karten ohne Bild fragen den Store nicht. Eine Karte mit Bild kostet je Browser ein Lesen, sobald jemand bis kurz vor die Seite „Fenster“ blättert, jeder weitere Besuch keines. Die Gestaltung einer Karte mit Foto zu öffnen kostet je Browser ein Lesen, wegen des Vorschaubilds, ein gerade hochgeladenes dabei keines. „Aus meinen Bildern“ kostet ein Lesen dazu und eines je Bild, das dieser Browser noch nicht kennt. Vor dem Klick liest niemand den Vorrat. Der Ordner-Speicher schreibt jeden Zugriff nach `zugriffe.log`, dort lässt sich nachzählen.
 
-### Bild auf der Karte
+### Foto auf der Karte
 
-Eine Karte kann ein Bild aus dem Vorrat tragen. Es füllt die Buchstaben auf einer eigenen Seite, „Fenster“. Der Abschnitt „Bild“ steht bei den Szenen, vollständig an der Seite „Fenster“ und solange die Karte kein Bild hat. Ohne Bildspeicher gibt es ihn nicht, und Karten mit Bild zeigen die Seite „Fenster“ dann nicht.
+Eine Karte kann ein Foto tragen. Es füllt die Buchstaben auf einer eigenen Seite, „Fenster“. Dafür gibt es einen Abschnitt, „Foto“ im Reiter „Auftakt“, bei Urlaubskarten ganz oben:
 
-- **Bild wählen** zeigt den Vorrat. Hochladen geht dort auch, danach wählst du das neue Bild selbst aus. Mit dem ersten Bild kommt die Seite „Fenster“ dazu, vor dem Schluss. Unter „Ablauf“ lässt sie sich verschieben oder abwählen.
-- **Ausschnitt**: das Bild ziehen oder die beiden Regler nehmen. Ein Regler ist gesperrt, wenn das Bild in dieser Richtung ganz zu sehen ist. Der Ausschnitt gilt für den Ruhepunkt, dazwischen fährt das Bild langsam umher.
-- **Behandlung**: Raster (Punkte wie im Druck), Duoton (weiche Töne) oder Schwelle (zwei klare Flächen). Aus dem Foto kommt nur Helligkeit, die Farben sind die der Karte. Den schwächsten Ton hält die App auf Abstand zum Grund, er liegt aber unter 3 zu 1. Lesbar bleibt der Name, weil die Buchstaben groß sind.
-- **Bild entfernen** nimmt auch die Seite „Fenster“ von der Karte. Im Vorrat bleibt das Bild.
+- **Neues Foto**: Der Browser verkleinert es, legt es ohne Fotodaten im Vorrat ab und setzt es gleich auf die Karte. Blättern kannst du dabei weiter, nur „Speichern“ wartet, bis es angekommen oder abgebrochen ist.
+- **Aus meinen Bildern** zeigt den Vorrat. Diese Fotos haben keine Ortsdaten mehr, im Urlaub tippst du den Ort dann selbst.
+- **Seite „Fenster“**: Sie kommt mit dem Foto, im Urlaub gleich nach dem Anschreiben, sonst vor dem Schluss. Gibt es sie schon, bleibt sie, wo sie ist. Unter „Ablauf“ lässt sie sich verschieben oder abwählen.
+- **Das gewählte Foto** steht an jeder Station: Vorschaubild, Name, „Auf der Karte ansehen“, „Anderes Foto“ und „Foto entfernen“. Solange es nicht gespeichert ist, steht das dabei. Der Name wird mit der Karte gespeichert, bei älteren Karten steht dort „Foto aus deinen Bildern“.
+- **Ausschnitt**, an der Seite „Fenster“: das Bild ziehen oder die beiden Regler nehmen. Ein Regler ist gesperrt, wenn das Bild in dieser Richtung ganz zu sehen ist. Der Ausschnitt gilt für den Ruhepunkt, dazwischen fährt das Bild langsam umher.
+- **Behandlung**, ebenfalls dort: Raster (Punkte wie im Druck), Duoton (weiche Töne) oder Schwelle (zwei klare Flächen). Aus dem Foto kommt nur Helligkeit, die Farben sind die der Karte. Den schwächsten Ton hält die App auf Abstand zum Grund, er liegt aber unter 3 zu 1. Lesbar bleibt der Name, weil die Buchstaben groß sind.
+- **Foto entfernen** nimmt auch die Seite „Fenster“ von der Karte. Im Vorrat bleibt das Foto.
 - Der Link zeigt alles erst nach „Speichern“, die Vorschau sofort.
 
-**Beim Empfänger**: Den Zeichenkern und das Bild lädt nur eine Karte mit Bild, und erst an der Station vor dem Fenster. Kommt das Bild später, stehen zuerst volle Buchstaben da, und es blendet ein. Kommt es gar nicht, bleiben sie stehen, ohne Meldung. In der Konsole des Browsers steht dann trotzdem der Fehler der Anfrage. Linkvorschau und Miniatur zeigen nie ein Bild. Die ID des Bilds steht weder im Quelltext noch in einer Antwort an den Empfänger.
+**Datenschutz**: Das Original und seine Fotodaten bleiben im Browser. Gespeichert wird die verkleinerte Fassung, und wer den Link der Karte hat, kann sie sehen. Genaue Koordinaten gehen nur bei Urlaubskarten hinaus, einmal je Foto an Photon, für den Ortsnamen.
+
+Ohne Bildspeicher lässt sich kein Foto auf eine Karte setzen, und Karten mit Foto zeigen die Seite „Fenster“ dann nicht. Bei Urlaubskarten bleibt das Lesen des Orts.
+
+**Beim Empfänger**: Den Zeichenkern und das Bild lädt nur eine Karte mit Bild, und erst an der Station vor dem Fenster. Kommt das Bild später, stehen zuerst volle Buchstaben da, und es blendet ein. Kommt es gar nicht, bleiben sie stehen, ohne Meldung. In der Konsole des Browsers steht dann trotzdem der Fehler der Anfrage. Linkvorschau und Miniatur zeigen nie ein Bild. ID und Name des Bilds stehen weder im Quelltext noch in einer Antwort an den Empfänger.
 
 **Bild zurücknehmen**: Entfernst du es von der Karte und speicherst, antwortet `/<code>/bild` sofort mit 404. Auch wer es schon gesehen hat, bekommt es bei einem neuen Besuch nicht mehr. Löschst du es nur im Vorrat, sehen es Browser weiter, die es schon geladen haben. Auch die Gestaltung bemerkt das Fehlen in einem solchen Browser erst, wenn du die Auswahl öffnest.
 
@@ -334,7 +357,7 @@ Eine Karte kann ein Bild aus dem Vorrat tragen. Es füllt die Buchstaben auf ein
 | Freitext | Layout | Die eigenen Zeilen einer freien Seite. Eine Welle aus Stärke und Breite läuft hindurch. |
 | Fenster | Bahnen | Das Bild der Karte in den Buchstaben, langsam bewegt. Der Text ist der des Auftakts, im Urlaub also der Ort. Ein einzelnes Wort steht mehrfach da, wenn daneben Platz bleibt. |
 
-„Zahlen“ steht nur zur Wahl, wenn unter „Inhalte auswählen“ eine Zahl angehakt ist. In neuen Karten ist der Effekt aus. „Fenster“ gibt es nur auf Karten mit Bild.
+„Zahlen“ steht nur zur Wahl, wenn unter „Inhalte auswählen“ eine Zahl angehakt ist. In neuen Karten ist der Effekt aus. „Fenster“ gibt es nur auf Karten mit Foto.
 
 ### Musterbogen
 
@@ -365,15 +388,17 @@ Diese Knöpfe rufen ein Modell über OpenRouter auf. Es geht nur etwas hinaus, w
 | „KI ändern lassen“ | Szenen, Sprüche, Farben, Schrift, Eigenschaften, Stichworte, Anschreiben, Gruß | Name, Sprache, „dir“ oder „euch“, Link als Text, Notizen der Gestaltungsseite, der aktuelle Stand dieser Felder und deine Anweisung |
 | „Vorschläge zum Ort holen“ | nichts, füllt nur die Auswahl | Ort, Region und Land einer Urlaubskarte |
 | „Vorschläge zum Tag holen“ | nichts, füllt nur die Auswahl | Tag und Monat, Ansprache und der Text der Tagesseite, mit „Alter zeigen“ auch das Geburtsjahr |
+| „Mit KI übersetzen“ | nur die eigenen Texte, die nach einem Wechsel der Sprache noch offen sind | diese Texte, die Sprache, die Ansprache und die Wörter aus Name und Ort, die in den Texten vorkommen |
 | „Mit KI verbessern“ | nur das Anschreiben | das Anschreiben, die Sprache und „dir“ oder „euch“ |
 
 - Telefon, Kurzcode, der Wohnort des Empfängers und das Baserow-Feld `Notiz` gehen nie hinaus.
 - Den Link ruft die App nicht ab. Was das Modell über die Person wissen soll, gehört in die Notizen.
 - Ohne Anweisung macht die KI einen freien Vorschlag.
 - Das Ergebnis ist erst nach „Speichern“ fest. Unbrauchbare Antworten werden verworfen, dann bleibt alles, wie es war. Ist nur eine einzelne Farbe oder die Schrift ungültig, bleibt dort der bisherige Wert.
+- Eine Übersetzung prüft der Server je Text: Länge, Ansprache, Ich-Form, Alter und ob Namen stehen geblieben sind. Was nicht taugt, bleibt alt und offen.
 - Bei Anlässen mit Auswahl der Inhalte lässt „KI ändern lassen“ die Stichworte in Ruhe. Dort gilt nur, was angehakt ist.
 - Den Schalter für Schnee ändert die KI nicht.
-- Vom Bild und von der Seite „Fenster“ erfährt die KI nichts. Die Seite bleibt an ihrem Platz und behält ihren Spruch.
+- Vom Bild und von der Seite „Fenster“ erfährt die KI nichts. Die Seite bleibt an ihrem Platz und behält ihren Spruch. Nur beim Übersetzen geht ein eigener Spruch dieser Seite mit, ohne Hinweis auf das Bild.
 - Texte kommen in der Sprache der Karte zurück. Zur Wahl stehen der KI nur Sprüche, die es in dieser Sprache gibt.
 - `npm run ki:check -- --sprache=es` (auch `de`, `en`, `alle`) schickt die echten Aufträge mit erfundenen Namen los und gibt die Antworten zum Lesen aus. `--anlass=<id>` wählt den Anlass.
 

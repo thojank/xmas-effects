@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useId, useRef } from 'react';
+import Link from 'next/link';
 import type { Bildkarte } from './nutzung';
 
 /** Fragt nach, bevor ein Bild verschwindet, das auf Karten steht. Steht nur da, solange gefragt wird. */
@@ -22,7 +23,7 @@ export default function Loeschfrage({ name, karten, onLoeschen, onSchliessen }: 
         <h2 id={`${id}-titel`}>„{name}“ löschen?</h2>
         <div id={`${id}-text`} className="loeschfrage-text">
           <p>{karten.length === 1 ? 'Das Bild steht auf der Karte von:' : `Das Bild steht auf ${karten.length} Karten:`}</p>
-          <ul>{karten.map((karte) => <li key={karte.id}>{karte.name}</li>)}</ul>
+          <ul>{karten.map((karte) => <li key={karte.id}><Link href={`/versand/${karte.id}`} prefetch={false}>{karte.name}</Link></li>)}</ul>
           <p>Dort stehen dann volle Buchstaben ohne Bild. Das Bild lässt sich nicht zurückholen.</p>
         </div>
         <div className="tasten">
