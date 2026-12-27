@@ -12,6 +12,8 @@ const nextConfig = {
   outputFileTracingIncludes: {
     '/opengraph-image': VORSCHAU_DATEIEN,
     '/[code]/opengraph-image': VORSCHAU_DATEIEN,
+    // Der Stern statt `[marke]` aus demselben Grund wie unten bei den Miniaturen.
+    '/gruss/*/opengraph-image': VORSCHAU_DATEIEN,
     '/versand/muster/vorschaubild': VORSCHAU_DATEIEN,
     // Miniaturen lesen nur Umrisse (lib/namensplakat.ts). Der Stern statt `[id]`, weil eckige Klammern hier ein
     // Muster sind und nicht den Ordnernamen treffen.

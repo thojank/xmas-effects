@@ -7,6 +7,7 @@ Persönliche Weihnachtskarte im Browser: Plakate aus bewegter Schrift, ein Kurzl
 | Adresse | Zweck |
 |---|---|
 | `/` | Allgemeine Karte ohne Namen, in der Sprache des Browsers: Englisch, Spanisch, sonst Deutsch. Kein „Danke“, zählt nicht. |
+| `/gruss/<marke>` | Weitergeleitete Karte ohne Name, eigene Texte und Bild, siehe „Weiterleiten“. Kein „Danke“, zählt nicht. |
 | `/<code>` | Karte einer Person oder Familie, mit eigenem Vorschaubild für Messenger |
 | `/<code>/bild` | Das eigene Bild dieser Karte, für jeden mit ihrem Link. Ohne Bild, ohne die Seite „Fenster“ oder ohne Bildspeicher kommt 404. Zählt nie als Aufruf. |
 | `/fuer/<kuerzel>` | Alte Links. Leitet auf `/<code>` weiter. |
@@ -66,7 +67,7 @@ Auf der Karte:
 1. **Auftakt**: Der Name füllt das ganze Bild und bewegt sich sofort. Im Hochformat läuft er gedreht, im Querformat waagerecht. Ein Tipp, ein Wisch oder „Weiter“ führt weiter.
 2. **Anschreiben**: unser Text, darunter groß „Die Jankowskis“ und klein die Zeile mit unseren Namen.
 3. **Szenen**: je ein Effekt und ein Spruch.
-4. **Schluss**: der Absender als Plakat, darunter der Gruß, falls ausgefüllt, „Danke“ und „Nochmal“. Nach „Danke“ fragt die Karte „Magst du uns etwas zurückschreiben?“ und zeigt ein Textfeld, siehe „Antworten von der Karte“.
+4. **Schluss**: der Absender als Plakat, darunter der Gruß, falls ausgefüllt, „Weiterleiten“, „Danke“ und „Nochmal“. Nach „Danke“ fragt die Karte „Magst du uns etwas zurückschreiben?“ und zeigt ein Textfeld, siehe „Antworten von der Karte“.
 
 Wischen geht in beide Richtungen, am Rechner auch mit den Pfeiltasten. Nichts läuft von selbst weiter. Wer am Gerät reduzierte Bewegung eingestellt hat, sieht jedes Plakat als Standbild.
 
@@ -178,6 +179,7 @@ Mit ausgefülltem `BASEROW_TOKEN` arbeitet auch der lokale Start mit den echten 
 | `BASEROW_TABLE_PERSONEN`, `BASEROW_TABLE_AUSSENDUNGEN`, `BASEROW_TABLE_KARTEN` | Nummern der drei neuen Tabellen, bei `neu` mit Token Pflicht. Fehlt eine, zeigt die App einen Fehler und nie Beispieldaten. |
 | `BASEROW_TOKEN_UMZUG` | Zweites Token, nur für `npm run umzug`: nur Lesen, nur für die Tabelle der Grüße. Steht allein in `.env.local`, **nie in Vercel**. |
 | `VERSAND_CODE` | Zugangscode für `/versand`. Fehlt er, ist die Seite lokal offen und im Betrieb gesperrt. |
+| `WEITERLEITEN_SCHLUESSEL` | Schlüssel für die Links zum Weiterleiten, ein langer Zufallswert, etwa aus `openssl rand -hex 32`. In Vercel für Production **und** Preview, mit demselben Wert. Sicher aufbewahren: Ändert er sich, zeigen alle bis dahin geteilten Links „Nicht gefunden“. Fehlt er bei echten Daten, erscheint der Knopf nicht. |
 | `NEXT_PUBLIC_BASIS_URL` | Öffentliche Adresse, Anfang aller Kurzlinks |
 | `NEXT_PUBLIC_ABSENDER` | Namenszeile auf deutschen Karten. Fehlt sie, gilt „Die Jankowskis: Claudia, Thorsten, Arthur, Richard“. |
 | `OPENROUTER_API_KEY` | Schlüssel für die KI, freiwillig. Fehlt er, sind nur die KI-Knöpfe gesperrt. |
@@ -283,6 +285,18 @@ Wer am Schluss „Danke“ tippt, kann bis zu 280 Zeichen zurückschreiben. Die 
 - Die Karte zeigt eine gespeicherte Antwort nie wieder an, auch nicht im Quelltext.
 - In der Vorschau (`?vorschau=1` und auf der Gestaltungsseite) erscheint das Textfeld, es wird aber nichts gesendet.
 - Die erste Zeile im Feld gehört der App: Zeitpunkt und die Schreibvorgänge der letzten Stunde. Bitte nicht ändern, der Text darunter lässt sich in Baserow bearbeiten oder löschen.
+
+## Weiterleiten
+
+Am Schluss von Weihnachts- und Urlaubskarten steht „Weiterleiten“. Ein Tipp öffnet das Teilen-Menü des Geräts, ohne ein solches Menü wird der Link kopiert.
+
+- Geteilt wird `/gruss/<marke>`, eine neutrale Fassung mit demselben Anlass, Absender und Aussehen und in derselben Sprache. Name, eigene Texte, Stichworte, freie Seiten und Bild fehlen, auch im Quelltext und in der Linkvorschau. Was hinein darf, steht in `neutralerStand()` in `lib/karte.ts`.
+- Auf Urlaubskarten bleiben Ort, Region, Land und Höhe. Datum, Koordinaten und Entfernungen fehlen.
+- Geburtstagskarten und Urlaubskarten ohne Ort haben den Knopf nicht.
+- Die neutrale Fassung zählt nichts, hat kein „Danke“ und kein Textfeld. Die Übersicht erfährt vom Weiterleiten nichts.
+- Sie zeigt immer den Stand der persönlichen Karte. Ist die gelöscht, führt auch der geteilte Link zu „Nicht gefunden“.
+- `<marke>` ist das verschlüsselte Kürzel (`lib/weitergabe.ts`). Der Link gilt deshalb in beiden Datenmodellen, solange `WEITERLEITEN_SCHLUESSEL` gleich bleibt.
+- In der Vorschau der Versandseite ist der Knopf zu sehen, teilt und kopiert aber nichts.
 
 ## Kurzlinks und alte Links
 

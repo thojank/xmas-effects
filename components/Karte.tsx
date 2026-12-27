@@ -27,6 +27,8 @@ type Props = {
   ab?: string;
   /** Woher das Bild für „Fenster“ kommt. Fehlt ohne Bild und bei einem Entwurf, dann schickt es die Versandseite. */
   bildadresse?: string;
+  /** Pfad und Titel der neutralen Fassung. Fehlt bei Karten, die sich nicht weiterleiten lassen. */
+  weiterleitung?: { pfad: string; titel: string };
 };
 
 /** Als Wisch zählt nur eine kurze, klar waagerechte Bewegung. Langsames Rühren gehört den Effekten. */
@@ -102,6 +104,9 @@ function melde(pfad: '/api/geoeffnet' | '/api/danke', code: string) {
   });
 }
 
+/** So lange in Millisekunden heißt der Knopf nach dem Kopieren „Link kopiert“. */
+const KOPIERT_ZEIGEN = 3000;
+
 /** Ab so wenigen freien Zeichen nennt das Textfeld den Rest. */
 const REST_ZEIGEN = 40;
 
@@ -114,7 +119,7 @@ function stationenVon(karte: KartenDaten) {
   return ['auftakt', 'anschreiben', ...karte.szenen.map((s) => s.effekt), 'schluss'];
 }
 
-export default function Karte({ karte: geladen, code, vorschau = false, rueckkanal = false, ab, bildadresse }: Props) {
+export default function Karte({ karte: geladen, code, vorschau = false, rueckkanal = false, ab, bildadresse, weiterleitung }: Props) {
   // Ungespeicherter Stand der Versandseite, nur in der Vorschau.
   const [entwurf, setEntwurf] = useState<KartenDaten | null>(null);
   const karte = entwurf ?? geladen;
@@ -129,6 +134,8 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const [nachricht, setNachricht] = useState('');
   const [sendung, setSendung] = useState<'offen' | 'sendet' | 'angekommen'>('offen');
   const [stoerung, setStoerung] = useState('');
+  const [kopiert, setKopiert] = useState(false);
+  const teilt = useRef(false);
   const dankzeile = useRef<HTMLParagraphElement>(null);
   const flaeche = useRef<HTMLElement>(null);
   const leinwand = useRef<HTMLCanvasElement>(null);
@@ -232,6 +239,49 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
     setGedankt(true);
     if (code) melde('/api/danke', code);
   };
+
+  const teile = async ({ pfad, titel }: NonNullable<Props['weiterleitung']>) => {
+    // In der Vorschau geht nichts hinaus, wie bei „Danke“.
+    if (vorschau) {
+      setKopiert(true);
+      return;
+    }
+    const url = new URL(pfad, window.location.origin).href;
+    // Vor `share` darf nichts warten: iOS öffnet das Menü nur unmittelbar nach dem Tipp.
+    if (typeof navigator.share === 'function') {
+      try {
+        await navigator.share({ title: titel, url });
+        return;
+      } catch (fehler) {
+        // Wer das Menü schließt, wollte nicht teilen. Bei allem anderen hilft das Kopieren.
+        if (fehler instanceof DOMException && fehler.name === 'AbortError') return;
+      }
+    }
+    try {
+      await navigator.clipboard.writeText(url);
+      setKopiert(true);
+    } catch {
+      // Ohne Zwischenablage, etwa im Browser mancher Apps, lässt sich der Link hier von Hand markieren.
+      window.prompt(w.linkfenster, url);
+    }
+  };
+
+  const leiteWeiter = async () => {
+    // Ein zweites Menü lehnt der Browser ab, solange das erste offen ist. Daraus darf kein Kopieren werden.
+    if (!weiterleitung || teilt.current) return;
+    teilt.current = true;
+    try {
+      await teile(weiterleitung);
+    } finally {
+      teilt.current = false;
+    }
+  };
+
+  useEffect(() => {
+    if (!kopiert) return;
+    const frist = setTimeout(() => setKopiert(false), KOPIERT_ZEIGEN);
+    return () => clearTimeout(frist);
+  }, [kopiert]);
 
   const sende = async (ev: FormEvent) => {
     ev.preventDefault();
@@ -631,6 +681,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const nr = stationen.indexOf(station);
   const amSchluss = station === 'schluss';
   const imBrief = station === 'anschreiben';
+  const mitWeiter = amSchluss && weiterleitung !== undefined;
   const mitDanke = amSchluss && (Boolean(code) || vorschau);
   const schreibt = mitDanke && rueckkanal && gedankt && sendung !== 'angekommen';
   const dankText = !gedankt ? '' : sendung === 'angekommen' ? fuelle(w.dank.angekommen, { name }) : rueckkanal ? karte.rueckfrage : karte.dank;
@@ -670,7 +721,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
     >
       <canvas ref={leinwand} className="leinwand" aria-hidden="true" />
 
-      <div ref={fuss} className={`fuss${imBrief ? ' fuss-brief' : ''}${mitDanke ? ' fuss-danke' : ''}`}>
+      <div ref={fuss} className={`fuss${imBrief ? ' fuss-brief' : ''}${mitDanke ? ' fuss-danke' : ''}${mitWeiter ? ' fuss-weiter' : ''}`}>
         {/* Die Zeile hält ihren Platz von Anfang an frei: Für den Dank allein verschiebt sich nichts. Der Rückkanal
             wächst aus ihr nach oben über den Fuß hinaus. `messe` nimmt sein Maß, und das Schlussplakat macht ihm
             Platz, statt verdeckt zu werden. */}
@@ -735,9 +786,18 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
           </div>
         </div>
         <div className="leiste">
-          <span className="weg" aria-hidden="true">
-            {stationen.map((id) => <i key={id} className={id === station ? 'an' : ''} />)}
-          </span>
+          {/* Am Schluss steht „Weiterleiten“ an der Stelle der Striche. Alles zusammen passt auf schmale Handys nicht,
+              und eine eigene Zeile nähme dem Schlussplakat Platz. */}
+          {mitWeiter ? (
+            <>
+              <button className="knopf" onClick={leiteWeiter}>{kopiert ? w.knopf.kopiert : w.knopf.weiterleiten}</button>
+              <span className="nur-vorleser" role="status">{kopiert ? w.knopf.kopiert : ''}</span>
+            </>
+          ) : (
+            <span className="weg" aria-hidden="true">
+              {stationen.map((id) => <i key={id} className={id === station ? 'an' : ''} />)}
+            </span>
+          )}
           <span className="knoepfe">
             {mitDanke && <button className="knopf" aria-disabled={gedankt} onClick={danke}>{w.knopf.danke}</button>}
             {/* Ein einziger Knopf für alle Stationen, damit er beim Wechsel den Tastaturfokus behält. Rechts
