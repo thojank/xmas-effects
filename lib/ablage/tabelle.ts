@@ -14,7 +14,8 @@ export type Tabellenzugriff = {
   finde(feld: string, wert: string): Promise<Rohzeile[]>;
   /** Ein Stapel, höchstens 200. Ganz oder gar nicht, außer die Antwort geht verloren. */
   legeAn(felder: Rohfelder[]): Promise<Rohzeile[]>;
-  aendere(id: number, felder: Rohfelder): Promise<void>;
+  /** Liefert die ganze Zeile, wie sie nach dem Schreiben dasteht. `null` heißt: Es gab nichts zu schreiben. */
+  aendere(id: number, felder: Rohfelder): Promise<Rohzeile | null>;
   /** Ein Stapel, höchstens 200. Fehlt eine der Zeilen, bleibt alles stehen. */
   loesche(ids: number[]): Promise<void>;
   /** Löscht nichts. Wirft mit dem Namen der Tabelle, wenn das Recht fehlt. */
@@ -78,6 +79,7 @@ export class Ablagefehler extends Error {
 
 const ZEILE_FEHLT = 'ERROR_ROW_DOES_NOT_EXIST';
 const TABELLE_FEHLT = 'ERROR_TABLE_DOES_NOT_EXIST';
+const SEITE_FEHLT = 'ERROR_INVALID_PAGE';
 
 /** Diese Codes kommen auch mit 401, betreffen aber die verknüpfte Tabelle oder das Token selbst. */
 const VERWEIS_GESPERRT: readonly string[] = ['ERROR_NO_PERMISSION_TO_LINKED_TABLE', 'ERROR_CANNOT_READ_LINKED_TABLE'];
@@ -262,15 +264,40 @@ export function baserowTabelle(name: Tabellenname, { adresse, token, nummer }: B
     return liste.map((zeile) => leseZeile(zeile, auftrag));
   }
 
-  async function leseSeiten(filter = ''): Promise<Rohzeile[]> {
+  /**
+   * Alle Seiten einmal. `null` heißt: Die Tabelle hat sich dabei verändert. Kommt beim Blättern eine Zeile dazu oder fällt
+   * eine weg, verrutschen die Seiten, und eine Zeile fehlt oder kommt doppelt.
+   *
+   * Die Summe am Ende allein genügt nicht: Fällt vorn eine Zeile weg, fehlt eine andere, und beide Zahlen stimmen wieder
+   * überein. Deshalb muss Baserow auch auf jeder Seite dieselbe Zahl melden.
+   */
+  async function leseEinmal(filter: string): Promise<Rohzeile[] | null> {
     const zeilen: Rohzeile[] = [];
+    let gemeldet: number | undefined;
     for (let seite = 1; seite <= SEITEN; seite += 1) {
       const auftrag: Auftrag = { vorgang: 'Lesen', methode: 'GET', pfad: `?user_field_names=true&size=${STAPEL}&page=${seite}${filter}` };
-      const daten = await frage(auftrag);
+      let daten: unknown;
+      try {
+        daten = await frage(auftrag);
+      } catch (fehler) {
+        // Die vorige Seite nannte noch eine nächste. Inzwischen sind ihre Zeilen weg.
+        if (seite > 1 && fehler instanceof Ablagefehler && fehler.code === SEITE_FEHLT) return null;
+        throw fehler;
+      }
       zeilen.push(...leseZeilen(daten, 'results', auftrag));
-      if (!istObjekt(daten) || !daten.next) return zeilen;
+      if (!istObjekt(daten) || typeof daten.count !== 'number') throw ohneAntwort(auftrag);
+      gemeldet ??= daten.count;
+      if (daten.count !== gemeldet) return null;
+      if (!daten.next) return new Set(zeilen.map(({ id }) => id)).size === gemeldet ? zeilen : null;
     }
     throw new Ablagefehler(`Die Baserow-Tabelle „${TABELLEN[name].titel}“ hat mehr als ${SEITEN * STAPEL} Zeilen.`);
+  }
+
+  /** Eine übersehene Zeile gälte als gelöscht, ihr Code als frei und ihr Bild als ungenutzt. Dann lieber gar keine Liste. */
+  async function leseSeiten(filter = ''): Promise<Rohzeile[]> {
+    const zeilen = await leseEinmal(filter) ?? await leseEinmal(filter);
+    if (!zeilen) throw new Ablagefehler(`Die Baserow-Tabelle „${TABELLEN[name].titel}“ hat sich beim Lesen zweimal verändert. Bitte gleich noch einmal versuchen.`);
+    return zeilen;
   }
 
   return {
@@ -313,10 +340,11 @@ export function baserowTabelle(name: Tabellenname, { adresse, token, nummer }: B
     async aendere(id, felder) {
       pruefeNummern([id]);
       const gesendet = Object.keys(felder);
-      if (!gesendet.length) return;
+      if (!gesendet.length) return null;
       const auftrag: Auftrag = { vorgang: 'Ändern', methode: 'PATCH', pfad: `${id}/?user_field_names=true`, zeilen: [id], inhalt: felder };
       const zeile = leseZeile(await frage(auftrag), auftrag);
       pruefeFelder(name, gesendet, (feld) => feld in zeile);
+      return zeile;
     },
 
     async loesche(ids) {
@@ -417,10 +445,12 @@ export function speicherTabelle(name: Tabellenname, start: readonly Rohzeile[]):
 
     async aendere(id, felder) {
       pruefeNummern([id]);
-      if (!Object.keys(felder).length) return;
+      if (!Object.keys(felder).length) return null;
       verlange('Ändern', [id]);
-      tabelle.zeilen.set(id, { ...tabelle.zeilen.get(id), ...nimmFelder(name, felder) });
+      const danach = { ...tabelle.zeilen.get(id), ...nimmFelder(name, felder) };
+      tabelle.zeilen.set(id, danach);
       pruefeFelder(name, Object.keys(felder), kenntFeld);
+      return zeige(id, danach);
     },
 
     async loesche(ids) {
@@ -447,8 +477,8 @@ export type Zeilenablage<T extends { id: number }> = {
   eine(id: number): Promise<T | null>;
   /** Liefert die Nummer der neuen Zeile. */
   legeAn(neu: Partial<Omit<T, 'id'>>): Promise<number>;
-  /** Schreibt nur, was angegeben ist. */
-  aendere(id: number, teil: Partial<Omit<T, 'id'>>): Promise<void>;
+  /** Schreibt nur, was angegeben ist. Liefert die ganze Zeile danach, `null` heißt: Es gab nichts zu schreiben. */
+  aendere(id: number, teil: Partial<Omit<T, 'id'>>): Promise<T | null>;
   /** Gelingt auch, wenn die Zeile schon weg ist. */
   loesche(id: number): Promise<void>;
   pruefeLoeschrecht(): Promise<void>;
@@ -482,7 +512,10 @@ export function zeilenablage<T extends { id: number }>(name: Tabellenname, zugri
       }
     },
 
-    aendere: (id, teil) => zugriff.aendere(id, felderAus(teil)),
+    async aendere(id, teil) {
+      const zeile = await zugriff.aendere(id, felderAus(teil));
+      return zeile && ausFeldern(zeile.id, zeile);
+    },
 
     async loesche(id) {
       try {

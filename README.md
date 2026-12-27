@@ -40,7 +40,7 @@ Im neuen Modell heißt:
 - **Aussendung**: wofür geschrieben wird, etwa „Weihnachten 2027“. Ihre **Grundgestaltung** gibt jeder Karte Farben, Schrift, Seiten und Texte vor. Eigene Texte gelten nur für Karten in derselben Sprache.
 - **Karte**: eine Person in einer Aussendung, mit eigenem Kurzlink, Status und Antwort. Was an ihr anders ist als in der Grundgestaltung, ist eine **Abweichung** und lässt sich in „Karte gestalten“ zurücksetzen.
 - **Offene Karte**: weder verschickt noch geöffnet. Sie folgt der Person und der Grundgestaltung.
-- **Feste Karte**: verschickt oder geöffnet. Sie trägt alles, was sie zeigt, selbst und ändert sich nur noch bewusst über „Karte gestalten“. Nimmst du „Verschickt“ zurück und hat sie niemand geöffnet, ist sie wieder offen.
+- **Feste Karte**: verschickt oder geöffnet. Sie trägt alles, was sie zeigt, selbst und ändert sich nur noch bewusst über „Karte gestalten“. Nimmst du „Verschickt“ zurück und hat sie niemand geöffnet, ist sie wieder offen. Öffnet sie der Empfänger im selben Moment, bleibt sie fest, so wie er sie gesehen hat.
 
 Diese README beschreibt den Alltag im alten Modell. Was im neuen anders ist, steht jeweils dabei. Den Wechsel führt `docs/umschalten-personen-karten.md` Schritt für Schritt, die Regeln für den Adress-Skill stehen in `docs/regeln-adress-skill.md`. Beide Modelle bleiben im Code, bis die alte Tabelle ausgedient hat.
 
@@ -133,7 +133,7 @@ Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Li
 Nur im neuen Datenmodell:
 
 - **Aussendung** als Filter und Spalte. `/versand?aussendung=<id>` öffnet die Übersicht gleich gefiltert.
-- **Löschen …** je Karte, mit Rückfrage. Die Person bleibt.
+- **Löschen …** je Karte, mit Rückfrage. Die Person bleibt. Wurde die Karte seit dem Laden verschickt, geöffnet oder beantwortet, löscht die App nichts und fragt mit dem neuen Stand noch einmal.
 - **Hinweise** an der Karte: „Karte steht fest“, „archiviert“, „ohne Person“, „ohne Aussendung“ und „nicht lesbar“. Die letzten drei heißen, dass in Baserow etwas fehlt oder beschädigt ist.
 - Unter der Überschrift steht klein, dass das neue Modell läuft.
 
@@ -152,7 +152,7 @@ Nur im neuen Datenmodell.
 - **Angaben ändern**: auf der Seite der Person. Vor dem Speichern steht dort, auf wie viele offene Karten es wirkt und wie viele verschickte bleiben, wie sie sind.
 - **Gleiche Namen** sind erlaubt. Beim Anlegen nennt die App vorhandene Personen mit demselben Namen und fragt nach. Zwei Personen nachträglich zusammenlegen kann sie nicht.
 - **Archivieren** nimmt eine Person aus jeder Auswahl und aus den Geburtstagen. Ihre Links gehen weiter, Antworten kommen weiter an. „Zurückholen“ macht es rückgängig.
-- **Endgültig löschen …** gibt es nur bei archivierten Personen. Es löscht die Person, ihre Karten und ihre Antworten. Der Dialog nennt vorher die Zahlen. Kommt währenddessen eine Karte oder eine Antwort dazu, löscht die App nichts und fragt neu.
+- **Endgültig löschen …** gibt es nur bei archivierten Personen. Es löscht die Person, ihre Karten und ihre Antworten. Der Dialog nennt vorher die Zahlen. Kommt währenddessen eine Karte, ein verschickter Link oder eine Antwort dazu, löscht die App nichts und fragt neu. Ist inzwischen weniger da, gilt die Zustimmung weiter.
 - **Gelöschtes** liegt in Baserow noch drei Tage im Papierkorb. Die App holt nichts zurück. Bilder bleiben im Vorrat.
 - **Zweite Karte in derselben Aussendung**: geht nach Rückfrage. „Alle wählen“ lässt Personen aus, die schon eine haben.
 - **Feste Karte und geänderte Person**: „Karte gestalten“ zeigt die Unterschiede und bietet „Angaben der Person übernehmen“ an. Beim Empfänger ändert sich erst mit „Speichern“ etwas.
@@ -310,7 +310,7 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit Ansprache und Sprache.
 - **Szenen**: die Effekte stehen unten. Neue Karten beginnen mit allen sechs in der Reihenfolge Textbaum, Kreis, Echo, Kugel, Schwerkraft, Zusammenfinden. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
 - **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Die Liste steht in der Sprache der Karte. Fehlt ein gewählter Spruch in einer Sprache, zeigt die Karte den Spruch, der zum Effekt gehört. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
-- **Im neuen Datenmodell** stehen Name, Ansprache, Link, Telefon und Geburtstag nur zum Lesen da, mit einem Link zur Person. Dazu nennt die Seite, was von der Grundgestaltung abweicht. Bei einer festen Karte steht oben „Diese Karte ist verschickt. Speichern ändert sie auch beim Empfänger.“
+- **Im neuen Datenmodell** stehen Name, Ansprache, Link, Telefon und Geburtstag nur zum Lesen da, mit einem Link zur Person. Dazu nennt die Seite, was von der Grundgestaltung abweicht. Bei einer festen Karte steht oben „Diese Karte ist verschickt. Speichern ändert sie auch beim Empfänger.“ Wird sie fest, während das Speichern läuft, sagt die Seite das: Die Änderung ist dann gespeichert, der Link zeigt sie aber erst nach einem zweiten „Speichern“.
 - **Foto**: ein eigenes Foto in den Buchstaben, auf der Seite „Fenster“. Gewählt wird es im Reiter „Auftakt“, siehe „Foto auf der Karte“.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
 - **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI, auch eine Übersetzung. Das Foto der Karte bleibt dabei. Änderungen von Hand nimmt es nicht zurück.
@@ -409,7 +409,8 @@ Kennt die Schrift ein Zeichen des Orts nicht, sagt das Formular, welches.
 - **HEIC** und andere Formate gehen nur, wenn der Browser sie lesen kann. Sonst steht das bei der Datei, und die übrigen laufen weiter.
 - **Doppelte**: Dasselbe Foto aus demselben Browser ergibt einen Eintrag, Name und Tag des ersten bleiben. Verschiedene Browser verkleinern verschieden, dann entstehen zwei.
 - **Löschen** fragt nach, wenn eine Karte das Bild nutzt, und nennt die Namen. **Aufräumen** zeigt erst alle Bilder ohne Karte und löscht sie nach einem zweiten Klick. Ist die Tabelle nicht lesbar, wird nichts gelöscht. Zurückholen lässt sich kein Bild.
-- **Im neuen Datenmodell** zählen auch die Bilder in Grundgestaltungen und in festen Karten als benutzt.
+- **Im neuen Datenmodell** zählen auch die Bilder in Grundgestaltungen und in festen Karten als benutzt. Die alte Tabelle prüft die App nicht: Ein Bild, das nur sie noch nutzt, würde nach einem Rückweg fehlen. Darauf weisen „Aufräumen“ und jedes Löschen hin, deshalb fragt Löschen hier auch bei ungenutzten Bildern nach.
+- **Frisch hochgeladen**, nur im neuen Datenmodell: „Aufräumen“ lässt Bilder von gestern und heute stehen. Ein neues Foto steht erst nach „Speichern“ auf einer Karte und kann in einem anderen Fenster noch darauf warten. Der Vorrat kennt nur den Tag, so sind es immer mindestens 24 Stunden. Nicht geschützt ist ein älteres Bild, das gerade jemand aus dem Vorrat gewählt, aber noch nicht gespeichert hat. Einzeln löschen lässt sich auch ein frisches.
 - **Leerer Name**, nur im alten Datenmodell: Eine Zeile ohne `Name` zählt nicht als Karte. Leert jemand in Baserow den Namen, gilt ihr Bild als ungenutzt.
 - „Karte für 2027“ und „Empfänger übernehmen“ nehmen das Bild nicht mit.
 
@@ -417,7 +418,7 @@ Wer den Link einer Karte hat, kann ihr Bild sehen, auch einzeln unter `/<code>/b
 
 **Speicher**: Auf Vercel liegen die Bilder in einem privaten Blob-Store, unter `vorrat/`. Ein Bild heißt nach der Prüfsumme seines Inhalts. Namen, Maße und Tage aller Bilder stehen zusammen in `vorrat/verzeichnis.json`. Diese Datei bitte nicht löschen: Die App baut sie zwar aus der Dateiliste neu auf, aber ohne Namen und Maße. Mit `npm run dev` liegt alles im Ordner `.bilder/` im Projekt, auch wenn `BLOB_STORE_ID` gesetzt ist. Er beginnt mit den drei gemeinfreien Testbildern aus dem Labor.
 
-**Kontingent**: Im Hobby-Tarif sind je Monat 2.000 teure Zugriffe (Schreiben, Auflisten) und 10.000 einfache (Lesen) frei, dazu 1 GB. Darüber sperrt Vercel den Store für 30 Tage. Ein neues Bild kostet zwei teure Zugriffe, Umbenennen, Löschen und Aufräumen je einen, die Seite zu öffnen ein Lesen. Übersicht, Linkvorschau und Karten ohne Bild fragen den Store nicht. Eine Karte mit Bild kostet je Browser ein Lesen, sobald jemand bis kurz vor die Seite „Fenster“ blättert, jeder weitere Besuch keines. Die Gestaltung einer Karte mit Foto zu öffnen kostet je Browser ein Lesen, wegen des Vorschaubilds, ein gerade hochgeladenes dabei keines. „Aus meinen Bildern“ kostet ein Lesen dazu und eines je Bild, das dieser Browser noch nicht kennt. Vor dem Klick liest niemand den Vorrat. Der Ordner-Speicher schreibt jeden Zugriff nach `zugriffe.log`, dort lässt sich nachzählen.
+**Kontingent**: Im Hobby-Tarif sind je Monat 2.000 teure Zugriffe (Schreiben, Auflisten) und 10.000 einfache (Lesen) frei, dazu 1 GB. Darüber sperrt Vercel den Store für 30 Tage. Ein neues Bild kostet zwei teure Zugriffe, Umbenennen, Löschen und Aufräumen je einen, die Seite zu öffnen ein Lesen. Aufräumen liest im neuen Datenmodell einmal mehr, wegen der Tage der Bilder. Übersicht, Linkvorschau und Karten ohne Bild fragen den Store nicht. Eine Karte mit Bild kostet je Browser ein Lesen, sobald jemand bis kurz vor die Seite „Fenster“ blättert, jeder weitere Besuch keines. Die Gestaltung einer Karte mit Foto zu öffnen kostet je Browser ein Lesen, wegen des Vorschaubilds, ein gerade hochgeladenes dabei keines. „Aus meinen Bildern“ kostet ein Lesen dazu und eines je Bild, das dieser Browser noch nicht kennt. Vor dem Klick liest niemand den Vorrat. Der Ordner-Speicher schreibt jeden Zugriff nach `zugriffe.log`, dort lässt sich nachzählen.
 
 ### Foto auf der Karte
 

@@ -12,8 +12,8 @@ export type Kartenergebnis =
 const verweigert = (grund: string): Kartenergebnis => ({ art: 'abgebrochen', nochDa: true, grund });
 
 /**
- * Löscht eine Karte samt Antwort, die Person bleibt. `genannt` ist, was die Rückfrage gezeigt hat. Kam seitdem eine Antwort
- * dazu, ist das Ergebnis `veraltet` und nichts gelöscht.
+ * Löscht eine Karte samt Antwort, die Person bleibt. `genannt` ist, was die Rückfrage gezeigt hat. Wurde die Karte seitdem
+ * verschickt oder geöffnet oder kam eine Antwort dazu, ist das Ergebnis `veraltet` und nichts gelöscht.
  */
 export async function entferneKarte(id: number, genannt: Genannt): Promise<Kartenergebnis> {
   if (!(await istAngemeldet())) return verweigert('Nicht angemeldet.');

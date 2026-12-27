@@ -1,8 +1,8 @@
 'use server';
 
 import { istBildId, leseBildname } from '@/lib/bild';
-import { bildspeicher } from '@/lib/bildspeicher';
-import { ladeBildquellen } from '@/lib/daten';
+import { bildspeicher, frischAb, type Bildspeicher } from '@/lib/bildspeicher';
+import { datenmodell, ladeBildquellen } from '@/lib/daten';
 import { istAngemeldet } from '@/lib/zugang';
 import { leseNutzung, type Bildstelle, type Nutzung } from './nutzung';
 
@@ -61,23 +61,38 @@ export async function loescheBild(id: string, genannt: string[]): Promise<Loesch
   return { fehler: '', stellen: [] };
 }
 
-/** `nutzung` ist der neue Stand aller Stellen, `null` bei einem Fehler davor. */
-export type Aufraeumantwort = { fehler: string; geloescht: readonly string[]; nutzung: Nutzung | null };
+/** `frisch` sind Bilder, die niemand nutzt, die aber zu neu sind. `nutzung` ist der neue Stand aller Stellen, `null` bei einem Fehler davor. */
+export type Aufraeumantwort = { fehler: string; geloescht: readonly string[]; frisch: readonly string[]; nutzung: Nutzung | null };
 
-/** Löscht die gezeigten Bilder, außer denen, die inzwischen jemand nutzt. */
+/** Die frisch hochgeladenen Bilder, siehe `frischAb`. Im alten Datenmodell gibt es diese Schonfrist nicht. */
+async function leseFrische(speicher: Bildspeicher): Promise<ReadonlySet<string>> {
+  if (datenmodell !== 'neu') return new Set();
+  const ab = frischAb();
+  return new Set((await speicher.liste()).filter(({ tag }) => tag >= ab).map(({ id }) => id));
+}
+
+/** Löscht die gezeigten Bilder, außer denen, die inzwischen jemand nutzt oder die gerade erst hochgeladen sind. */
 export async function raeumeAuf(ids: string[]): Promise<Aufraeumantwort> {
-  const nichts = (fehler: string, nutzung: Nutzung | null = null) => ({ fehler, geloescht: [], nutzung });
+  const nichts = (fehler: string, nutzung: Nutzung | null = null): Aufraeumantwort => ({ fehler, geloescht: [], frisch: [], nutzung });
   if (!(await istAngemeldet())) return nichts(NICHT_ANGEMELDET);
   const gezeigt = Array.isArray(ids) ? ids.filter(istBildId) : [];
   const speicher = bildspeicher();
   if (!speicher) return nichts(OHNE_SPEICHER);
+  let frische: ReadonlySet<string>;
+  try {
+    frische = await leseFrische(speicher);
+  } catch (fehler) {
+    return nichts(`Nichts gelöscht, denn seit wann die Bilder im Vorrat liegen, ist gerade nicht zu lesen: ${grund(fehler)}`);
+  }
+  // Zuletzt, damit zwischen dieser Auskunft und dem Löschen möglichst wenig geschieht.
   const nutzung = await frageNutzung();
   if (typeof nutzung === 'string') return nichts(nutzung);
-  const geloescht = gezeigt.filter((id) => !nutzung[id]);
+  const ungenutzt = gezeigt.filter((id) => !nutzung[id]);
+  const geloescht = ungenutzt.filter((id) => !frische.has(id));
   try {
     await speicher.loesche(geloescht);
   } catch (fehler) {
     return nichts(`Löschen fehlgeschlagen: ${grund(fehler)}`, nutzung);
   }
-  return { fehler: '', geloescht, nutzung };
+  return { fehler: '', geloescht, frisch: ungenutzt.filter((id) => frische.has(id)), nutzung };
 }

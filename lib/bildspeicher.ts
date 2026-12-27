@@ -170,6 +170,17 @@ function speicherUeber(ablage: Ablage): Bildspeicher {
   };
 }
 
+const EIN_TAG = 24 * 60 * 60 * 1000;
+
+/**
+ * Ab diesem Tag, JJJJ-MM-TT, gilt ein Bild als frisch hochgeladen: gestern und heute. „Aufräumen“ lässt solche Bilder aus,
+ * denn ein neues Foto steht erst nach „Speichern“ auf einer Karte und kann in einem anderen Fenster noch darauf warten.
+ *
+ * Das Verzeichnis kennt nur den Tag. „Nur heute“ schützte ein Foto von 23:59 Uhr eine Minute lang. So sind es immer
+ * mindestens 24 Stunden, auch über Nacht. Dafür bleibt ein ungenutztes Bild bis zu zwei Tage länger liegen.
+ */
+export const frischAb = (): string => jetztInBerlin(new Date(Date.now() - EIN_TAG)).slice(0, 10);
+
 /** Womit ein neuer Ordner beginnt: die drei gemeinfreien Testbilder aus dem Labor. Beispielkarten verweisen auf sie. */
 function testbilder(): [pfad: string, inhalt: Uint8Array][] {
   const quelle = join(/* turbopackIgnore: true */ process.cwd(), 'public', 'labor', 'fenster');

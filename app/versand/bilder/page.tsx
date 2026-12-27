@@ -1,7 +1,7 @@
 import type { Metadata, Viewport } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
-import { bildspeicher } from '@/lib/bildspeicher';
+import { bildspeicher, frischAb } from '@/lib/bildspeicher';
 import { datenmodell, ladeBildquellen } from '@/lib/daten';
 import { istAngemeldet, zugangEingerichtet } from '@/lib/zugang';
 import Anmeldung from '../Anmeldung';
@@ -65,7 +65,7 @@ export default async function Seite() {
           <p className="meldung" role="alert">Der Bildspeicher antwortet nicht wie erwartet: {bilder}</p>
           <a className="taste" href="/versand/bilder">Erneut versuchen</a>
         </>
-      ) : <Vorrat lieferung={{ bilder, nutzung }} grundgestaltungen={datenmodell === 'neu'} />}
+      ) : <Vorrat lieferung={{ bilder, nutzung }} neu={datenmodell === 'neu' ? { frischAb: frischAb() } : null} />}
     </div>
   );
 }

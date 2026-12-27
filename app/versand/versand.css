@@ -325,6 +325,7 @@ small.lagesuche { display: block; }
 .loeschfrage-text { flex: 0 1 auto; min-height: 0; margin: 1rem 0 1.5rem; overflow-y: auto; line-height: 1.5; }
 .loeschfrage-text ul { margin: 0.5rem 0 1rem; padding-left: 1.25rem; overflow-wrap: anywhere; }
 .loeschfrage-text p { color: var(--text); }
+.loeschfrage-text p + p { margin-top: 0.75rem; }
 @media (min-width: 720px) {
   .versand.bilder { padding: 2rem 2rem 3rem; }
   .vorrat { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 2rem 1.5rem; }
