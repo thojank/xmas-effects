@@ -5,7 +5,7 @@ import type { Vorratsbild } from '@/lib/bildspeicher';
 import { zahlForm } from '@/lib/zahlform';
 import type { Aufraeumantwort } from './aktionen';
 import { bilderzahl, summe } from './angaben';
-import Aufraeumen from './Aufraeumen';
+import Aufraeumen, { frischeText } from './Aufraeumen';
 import Bildkachel from './Bildkachel';
 import Hochladen from './Hochladen';
 import type { Nutzung } from './nutzung';
@@ -26,10 +26,13 @@ const standVon = (lieferung: Lieferung) => gedaechtnis.get(lieferung) ?? lieferu
 
 const titelId = (id: string) => `bild-${id}`;
 
-export default function Vorrat({ lieferung, grundgestaltungen }: {
+export default function Vorrat({ lieferung, neu }: {
   lieferung: Lieferung;
-  /** Bilder können auch in der Grundgestaltung einer Aussendung stehen. */
-  grundgestaltungen: boolean;
+  /**
+   * Nur im neuen Datenmodell, sonst `null`. Dort können Bilder auch in der Grundgestaltung einer Aussendung stehen, und
+   * „Aufräumen“ lässt aus, was seit dem Tag `frischAb` hochgeladen ist. Darüber entscheidet am Ende der Server.
+   */
+  neu: { frischAb: string } | null;
 }) {
   const [ansicht, setAnsicht] = useState(() => ({ lieferung, stand: standVon(lieferung) }));
   /** Die IDs, die beim Öffnen von „Aufräumen“ zu sehen waren. Was danach dazukommt, wird nicht mitgelöscht. */
@@ -68,12 +71,14 @@ export default function Vorrat({ lieferung, grundgestaltungen }: {
     aendere((stand) => ({ bilder: stand.bilder.filter(({ id }) => id !== bild.id) }));
   };
 
-  const ungenutzt = nutzung ? bilder.filter(({ id }) => !nutzung[id]) : [];
+  const ohneKarte = nutzung ? bilder.filter(({ id }) => !nutzung[id]) : [];
+  const ungenutzt = neu ? ohneKarte.filter(({ tag }) => tag < neu.frischAb) : ohneKarte;
+  const frische = ohneKarte.length - ungenutzt.length;
   const zumLoeschen = gezeigt ? ungenutzt.filter(({ id }) => gezeigt.has(id)) : [];
 
   const oeffne = () => {
     if (!nutzung) return;
-    setMeldung(ungenutzt.length ? '' : `Nichts aufzuräumen, jedes Bild steht auf einer Karte${grundgestaltungen ? ' oder in einer Grundgestaltung' : ''}.`);
+    setMeldung(ungenutzt.length ? '' : frische ? `Nichts aufzuräumen. ${frischeText(frische)}` : `Nichts aufzuräumen, jedes Bild steht auf einer Karte${neu ? ' oder in einer Grundgestaltung' : ''}.`);
     setGezeigt(ungenutzt.length ? new Set(ungenutzt.map(({ id }) => id)) : null);
   };
 
@@ -82,15 +87,16 @@ export default function Vorrat({ lieferung, grundgestaltungen }: {
     setGezeigt(null);
   };
 
-  const aufgeraeumt = ({ geloescht, nutzung: neu }: Aufraeumantwort) => {
-    const geblieben = zumLoeschen.length - geloescht.length;
+  const aufgeraeumt = ({ geloescht, frisch, nutzung: jetzt }: Aufraeumantwort) => {
+    const geblieben = zumLoeschen.length - geloescht.length - frisch.length;
     titel.current?.focus();
     setGezeigt(null);
     setMeldung([
       `${bilderzahl(geloescht.length)} gelöscht.`,
-      geblieben > 0 && `${bilderzahl(geblieben)} ${geblieben === 1 ? 'steht' : 'stehen'} inzwischen auf einer Karte${grundgestaltungen ? ' oder in einer Grundgestaltung' : ''} und ${geblieben === 1 ? 'bleibt' : 'bleiben'}.`,
+      geblieben > 0 && `${bilderzahl(geblieben)} ${geblieben === 1 ? 'steht' : 'stehen'} inzwischen auf einer Karte${neu ? ' oder in einer Grundgestaltung' : ''} und ${geblieben === 1 ? 'bleibt' : 'bleiben'}.`,
+      frisch.length > 0 && frischeText(frisch.length),
     ].filter(Boolean).join(' '));
-    aendere((stand) => ({ bilder: stand.bilder.filter(({ id }) => !geloescht.includes(id)), nutzung: neu }));
+    aendere((stand) => ({ bilder: stand.bilder.filter(({ id }) => !geloescht.includes(id)), nutzung: jetzt }));
   };
 
   return (
@@ -115,7 +121,7 @@ export default function Vorrat({ lieferung, grundgestaltungen }: {
           <p className="meldung">Welche Karten die Bilder nutzen, ist gerade nicht zu lesen. Aufräumen geht erst wieder nach dem Neuladen.</p>
         )}
         <p className="rueckmeldung" role="status">{meldung}</p>
-        {zumLoeschen.length > 0 && <Aufraeumen bilder={zumLoeschen} grundgestaltungen={grundgestaltungen} onFertig={aufgeraeumt} onSchliessen={schliesse} />}
+        {zumLoeschen.length > 0 && <Aufraeumen bilder={zumLoeschen} neuesModell={neu !== null} frische={frische} onFertig={aufgeraeumt} onSchliessen={schliesse} />}
         {bilder.length === 0 ? <p className="nichts">Noch keine Bilder. Oben lassen sich Fotos auswählen.</p> : (
           <ul className="vorrat">
             {bilder.map((bild) => (
@@ -123,6 +129,7 @@ export default function Vorrat({ lieferung, grundgestaltungen }: {
                 key={bild.id}
                 bild={bild}
                 stellen={nutzung && (nutzung[bild.id] ?? [])}
+                neuesModell={neu !== null}
                 titelId={titelId(bild.id)}
                 onName={(name) => aendere((stand) => ({ bilder: stand.bilder.map((alt) => (alt.id === bild.id ? { ...alt, name } : alt)) }))}
                 onStellen={(stellen) => aendere((stand) => ({ nutzung: stand.nutzung && { ...stand.nutzung, [bild.id]: stellen } }))}

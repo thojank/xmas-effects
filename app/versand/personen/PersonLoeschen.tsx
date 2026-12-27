@@ -69,7 +69,7 @@ export default function PersonLoeschen({ id, name, folgen }: { id: number; name:
       const folgen = { karten, verschickt, antworten };
       setFrage({
         art: 'veraltet', folgen, runde: runde + 1, titel: `${name} endgültig löschen?`, gesamt: mitGenannten(gesamt, folgen), mehrfach,
-        vorweg: 'Inzwischen ist eine Karte oder eine Antwort dazugekommen. Es ist noch nichts gelöscht. Das sind die neuen Zahlen.',
+        vorweg: 'Inzwischen ist eine Karte, ein verschickter Link oder eine Antwort dazugekommen. Es ist noch nichts gelöscht. Das sind die neuen Zahlen.',
       });
     } else {
       const folgen = ergebnis.rest ?? genannt;

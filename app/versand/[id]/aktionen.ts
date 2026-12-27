@@ -1,7 +1,7 @@
 'use server';
 
 import { revalidatePath } from 'next/cache';
-import { INZWISCHEN_FEST, datenmodell, karteZuId, speichereGestaltung, type Gestaltungseingaben, type Speicherwunsch } from '@/lib/daten';
+import { INZWISCHEN_FEST, NUR_VORGEMERKT, datenmodell, karteZuId, speichereGestaltung, type Gestaltungseingaben, type Speicherwunsch } from '@/lib/daten';
 import type { Uebersetzung } from '@/lib/eigentexte';
 import { LAENGEN, STANDARD, pruefeStand, standVon, type Kartenstand } from '@/lib/karte';
 import { mitEntfernung } from '@/lib/heimat';
@@ -42,7 +42,7 @@ export async function speichereKarte(id: number, roh: Eingaben, neu?: Speicherwu
     const abgelehnt = await speichereGestaltung(e, eingaben, { warFest: neu?.warFest === true, uebernimmPerson: neu?.uebernimmPerson === true });
     if (abgelehnt) {
       // Mit der frischen Seite steht der Hinweis auf die verschickte Karte da. Erst danach gilt ein zweites Speichern als bewusst.
-      if (abgelehnt === INZWISCHEN_FEST) frischeAuf();
+      if (abgelehnt === INZWISCHEN_FEST || abgelehnt === NUR_VORGEMERKT) frischeAuf();
       return abgelehnt;
     }
   } catch (fehler) {

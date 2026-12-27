@@ -20,10 +20,12 @@ function woText(stellen: readonly Bildstelle[]): string {
 }
 
 /** Ein Bild im Vorrat. Umbenennen und Löschen laufen hier, die Liste erfährt nur das Ergebnis. */
-export default function Bildkachel({ bild, stellen, titelId, onName, onStellen, onWeg }: {
+export default function Bildkachel({ bild, stellen, neuesModell, titelId, onName, onStellen, onWeg }: {
   bild: Vorratsbild;
   /** `null` heißt: Die Tabelle war nicht zu lesen. */
   stellen: readonly Bildstelle[] | null;
+  /** Fragt vor jedem Löschen nach, auch bei ungenutzten Bildern: Die alte Tabelle prüft niemand. */
+  neuesModell: boolean;
   /** Trägt der Name, damit die Liste den Fokus dorthin setzen kann. */
   titelId: string;
   onName: (name: string) => void;
@@ -31,7 +33,7 @@ export default function Bildkachel({ bild, stellen, titelId, onName, onStellen, 
   onWeg: () => void;
 }) {
   const [benennt, setBenennt] = useState(false);
-  const [frage, setFrage] = useState<readonly Bildstelle[] | null>(null);
+  const [frage, setFrage] = useState<{ stellen: readonly Bildstelle[] | null } | null>(null);
   const [fehler, setFehler] = useState('');
   const [arbeit, setArbeit] = useState('');
   const [laeuft, starte] = useTransition();
@@ -90,8 +92,14 @@ export default function Bildkachel({ bild, stellen, titelId, onName, onStellen, 
       }
       // Inzwischen steht es an Stellen, die hier noch niemand genannt hat.
       onStellen(antwort.stellen);
-      setFrage(antwort.stellen);
+      setFrage({ stellen: antwort.stellen });
     });
+  };
+
+  const frageOderLoesche = () => {
+    if (laeuft) return;
+    if (neuesModell || stellen?.length) setFrage({ stellen });
+    else loesche([]);
   };
 
   return (
@@ -127,7 +135,7 @@ export default function Bildkachel({ bild, stellen, titelId, onName, onStellen, 
             <button ref={umbenennen} type="button" className="taste" aria-disabled={laeuft} onClick={() => { if (!laeuft) { setFehler(''); setBenennt(true); } }}>
               Umbenennen<span className="nur-vorleser">: {bild.name}</span>
             </button>
-            <button type="button" className="taste" aria-disabled={laeuft} onClick={() => { if (stellen?.length && !laeuft) setFrage(stellen); else loesche([]); }}>
+            <button type="button" className="taste" aria-disabled={laeuft} onClick={frageOderLoesche}>
               Löschen<span className="nur-vorleser">: {bild.name}</span>
             </button>
           </div>
@@ -135,7 +143,7 @@ export default function Bildkachel({ bild, stellen, titelId, onName, onStellen, 
       )}
       <span className="rueckmeldung" role="status">{laeuft ? arbeit : ''}</span>
       {fehler && <p id={`${feldId}-fehler`} className="meldung" role="alert">{fehler}</p>}
-      {frage && <Loeschfrage name={bild.name} stellen={frage} onLoeschen={() => loesche(frage)} onSchliessen={() => setFrage(null)} />}
+      {frage && <Loeschfrage name={bild.name} stellen={frage.stellen} neuesModell={neuesModell} onLoeschen={() => loesche(frage.stellen ?? [])} onSchliessen={() => setFrage(null)} />}
     </li>
   );
 }

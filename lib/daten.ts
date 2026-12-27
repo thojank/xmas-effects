@@ -18,7 +18,7 @@ import { FELDER, type Aussendung, type FesterStand, type Person, type Versandkar
 import { landkennungZu, mitWohnort, ortInSprache, type Ort } from './ort';
 import { STANDARD_SPRACHE, type Sprache } from './sprache';
 import { heuteInBerlin, jetztInBerlin, neuerCode, planeUmzug } from './text';
-import { CODE_MUSTER, type Empfaenger } from './typen';
+import { CODE_MUSTER, ZUSTAENDE, zustand, type Empfaenger } from './typen';
 
 // Die Schnittstelle zu den Daten. Seiten, Aktionen und Routen fragen nur hier, nie `lib/baserow.ts` oder `lib/ablage/`.
 //
@@ -328,13 +328,63 @@ async function holeSchreibbare(e: Empfaenger): Promise<Kartenteile> {
 }
 
 /**
+ * So viele ms nach dem Schreiben folgt der zweite Blick. Wer eine offene Karte öffnet, löst drei Anfragen an Baserow
+ * hintereinander aus. Sähe die App sofort nach, wäre die letzte davon meist noch unterwegs.
+ */
+const NACHBLICK = 500;
+
+/**
+ * Schreibt und sieht nach, ob ein anderer Zugriff dazwischenkam, denn Baserow kennt kein „nur wenn unverändert“. Liefert die
+ * Karte nur, wenn sie `faelltAuf`. Zuerst zählt, was schon die Antwort auf das Schreiben zeigt. Scheitert danach das
+ * Nachsehen, bleibt es dabei: Geschrieben ist ja.
+ */
+async function schreibeUndSieh(id: number, teil: Partial<Omit<Versandkarte, 'id'>>, faelltAuf: (karte: Versandkarte) => boolean): Promise<Versandkarte | null> {
+  const { karten } = ablagen();
+  const danach = await karten.aendere(id, teil);
+  if (danach && faelltAuf(danach)) return danach;
+  await new Promise((weiter) => { setTimeout(weiter, NACHBLICK); });
+  const jetzt = await karten.eine(id).catch(() => null);
+  return jetzt && faelltAuf(jetzt) ? jetzt : null;
+}
+
+const gleicherStand = (a: FesterStand, b: FesterStand) => JSON.stringify(a) === JSON.stringify(b);
+
+/**
+ * Ob eine eben gelöste Karte wieder festzuhalten ist, weil der Empfänger sie unterdessen geöffnet hat. Trägt sie dann schon
+ * einen anderen festen Stand, entstand der erst nach dem Lösen, etwa mit einem neuen Namen der Person. Gesehen hat der
+ * Empfänger `gesehen`: Zwischen Laden und erstem Blättern vergeht mehr Zeit als zwischen Lösen und Nachsehen.
+ */
+function mussZurueck(karte: Versandkarte, gesehen: FesterStand): boolean {
+  if (karte.festUnlesbar) return false;
+  if (!karte.fest) return mussFest(karte);
+  // Hat nur jemand „Verschickt“ wieder eingeschaltet, gilt der neue Stand.
+  return mussFest({ ...karte, status: '', angeschrieben: '' }) && !gleicherStand(karte.fest, gesehen);
+}
+
+/** Nimmt „Verschickt“ zurück. Öffnet der Empfänger die Karte gerade, bleibt sie fest, und zwar so, wie er sie gesehen hat. */
+async function loeseKarte(id: number, teil: Versandstand, gesehen: FesterStand): Promise<void> {
+  const geoeffnet = await schreibeUndSieh(id, { ...teil, fest: null }, (karte) => mussZurueck(karte, gesehen));
+  if (!geoeffnet) return;
+  const jetzt = zustand(alsEmpfaenger(null, null, geoeffnet));
+  try {
+    // Das Lösen hat auch den Status überschrieben. Geöffnet bleibt geöffnet.
+    await ablagen().karten.aendere(id, { fest: gesehen, ...((jetzt === 'geoeffnet' || jetzt === 'geantwortet') && { status: ZUSTAENDE[jetzt] }) });
+  } catch (fehler) {
+    throw new Error(`Der Empfänger hat die Karte gerade geöffnet, sie ließ sich aber nicht wieder festhalten. Bitte die Seite neu laden und „Verschickt“ einschalten. ${grundVon(fehler)}`);
+  }
+}
+
+/**
  * Schreibt Status, Zeitpunkte, Aufrufe, „Danke“ oder Antwort. Wird die Karte dadurch fest oder wieder offen, geht das
  * Feld `Fest` in denselben PATCH. Wirft, wenn etwas nicht gespeichert ist, auch wenn sich die Karte nicht festhalten lässt.
  */
 export async function aendereStand(e: Empfaenger, teil: Versandstand): Promise<void> {
   if (!istNeu) return alt.aendereEmpfaenger(e.id, teil);
   const teile = await holeSchreibbare(e);
-  await ablagen().karten.aendere(teile.karte.id, { ...teil, ...festNach(teile, teil) });
+  const { id, fest: bisher } = teile.karte;
+  const neu = festNach(teile, teil);
+  if (bisher && neu?.fest === null) await loeseKarte(id, teil, bisher);
+  else await ablagen().karten.aendere(id, { ...teil, ...neu });
 }
 
 /** Damit lehnt Baserow einen Inhalt ab. Bei allen anderen Fehlern hülfe es nicht, `Fest` wegzulassen. */
@@ -348,7 +398,7 @@ export async function zaehleStand(e: Empfaenger, teil: Versandstand): Promise<vo
   if (!istNeu) return alt.aendereEmpfaenger(e.id, teil);
   const teile = await holeSchreibbare(e);
   const { karten } = ablagen();
-  const { id } = teile.karte;
+  const { id, fest: gesehen } = teile.karte;
   // Nur die Nummer. Eine Meldung könnte sonst zitieren, was auf der Karte steht.
   const melde = () => console.error(`Karte ${id} ist gezählt, ließ sich aber nicht festhalten.`);
   let fest: ReturnType<typeof festNach> = null;
@@ -357,13 +407,17 @@ export async function zaehleStand(e: Empfaenger, teil: Versandstand): Promise<vo
   } catch {
     melde();
   }
+  let danach: Versandkarte | null = null;
   try {
-    await karten.aendere(id, { ...teil, ...fest });
+    danach = await karten.aendere(id, { ...teil, ...fest });
   } catch (fehler) {
     if (!fest || !(fehler instanceof Ablagefehler) || !INHALT_ABGELEHNT.includes(fehler.status)) throw fehler;
     await karten.aendere(id, teil);
     melde();
   }
+  // Beim Lesen war die Karte fest, jetzt ist sie es nicht mehr: Dazwischen hat jemand „Verschickt“ zurückgenommen, und der
+  // Blick in `loeseKarte` kam vielleicht zu früh. Die Antwort auf das Schreiben zeigt das ohne eine weitere Anfrage.
+  if (gesehen && danach && !danach.fest && !danach.festUnlesbar) await karten.aendere(id, { fest: gesehen }).catch(melde);
 }
 
 /* ---------- Gestaltung und Sprache ---------- */
@@ -378,6 +432,9 @@ export type Speicherwunsch = { warFest: boolean; uebernimmPerson: boolean };
 
 /** Die Karte wurde fest, während jemand sie gestaltet hat. Eigener Text, damit die Aktion diesen Fall erkennt. */
 export const INZWISCHEN_FEST = 'Diese Karte ist inzwischen verschickt oder geöffnet. Es ist noch nichts gespeichert. Speichern ändert sie auch beim Empfänger.';
+
+/** Die Karte wurde fest, während das Speichern lief. Anders als bei `INZWISCHEN_FEST` ist die Änderung geschrieben. */
+export const NUR_VORGEMERKT = 'Diese Karte wurde gerade verschickt oder geöffnet, während du gespeichert hast. Deine Änderung ist gespeichert, aber der Link zeigt weiter den Stand von vorher. Speichere noch einmal, um die Karte auch beim Empfänger zu ändern.';
 
 const OHNE_PERSON = 'Dieser Karte fehlt die Person. Bitte die Verknüpfung in Baserow prüfen.';
 const OHNE_AUSSENDUNG = 'Dieser Karte fehlt die Aussendung. Bitte die Verknüpfung in Baserow prüfen.';
@@ -458,9 +515,15 @@ async function speichereOffene(e: Empfaenger, { person, aussendung, karte }: Kar
   // Person, Anlass und Jahr nimmt `abweichungAus` aus den Zeilen, nicht aus den Eingaben.
   const teil = abweichungAus(person, aussendung, sprache, { ...eingaben, einstellung });
   // Ein früheres Einfrieren ist gescheitert. Die Karte ist trotzdem schon beim Empfänger, also jetzt nachholen.
-  const nachgeholt = mussFest(karte) && { fest: friere(person, aussendung, { ...karte, ...teil }) };
-  await ablagen().karten.aendere(karte.id, { ...teil, ...nachgeholt });
-  return '';
+  const nachgeholt = mussFest(karte) ? friere(person, aussendung, { ...karte, ...teil }) : null;
+  const inzwischen = await schreibeUndSieh(karte.id, teil, ({ fest, festUnlesbar }) => fest !== null || festUnlesbar);
+  if (!inzwischen) {
+    // Erst jetzt und nicht im selben Zug: Hielte der Empfänger die Karte gerade selbst fest, ginge sein Stand verloren.
+    if (nachgeholt) await ablagen().karten.aendere(karte.id, { fest: nachgeholt });
+    return '';
+  }
+  // Fest wurde sie vielleicht erst mit dem neuen Inhalt. Dann zeigt der Link genau das, was hier gespeichert wurde.
+  return inzwischen.fest && gleicherStand(inzwischen.fest, friere(person, aussendung, { ...inzwischen, fest: null })) ? '' : NUR_VORGEMERKT;
 }
 
 /**
@@ -747,8 +810,8 @@ export async function legeKartenAn(aussendungId: number, personIds: readonly num
 
 /* ---------- Löschen ---------- */
 
-/** Was der Dialog gezeigt hat: die Karten und je Karte, ob eine Antwort da war. */
-export type Genannt = readonly { id: number; antwort: boolean }[];
+/** Was der Dialog gezeigt hat: die Karten und je Karte, ob jemand den Link hatte und ob eine Antwort da war. */
+export type Genannt = readonly { id: number; verschickt: boolean; antwort: boolean }[];
 
 export type Loeschfolgen = {
   karten: Genannt;
@@ -765,20 +828,27 @@ export type Loeschergebnis =
   | { art: 'abgebrochen'; geloeschteKarten: number; personDa: boolean; grund: string };
 
 const hatAntwort = ({ antwort }: Versandkarte) => Boolean(leseAntwort(antwort).text);
+const hatLink = (karte: Versandkarte) => karte.fest !== null || karte.festUnlesbar || mussFest(karte);
 
 /** Was mit diesen Karten verloren geht, für den Dialog vor dem Löschen. `karten` geht danach als `genannt` zurück. */
 export function loeschfolgen(karten: readonly Versandkarte[]): Loeschfolgen {
   return {
-    karten: karten.map((karte) => ({ id: karte.id, antwort: hatAntwort(karte) })),
-    verschickt: karten.filter((karte) => karte.fest || karte.festUnlesbar || mussFest(karte)).length,
+    karten: karten.map((karte) => ({ id: karte.id, verschickt: hatLink(karte), antwort: hatAntwort(karte) })),
+    verschickt: karten.filter(hatLink).length,
     antworten: karten.filter(hatAntwort).length,
   };
 }
 
-/** Ob jede Karte und jede Antwort im Dialog stand. Ist inzwischen weniger da, bleibt die Zustimmung gültig. */
+/**
+ * Ob jede Karte, jeder verschickte Link und jede Antwort im Dialog stand. Ist inzwischen weniger da, bleibt die Zustimmung
+ * gültig. Fehlt eine Angabe, etwa aus einem Fenster mit einer älteren Fassung der App, gilt sie als nicht genannt.
+ */
 function istGenannt(karten: Genannt, genannt: Genannt): boolean {
-  const zugestimmt = new Map((Array.isArray(genannt) ? genannt : []).map((eintrag) => [eintrag?.id, eintrag?.antwort === true]));
-  return karten.every(({ id, antwort }) => zugestimmt.has(id) && (!antwort || zugestimmt.get(id)));
+  const zugestimmt = new Map((Array.isArray(genannt) ? genannt as Genannt : []).map((eintrag) => [eintrag?.id, eintrag]));
+  return karten.every(({ id, verschickt, antwort }) => {
+    const gezeigt = zugestimmt.get(id);
+    return gezeigt !== undefined && (!verschickt || gezeigt.verschickt === true) && (!antwort || gezeigt.antwort === true);
+  });
 }
 
 const abgebrochen = (grund: string, geloeschteKarten = 0): Loeschergebnis => ({ art: 'abgebrochen', geloeschteKarten, personDa: true, grund });

@@ -22,4 +22,7 @@ export function tagText(tag: string): string {
 
 export const summe = (bilder: readonly Vorratsbild[]) => bilder.reduce((bytes, bild) => bytes + bild.bytes, 0);
 
+/** Steht im neuen Datenmodell vor jedem Löschen. Gezählt werden dort nur Karten und Aussendungen, nicht die alte Tabelle. */
+export const NUR_ALTE_TABELLE = 'Die alte Tabelle ist nicht geprüft. Was nur sie noch nutzt, fehlt dort nach einem Rückweg zum alten Datenmodell.';
+
 export const bilderzahl = (anzahl: number) => `${anzahl} ${anzahl === 1 ? 'Bild' : 'Bilder'}`;

@@ -36,6 +36,14 @@ type Frage = Pick<Loeschkarte, 'verschickt' | 'antwort'> & {
   runde: number;
 };
 
+/** Was seit der vorigen Frage dazukam. Nur das ändert etwas an der Zustimmung. */
+function neuigkeit(vorher: Pick<Frage, 'verschickt' | 'antwort'>, jetzt: Pick<Frage, 'verschickt' | 'antwort'>): string {
+  const wurdeVerschickt = jetzt.verschickt && !vorher.verschickt;
+  const wurdeBeantwortet = jetzt.antwort && !vorher.antwort;
+  if (wurdeVerschickt && wurdeBeantwortet) return 'Inzwischen ist die Karte verschickt, und eine Antwort ist eingetroffen.';
+  return wurdeBeantwortet ? 'Inzwischen ist eine Antwort eingetroffen.' : 'Inzwischen ist die Karte verschickt oder geöffnet worden.';
+}
+
 const UNTERBROCHEN: Kartenergebnis = { art: 'abgebrochen', nochDa: null, grund: 'Der Server ist nicht erreichbar.' };
 
 /** Der Knopf „Löschen …“ zu einer Karte, samt Rückfrage. Die Person bleibt immer. */
@@ -60,15 +68,13 @@ export default function KarteLoeschen({ karte, onGeloescht }: {
   };
 
   const loesche = ({ verschickt, antwort, runde }: Frage) => starte(async () => {
-    const ergebnis = await entferneKarte(id, [{ id, antwort }]).catch(() => UNTERBROCHEN);
+    const ergebnis = await entferneKarte(id, [{ id, verschickt, antwort }]).catch(() => UNTERBROCHEN);
     if (ergebnis.art === 'geloescht') {
       setFrage(null);
       onGeloescht(ergebnis.karten ? `Die ${wessen} ist gelöscht${ergebnis.antworten ? ', dazu die Antwort' : ''}.` : `Die ${wessen} war schon gelöscht.`);
     } else if (ergebnis.art === 'veraltet') {
-      setFrage({
-        verschickt: ergebnis.verschickt > 0, antwort: ergebnis.antworten > 0, art: 'veraltet', runde: runde + 1,
-        vorweg: 'Inzwischen ist eine Antwort eingetroffen. Es ist noch nichts gelöscht.',
-      });
+      const jetzt = { verschickt: ergebnis.verschickt > 0, antwort: ergebnis.antworten > 0 };
+      setFrage({ ...jetzt, art: 'veraltet', runde: runde + 1, vorweg: `${neuigkeit({ verschickt, antwort }, jetzt)} Es ist noch nichts gelöscht.` });
     } else {
       const { nochDa, grund } = ergebnis;
       setFrage({
