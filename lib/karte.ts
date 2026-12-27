@@ -59,7 +59,7 @@ export type Einstellung = {
   ort: Ort | null;
   /** Nur bei Anlässen mit Ort: wo der Empfänger wohnt. Privat, auf die Karte kommt davon nur `ort.zumEmpfaenger`. */
   wohnort: Wohnort | null;
-  /** Das eigene Bild der Karte. Seine ID ist privat und verlässt die Versandseite nie. */
+  /** Das eigene Bild der Karte. ID und Name sind privat und verlassen die Versandseite nie. */
   bild: Kartenbild | null;
   /** Nur bei Geburtstagskarten: das Jahr, dessen Geburtstag gemeint ist. */
   fuerJahr: number | null;
@@ -606,7 +606,7 @@ export function pruefeStand(roh: unknown, bisher: Kartenstand, imEntwurf = false
 export function alsEntwurf(stand: Kartenstand): string {
   const { name, typ, sprache, anschreiben, gruss, einstellung: { wohnort, ...einstellung } } = stand;
   const ort = einstellung.ort && mitWohnort(einstellung.ort, wohnort);
-  const bild = einstellung.bild && { ...einstellung.bild, id: '' };
+  const bild = einstellung.bild && { id: '', punkt: einstellung.bild.punkt, art: einstellung.bild.art };
   // Das Geburtsjahr nur, wenn die Karte es ohnehin verrät.
   const geburtstag = zeigbarerGeburtstag(stand);
   return JSON.stringify({

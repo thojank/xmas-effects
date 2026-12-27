@@ -62,7 +62,7 @@ export default async function Seite({ params, searchParams }: {
       sprachfeld={e.sprache !== null}
       wunschsprache={wunsch && wunsch !== stand.sprache ? wunsch : null}
       geburtstagsfeld={e.geburtstag !== null}
-      // Nur ob es einen Vorrat gibt. Gelesen wird er erst, wenn jemand ein Bild wählen will.
+      // Nur ob es einen Vorrat gibt. Gelesen wird er erst, wenn jemand „Aus meinen Bildern“ aufklappt.
       bilder={bildspeicher() !== null}
     />
   );

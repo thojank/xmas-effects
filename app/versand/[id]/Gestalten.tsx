@@ -7,10 +7,11 @@ import Link from 'next/link';
 import { plakattexte, texteZumLaden } from '@/components/szenen';
 import type { AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
+import type { Vorratsbild } from '@/lib/bildspeicher';
 import { altlastenIn, eigeneTexte, hakeAb, istOffen, merkeHerkunft, type Altlast, type EigenerText } from '@/lib/eigentexte';
 import { geburtstagsfehler, gezeigtesAlter, leseGeburtstag, naechsterGeburtstag, selberTag } from '@/lib/geburtstag';
 import {
-  BAUSTEINE, alsEntwurf, bausteineFuer, fehltNoch, fuerKarte, gerechneteZahlen, ohneBild, zufallsVorschlag, type Einstellung, type Kartenstand,
+  BAUSTEINE, alsEntwurf, bausteineFuer, fehltNoch, fuerKarte, gerechneteZahlen, gezeigtesBild, ohneBild, zufallsVorschlag, type Einstellung, type Kartenstand,
 } from '@/lib/karte';
 import { sprachName, type Sprache } from '@/lib/sprache';
 import type { Vorschlaege } from '@/lib/stoff';
@@ -23,9 +24,12 @@ import Sprachdialog, { istDraussen, type Sprachfrage } from '../Sprachfrage';
 import Sprachwahl from '../Sprachwahl';
 import { frageKi, rechneEntfernung, schlageOrtVor, schlageTagVor, speichereKarte, uebersetzeTexte, verbessereAnschreiben, type Eingaben } from './aktionen';
 import Bildabschnitt from './Bildabschnitt';
-import { useKartenbild, useVorrat } from './bildabruf';
+import { leseBlob, useKartenbild, useVorrat } from './bildabruf';
 import { BlattAnschreiben, BlattAuftakt, BlattSchluss, BlattSzenen, Geburtstagsblatt, Ortsblatt } from './Blaetter';
-import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitAnsprache, mitBild, mitUebersetzung, mitVorschlag, type Formular } from './formular';
+import Fotoabschnitt, { FOTO_TITEL } from './Fotoabschnitt';
+import Fotoleiste, { Fotofortschritt, type Fotostand } from './Fotoleiste';
+import { ANWEISUNG_LAENGE, alsEingaben, alsFormular, mitAnsprache, mitBild, mitFotoAus, mitUebersetzung, mitVorschlag, type Formular } from './formular';
+import { useNeuesFoto } from './neuesfoto';
 import Sprachhinweis from './Sprachhinweis';
 import Vorschau from './Vorschau';
 
@@ -45,7 +49,7 @@ type Props = {
   wunschsprache: Sprache | null;
   /** Die Tabelle hat das Feld `Geburtstag`. */
   geburtstagsfeld: boolean;
-  /** Es gibt einen Speicher für Bilder. Ohne ihn fehlen der Abschnitt „Bild“ und die Seite „Fenster“, wie auf der Karte. */
+  /** Es gibt einen Speicher für Bilder. Ohne ihn fehlt die Seite „Fenster“, wie auf der Karte, und ein Foto dient nur zum Lesen des Orts. */
   bilder: boolean;
   /** Der heutige Tag vom Server, damit beide Seiten denselben nächsten Geburtstag rechnen. */
   heute: Required<Tag>;
@@ -109,11 +113,22 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   const station = stationen.find((s) => s.id === gewaehlt) ?? stationen[2];
   const { bild } = form.einstellung;
   const { vorrat, lade: ladeVorrat, nimmAuf } = useVorrat();
-  // Reiter und Vorschau stehen immer an derselben Station: Nur am „Fenster“ ist das Bild zu sehen, erst dort lädt es.
-  const kartenbild = useKartenbild(bilder && bild ? bild.id : null, station.id === 'fenster');
+  const kartenbild = useKartenbild(bilder && bild ? bild.id : null);
   // Ein gelöschtes Bild kann noch im Zwischenspeicher des Browsers liegen. Wer die Karte neu öffnet, sieht es nicht mehr.
   const fehlt = vorrat.stand === 'da' && !vorrat.bilder.some(({ id: vorhanden }) => vorhanden === bild?.id);
   const abruf = fehlt && kartenbild.abruf ? { stand: 'fehlt' as const } : kartenbild.abruf;
+  const { fotoZuerst, braucht } = anlassZu(form.einstellung.anlass);
+  /** Unter „Anderes Foto“ stehen beide Wege offen. */
+  const [fotowahl, setFotowahl] = useState(false);
+  const altesBild = gezeigtesBild(gespeichert.einstellung);
+  const dabei = form.einstellung.szenen.includes('fenster');
+  const foto: Fotostand | null = bild && abruf && {
+    // Der Vorrat weiß es besser: Dort kann das Bild inzwischen anders heißen.
+    name: vorrat.bilder.find(({ id: vorhanden }) => vorhanden === bild.id)?.name ?? bild.name ?? '',
+    abruf,
+    dabei,
+    gespeichert: bild.id === gespeichert.einstellung.bild?.id && dabei === gespeichert.einstellung.szenen.includes('fenster'),
+  };
   /** Der Stand, wie ihn die Karte zeigt. Gespeichert wird `eingaben`, ein gewähltes Bild geht also auch ohne Speicher nicht verloren. */
   const sichtbar = bilder ? eingaben : ohneBild(eingaben);
   const kiGesperrt = !kiAktiv || arbeitet !== '';
@@ -276,18 +291,64 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   const stelleBild = (teil: Partial<NonNullable<Einstellung['bild']>>) =>
     aendere((f) => ({ ...f, einstellung: { ...f.einstellung, bild: f.einstellung.bild && { ...f.einstellung.bild, ...teil } } }), 'fenster');
 
+  /** Danach fehlt der gedrückte Knopf. Der Fokus geht an den Abschnitt „Foto“, sonst an den Reiter der Station. */
+  const mitFotofokus = (tu: () => void) => {
+    flushSync(tu);
+    const titel = document.getElementById(FOTO_TITEL);
+    if (titel) titel.focus();
+    else reiter.current?.querySelector<HTMLElement>('[aria-selected="true"]')?.focus({ preventScroll: true });
+  };
+
+  /** Im Auftakt klappt der Knopf die beiden Wege auf und zu, von anderen Stationen führt er dorthin. */
+  const waehleAnderes = () => {
+    if (station.id === 'auftakt') setFotowahl(!fotowahl);
+    else {
+      mitFotofokus(() => {
+        setFotowahl(true);
+        setGewaehlt('auftakt');
+      });
+    }
+  };
+
+  /** Zeigt die Seite „Fenster“ und nimmt sie wieder auf, wenn sie abgewählt ist. */
+  const zeigeFoto = () => {
+    mitFotofokus(() => aendere((f) => mitBild(f, f.einstellung.bild), 'fenster'));
+    // Auf dem Handy steht die Vorschau über dem Blatt und ist beim Abschnitt „Foto“ schon hinausgerollt.
+    const schau = document.querySelector('.schau');
+    if (schau && schau.getBoundingClientRect().top < 0) schau.scrollIntoView();
+  };
+
   const entferneBild = () => {
     const { szenen } = mitBild(form, null).einstellung;
     // Verschwindet die gezeigte Seite, rückt die nächste nach, wie beim Abwählen eines Stils.
     const stelle = form.einstellung.szenen.indexOf('fenster');
-    aendere((f) => mitBild(f, null), station.id === 'fenster' ? szenen[Math.min(stelle, szenen.length - 1)] : undefined);
+    neuesFoto.verwirf();
+    setFotowahl(false);
+    mitFotofokus(() => aendere((f) => mitBild(f, null), station.id === 'fenster' ? szenen[Math.min(stelle, szenen.length - 1)] : undefined));
   };
 
-  const nimmBildAuf: typeof nimmAuf = (neu) => {
+  const nimmBildAuf = (neu: Vorratsbild) => {
     // Das fehlende Bild ist wieder da.
     if (neu.id === bild?.id && kartenbild.abruf?.stand !== 'da') kartenbild.nochmal();
-    return nimmAuf(neu);
+    nimmAuf(neu);
   };
+
+  /** Setzt ein Foto auf die Karte. Die Station bleibt, daneben wartet vielleicht noch der Ort. */
+  const setzeFoto = (id: string, name: string | undefined) => {
+    setBlatt((b) => ({ ...b, form: mitBild(b.form, { id, name }) }));
+    setFotowahl(false);
+  };
+
+  const neuesFoto = useNeuesFoto({
+    mitOrt: braucht === 'ort', speicher: bilder, sprache: form.sprache, ort: form.ort, aendereOrt,
+    nimmAuf: nimmBildAuf,
+    aufDieKarte: async (neu, jpeg, gilt) => {
+      const gelesen = await leseBlob(jpeg);
+      if (!gilt()) return;
+      if (gelesen.stand === 'da') kartenbild.setze(neu.id, gelesen);
+      setzeFoto(neu.id, neu.name);
+    },
+  });
 
   const speichere = async () => {
     if (arbeitet || !offen) return;
@@ -296,6 +357,10 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
     if (!eingaben.name) {
       setGewaehlt('auftakt');
       setFehler('Bitte einen Namen eintragen.');
+      return;
+    }
+    if (neuesFoto.lauf.stand === 'laeuft') {
+      setFehler('Nicht gespeichert: Das neue Foto ist noch unterwegs. Speichere, sobald es da ist, oder brich das Hochladen ab.');
       return;
     }
     const falsch = geburtstagsfehler(eingaben.geburtstag, heute);
@@ -383,7 +448,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   const nimmZurueck = () => {
     if (arbeitet || !vorher) return;
     if (vorher.form.sprache !== form.sprache) verwirfVorschlaege();
-    setBlatt({ ...vorher, vorher: null });
+    setBlatt({ ...vorher, form: mitFotoAus(vorher.form, form), vorher: null });
     setHinweisAn(true);
     setMeldung('');
     setFehler('');
@@ -408,6 +473,22 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
   const folgeKarte = (ab: string) => {
     if (stationen.some((s) => s.id === ab)) setGewaehlt(ab);
   };
+
+  const fotoleiste = foto && (
+    <Fotoleiste
+      foto={foto} amFenster={station.id === 'fenster'} wahlOffen={station.id === 'auftakt' ? fotowahl : undefined}
+      sieh={zeigeFoto} anderes={waehleAnderes} entferne={entferneBild} ladeBild={kartenbild.nochmal}
+    />
+  );
+  const fotoabschnitt = (bilder || braucht === 'ort') && (
+    <Fotoabschnitt
+      neues={neuesFoto} speicher={bilder} mitOrt={braucht === 'ort'} gewaehlt={foto ? bild?.id ?? '' : ''} entfernt={bilder && !bild && altesBild !== null}
+      wahlOffen={!foto || fotowahl} vorrat={vorrat} ladeVorrat={() => void ladeVorrat()}
+      waehle={(id) => { neuesFoto.ausVorrat(); setzeFoto(id, vorrat.bilder.find((b) => b.id === id)?.name); }}
+    >
+      {fotoleiste}
+    </Fotoabschnitt>
+  );
 
   return (
     <div className="gestalten">
@@ -471,6 +552,12 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
           />
         </div>
         <div className="pult" id="blatt" role="tabpanel" aria-labelledby={`reiter-${station.id}`}>
+          {station.id !== 'auftakt' && (fotoleiste || neuesFoto.lauf.stand !== 'ruht') && (
+            <section className="fotoplatz" aria-label="Foto der Karte">
+              {fotoleiste}
+              <Fotofortschritt lauf={neuesFoto.lauf} versucheErneut={neuesFoto.versucheErneut} verwirf={neuesFoto.verwirf} />
+            </section>
+          )}
           {station.id === 'auftakt' && (
             <BlattAuftakt
               form={form}
@@ -487,7 +574,8 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
               vorschlaege={vorschlaege && gezeigtesAlter(eingaben) === null ? { ...vorschlaege, jahrgang: [] } : vorschlaege}
               pruefe={anlassZu(form.einstellung.anlass).stoff && texteZumLaden(plakattexte(fuerKarte({ ...eingaben, name: kartenname })))}
             >
-              {anlassZu(form.einstellung.anlass).braucht === 'ort' && (
+              {fotoZuerst && fotoabschnitt}
+              {braucht === 'ort' && (
                 <Ortsblatt
                   ort={form.ort}
                   stand={eingaben}
@@ -498,7 +586,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
                   kiAktiv={kiAktiv}
                 />
               )}
-              {anlassZu(form.einstellung.anlass).braucht === 'geburtstag' && (
+              {braucht === 'geburtstag' && (
                 <Geburtstagsblatt
                   form={form}
                   heute={heute}
@@ -510,6 +598,7 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
                   kiAktiv={kiAktiv}
                 />
               )}
+              {!fotoZuerst && fotoabschnitt}
             </BlattAuftakt>
           )}
           {station.id === 'anschreiben' && (
@@ -533,21 +622,17 @@ export default function Gestalten({ id, kuerzel, kurzlink, zustand, verschickt, 
               stelleEin={stelleEin}
               melde={setMeldung}
             >
-              {bilder && (
+              {bild && station.id === 'fenster' && (
                 <Bildabschnitt
                   einstellung={form.einstellung}
-                  station={station.id}
+                  bild={bild}
                   texte={plakattexte(fuerKarte({ ...eingaben, name: kartenname }))}
                   abruf={abruf}
-                  vorrat={vorrat}
-                  waehle={(neu) => aendere((f) => mitBild(f, neu), 'fenster')}
                   stelle={stelleBild}
-                  entferne={entferneBild}
-                  zeigeFenster={() => aendere((f) => mitBild(f, bild?.id ?? null), 'fenster')}
-                  nimmAuf={nimmBildAuf}
-                  ladeVorrat={() => void ladeVorrat()}
-                  ladeBild={kartenbild.nochmal}
                 />
+              )}
+              {bilder && !bild && neuesFoto.lauf.stand === 'ruht' && (
+                <p className="unter">Ein Foto in den Buchstaben? <button type="button" className="textknopf" onClick={waehleAnderes}>Im Reiter „Auftakt“ wählen</button></p>
               )}
             </BlattSzenen>
           )}

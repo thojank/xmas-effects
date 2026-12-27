@@ -44,6 +44,7 @@ export default async function Seite() {
       <header className="kopf">
         <Link href="/versand" prefetch={false}>← Übersicht</Link>
         <h1>Bilder</h1>
+        <p>Auf eine Karte kommt ein Foto in ihrer Gestaltung: Reiter „Auftakt“, Abschnitt „Foto“, „Aus meinen Bildern“.</p>
       </header>
       {typeof bilder === 'string' ? (
         <>

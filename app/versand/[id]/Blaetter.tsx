@@ -20,7 +20,6 @@ import Absenderwahl from '../Absenderwahl';
 import Farbwahl from '../Farbwahl';
 import Freitextfelder from '../Freitextfelder';
 import Geburtstagsfeld from '../Geburtstagsfeld';
-import Fotoleser from '../Fotoleser';
 import Lagesuche from '../Lagesuche';
 import Ortsfelder, { type Ortsformular } from '../Ortsfelder';
 import Schriftwahl from '../Schriftwahl';
@@ -180,7 +179,7 @@ export function BlattAuftakt({ form, kartenname, typOffen, geburtstagsfeld, heut
   );
 }
 
-/** Alles zum Ort einer Karte: tippen, aus einem Foto lesen, die Lage suchen, Vorschläge holen, dazu der Wohnort des Empfängers. */
+/** Alles zum Ort einer Karte: tippen, die Lage suchen, Vorschläge holen, dazu der Wohnort des Empfängers. */
 export function Ortsblatt({ ort, stand, aendere, aendereWohnort, hole, gesperrt, kiAktiv }: {
   ort: Ortsformular;
   /** Der Stand, wie er gespeichert würde. */
@@ -196,7 +195,6 @@ export function Ortsblatt({ ort, stand, aendere, aendereWohnort, hole, gesperrt,
   return (
     <fieldset>
       <legend>Ort</legend>
-      <Fotoleser sprache={stand.sprache} aendere={aendere} />
       <Ortsfelder ort={ort} aendere={aendere} />
       <Lagesuche ort={ort} aendere={aendere} />
       <div className="unter-feld">
@@ -326,7 +324,7 @@ export function BlattAnschreiben({ text, nurLesen, aendere, verbessere, gesperrt
 /** Warum ein gewählter Stil auf der Karte fehlt. */
 function fehltWeil(id: string, bilder: boolean): string {
   if (id !== 'fenster') return 'fehlt auf der Karte, bis Zahlen gewählt sind';
-  return bilder ? 'fehlt auf der Karte, bis ein Bild gewählt ist' : 'fehlt auf der Karte, hier gibt es keinen Speicher für Bilder';
+  return bilder ? 'fehlt auf der Karte, bis ein Foto gewählt ist' : 'fehlt auf der Karte, hier gibt es keinen Speicher für Bilder';
 }
 
 export function BlattSzenen({ einstellung, sprache, zeigbar, bilder, station, stelleEin, melde, children }: {
@@ -340,7 +338,7 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, bilder, station, st
   station: string;
   stelleEin: StelleEin;
   melde: (text: string) => void;
-  /** Der Abschnitt „Bild“. Fehlt ohne Speicher. */
+  /** Was es an dieser Szene zum Foto zu sagen gibt. */
   children?: ReactNode;
 }) {
   const { szenen } = einstellung;
@@ -373,7 +371,7 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, bilder, station, st
     if (neu.includes(id)) stelleEin({ szenen: neu }, id);
     // Fällt die gezeigte Szene weg, rückt die nächste nach. So bleibt dieses Blatt stehen.
     else stelleEin({ szenen: neu }, id === station ? neu[Math.min(szenen.indexOf(id), neu.length - 1)] : undefined);
-    if (id === 'fenster' && bilder && einstellung.bild && !neu.includes(id)) melde('Ohne den Stil „Fenster“ erscheint das Bild nicht auf der Karte.');
+    if (id === 'fenster' && bilder && einstellung.bild && !neu.includes(id)) melde('Ohne den Stil „Fenster“ erscheint das Foto nicht auf der Karte.');
   };
 
   const schiebe = (i: number, j: number) => {

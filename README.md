@@ -215,9 +215,9 @@ Oben stehen die Stationen der Karte als Reiter, daneben läuft die Vorschau. Bei
 - **Anschreiben**: höchstens 400 Zeichen. Der Standardtext wechselt mit Ansprache und Sprache.
 - **Szenen**: die Effekte stehen unten. Neue Karten beginnen mit allen sechs in der Reihenfolge Textbaum, Kreis, Echo, Kugel, Schwerkraft, Zusammenfinden. Jeder gewählte Effekt wird eine Szene, die Reihenfolge ist änderbar.
 - **Spruch**: Jede Szene hat in ihrem Reiter das Feld „Spruch für diese Szene“ mit allen 25 Sprüchen, „Eigener Spruch“ bis 90 Zeichen und „Kein Spruch“. Die Liste steht in der Sprache der Karte. Fehlt ein gewählter Spruch in einer Sprache, zeigt die Karte den Spruch, der zum Effekt gehört. Vorbelegt ist der Spruch, der zum Effekt gehört. Steht ein Spruch schon in einer anderen Szene, ist er markiert und bleibt wählbar. Ältere Karten zeigen dieselben Sprüche wie vorher.
-- **Bild**: ein eigenes Foto in den Buchstaben, auf der Seite „Fenster“, siehe „Bild auf der Karte“.
+- **Foto**: ein eigenes Foto in den Buchstaben, auf der Seite „Fenster“. Gewählt wird es im Reiter „Auftakt“, siehe „Foto auf der Karte“.
 - **Schluss**: Gruß, freiwillig, höchstens 120 Zeichen.
-- **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI, auch eine Übersetzung. Änderungen von Hand nimmt es nicht zurück.
+- **Zufallsvorschlag** würfelt die Reihenfolge der Szenen, je Szene einen Spruch, Farben, Schrift und Eigenschaften. Die gewählten Stile, Schnee, Stichworte, Notizen und Texte bleiben. „Rückgängig“ nimmt den letzten Vorschlag zurück, egal ob vom Zufall oder von der KI, auch eine Übersetzung. Das Foto der Karte bleibt dabei. Änderungen von Hand nimmt es nicht zurück.
 
 ### Farben
 
@@ -278,7 +278,8 @@ Gelesen wird die Seite in `lib/tagesseite.ts` über die Schnittstelle der Wikipe
 Eine Urlaubskarte braucht einen Ort. Ohne ihn lässt sie sich nicht speichern, und statt des Kurzlinks steht in der Übersicht ein Hinweis. Groß im Auftakt steht der Ort oder die Region, darunter „Für …“ und eine Zeile mit Region, Land und Datum. Auch Seitentitel und Vorschaubild zeigen den Ort.
 
 - **Tippen** geht immer. Nur der Name muss sein.
-- **Aus einem Foto lesen**: Der Browser liest Koordinaten, Höhe und Tag aus dem Foto (`lib/fotodaten.ts`). Das Foto verlässt ihn nicht. Fehlen die Ortsdaten, sagt das Formular es.
+- **Aus dem Foto der Karte**: Wählst du oben unter „Foto“ ein neues Foto, liest der Browser Koordinaten, Höhe und Tag aus dem Original (`lib/fotodaten.ts`) und trägt sie als Vorschlag ein. Leere Felder füllt er gleich. Steht irgendwo schon etwas anderes, fragt das Formular vorher. Fehlen die Ortsdaten, sagt es das. Fotos aus dem Vorrat haben nie welche.
+- **Ohne Bildspeicher** heißt der Knopf „Ort aus einem Foto lesen“. Die Seite sagt dann, dass sie das Foto selbst nicht zeigen kann.
 - **Ortsname**: Mit den genauen Koordinaten fragt der Server einmal je Foto [Photon](https://photon.komoot.io) von komoot (`lib/ortsdienst.ts`). Der Dienst braucht keinen Schlüssel und erlaubt gelegentliche Anfragen. Die Daten stammen von OpenStreetMap (ODbL), das steht im Formular. Antwortet er nicht, wird getippt.
 - **Lage suchen**: Fehlen Breite und Länge, sucht der Knopf sie zum getippten Ort mit Region und Land. Übernommen wird nur die Lage. Name, Region und Land bleiben, wie sie getippt sind.
 - **Wohnort des Empfängers**, freiwillig: Ort tippen, „Suchen“ drücken, einen Treffer wählen. Auf der Karte steht davon nur die Entfernung, siehe unten.
@@ -305,7 +306,7 @@ Kennt die Schrift ein Zeichen des Orts nicht, sagt das Formular, welches.
 
 ### Eigene Bilder
 
-`/versand/bilder` ist der Vorrat eigener Fotos. Auf eine Karte kommt eines davon erst in ihrer Gestaltung, siehe „Bild auf der Karte“. Der Link steht in der Übersicht, sobald es einen Bildspeicher gibt.
+`/versand/bilder` ist der Vorrat eigener Fotos. Auf eine Karte kommt eines davon in ihrer Gestaltung, siehe „Foto auf der Karte“. Hier vorab hochladen musst du nicht. Unter jedem Bild stehen die Karten, die es nutzen, ein Klick auf den Namen öffnet die Gestaltung. Der Link steht in der Übersicht, sobald es einen Bildspeicher gibt.
 
 - **Hochladen**: eine oder mehrere Dateien, sie laufen nacheinander. Der Browser verkleinert jedes Foto auf höchstens 1600 px und zielt auf höchstens 400 KB. Ort, Kamera und alle anderen Fotodaten fallen dabei weg. Das Original verlässt das Gerät nicht.
 - **Prüfung**: Der Server nimmt nur Angemeldete und nur JPEG bis 600 KB und 1600 px. Trägt eine Datei noch Fotodaten, auch ein Farbprofil, lehnt er sie ab.
@@ -319,19 +320,26 @@ Wer den Link einer Karte hat, kann ihr Bild sehen, auch einzeln unter `/<code>/b
 
 **Speicher**: Auf Vercel liegen die Bilder in einem privaten Blob-Store, unter `vorrat/`. Ein Bild heißt nach der Prüfsumme seines Inhalts. Namen, Maße und Tage aller Bilder stehen zusammen in `vorrat/verzeichnis.json`. Diese Datei bitte nicht löschen: Die App baut sie zwar aus der Dateiliste neu auf, aber ohne Namen und Maße. Mit `npm run dev` liegt alles im Ordner `.bilder/` im Projekt, auch wenn `BLOB_STORE_ID` gesetzt ist. Er beginnt mit den drei gemeinfreien Testbildern aus dem Labor.
 
-**Kontingent**: Im Hobby-Tarif sind je Monat 2.000 teure Zugriffe (Schreiben, Auflisten) und 10.000 einfache (Lesen) frei, dazu 1 GB. Darüber sperrt Vercel den Store für 30 Tage. Ein neues Bild kostet zwei teure Zugriffe, Umbenennen, Löschen und Aufräumen je einen, die Seite zu öffnen ein Lesen. Übersicht, Linkvorschau und Karten ohne Bild fragen den Store nicht. Eine Karte mit Bild kostet je Browser ein Lesen, sobald jemand bis kurz vor die Seite „Fenster“ blättert, jeder weitere Besuch keines. In der Gestaltung kostet das Bild je Browser ein Lesen, die Auswahl zu öffnen eines dazu und eines je Bild, das dieser Browser noch nicht kennt. Der Ordner-Speicher schreibt jeden Zugriff nach `zugriffe.log`, dort lässt sich nachzählen.
+**Kontingent**: Im Hobby-Tarif sind je Monat 2.000 teure Zugriffe (Schreiben, Auflisten) und 10.000 einfache (Lesen) frei, dazu 1 GB. Darüber sperrt Vercel den Store für 30 Tage. Ein neues Bild kostet zwei teure Zugriffe, Umbenennen, Löschen und Aufräumen je einen, die Seite zu öffnen ein Lesen. Übersicht, Linkvorschau und Karten ohne Bild fragen den Store nicht. Eine Karte mit Bild kostet je Browser ein Lesen, sobald jemand bis kurz vor die Seite „Fenster“ blättert, jeder weitere Besuch keines. Die Gestaltung einer Karte mit Foto zu öffnen kostet je Browser ein Lesen, wegen des Vorschaubilds, ein gerade hochgeladenes dabei keines. „Aus meinen Bildern“ kostet ein Lesen dazu und eines je Bild, das dieser Browser noch nicht kennt. Vor dem Klick liest niemand den Vorrat. Der Ordner-Speicher schreibt jeden Zugriff nach `zugriffe.log`, dort lässt sich nachzählen.
 
-### Bild auf der Karte
+### Foto auf der Karte
 
-Eine Karte kann ein Bild aus dem Vorrat tragen. Es füllt die Buchstaben auf einer eigenen Seite, „Fenster“. Der Abschnitt „Bild“ steht bei den Szenen, vollständig an der Seite „Fenster“ und solange die Karte kein Bild hat. Ohne Bildspeicher gibt es ihn nicht, und Karten mit Bild zeigen die Seite „Fenster“ dann nicht.
+Eine Karte kann ein Foto tragen. Es füllt die Buchstaben auf einer eigenen Seite, „Fenster“. Dafür gibt es einen Abschnitt, „Foto“ im Reiter „Auftakt“, bei Urlaubskarten ganz oben:
 
-- **Bild wählen** zeigt den Vorrat. Hochladen geht dort auch, danach wählst du das neue Bild selbst aus. Mit dem ersten Bild kommt die Seite „Fenster“ dazu, vor dem Schluss. Unter „Ablauf“ lässt sie sich verschieben oder abwählen.
-- **Ausschnitt**: das Bild ziehen oder die beiden Regler nehmen. Ein Regler ist gesperrt, wenn das Bild in dieser Richtung ganz zu sehen ist. Der Ausschnitt gilt für den Ruhepunkt, dazwischen fährt das Bild langsam umher.
-- **Behandlung**: Raster (Punkte wie im Druck), Duoton (weiche Töne) oder Schwelle (zwei klare Flächen). Aus dem Foto kommt nur Helligkeit, die Farben sind die der Karte. Den schwächsten Ton hält die App auf Abstand zum Grund, er liegt aber unter 3 zu 1. Lesbar bleibt der Name, weil die Buchstaben groß sind.
-- **Bild entfernen** nimmt auch die Seite „Fenster“ von der Karte. Im Vorrat bleibt das Bild.
+- **Neues Foto**: Der Browser verkleinert es, legt es ohne Fotodaten im Vorrat ab und setzt es gleich auf die Karte. Blättern kannst du dabei weiter, nur „Speichern“ wartet, bis es angekommen oder abgebrochen ist.
+- **Aus meinen Bildern** zeigt den Vorrat. Diese Fotos haben keine Ortsdaten mehr, im Urlaub tippst du den Ort dann selbst.
+- **Seite „Fenster“**: Sie kommt mit dem Foto, im Urlaub gleich nach dem Anschreiben, sonst vor dem Schluss. Gibt es sie schon, bleibt sie, wo sie ist. Unter „Ablauf“ lässt sie sich verschieben oder abwählen.
+- **Das gewählte Foto** steht an jeder Station: Vorschaubild, Name, „Auf der Karte ansehen“, „Anderes Foto“ und „Foto entfernen“. Solange es nicht gespeichert ist, steht das dabei. Der Name wird mit der Karte gespeichert, bei älteren Karten steht dort „Foto aus deinen Bildern“.
+- **Ausschnitt**, an der Seite „Fenster“: das Bild ziehen oder die beiden Regler nehmen. Ein Regler ist gesperrt, wenn das Bild in dieser Richtung ganz zu sehen ist. Der Ausschnitt gilt für den Ruhepunkt, dazwischen fährt das Bild langsam umher.
+- **Behandlung**, ebenfalls dort: Raster (Punkte wie im Druck), Duoton (weiche Töne) oder Schwelle (zwei klare Flächen). Aus dem Foto kommt nur Helligkeit, die Farben sind die der Karte. Den schwächsten Ton hält die App auf Abstand zum Grund, er liegt aber unter 3 zu 1. Lesbar bleibt der Name, weil die Buchstaben groß sind.
+- **Foto entfernen** nimmt auch die Seite „Fenster“ von der Karte. Im Vorrat bleibt das Foto.
 - Der Link zeigt alles erst nach „Speichern“, die Vorschau sofort.
 
-**Beim Empfänger**: Den Zeichenkern und das Bild lädt nur eine Karte mit Bild, und erst an der Station vor dem Fenster. Kommt das Bild später, stehen zuerst volle Buchstaben da, und es blendet ein. Kommt es gar nicht, bleiben sie stehen, ohne Meldung. In der Konsole des Browsers steht dann trotzdem der Fehler der Anfrage. Linkvorschau und Miniatur zeigen nie ein Bild. Die ID des Bilds steht weder im Quelltext noch in einer Antwort an den Empfänger.
+**Datenschutz**: Das Original und seine Fotodaten bleiben im Browser. Gespeichert wird die verkleinerte Fassung, und wer den Link der Karte hat, kann sie sehen. Genaue Koordinaten gehen nur bei Urlaubskarten hinaus, einmal je Foto an Photon, für den Ortsnamen.
+
+Ohne Bildspeicher lässt sich kein Foto auf eine Karte setzen, und Karten mit Foto zeigen die Seite „Fenster“ dann nicht. Bei Urlaubskarten bleibt das Lesen des Orts.
+
+**Beim Empfänger**: Den Zeichenkern und das Bild lädt nur eine Karte mit Bild, und erst an der Station vor dem Fenster. Kommt das Bild später, stehen zuerst volle Buchstaben da, und es blendet ein. Kommt es gar nicht, bleiben sie stehen, ohne Meldung. In der Konsole des Browsers steht dann trotzdem der Fehler der Anfrage. Linkvorschau und Miniatur zeigen nie ein Bild. ID und Name des Bilds stehen weder im Quelltext noch in einer Antwort an den Empfänger.
 
 **Bild zurücknehmen**: Entfernst du es von der Karte und speicherst, antwortet `/<code>/bild` sofort mit 404. Auch wer es schon gesehen hat, bekommt es bei einem neuen Besuch nicht mehr. Löschst du es nur im Vorrat, sehen es Browser weiter, die es schon geladen haben. Auch die Gestaltung bemerkt das Fehlen in einem solchen Browser erst, wenn du die Auswahl öffnest.
 
@@ -349,7 +357,7 @@ Eine Karte kann ein Bild aus dem Vorrat tragen. Es füllt die Buchstaben auf ein
 | Freitext | Layout | Die eigenen Zeilen einer freien Seite. Eine Welle aus Stärke und Breite läuft hindurch. |
 | Fenster | Bahnen | Das Bild der Karte in den Buchstaben, langsam bewegt. Der Text ist der des Auftakts, im Urlaub also der Ort. Ein einzelnes Wort steht mehrfach da, wenn daneben Platz bleibt. |
 
-„Zahlen“ steht nur zur Wahl, wenn unter „Inhalte auswählen“ eine Zahl angehakt ist. In neuen Karten ist der Effekt aus. „Fenster“ gibt es nur auf Karten mit Bild.
+„Zahlen“ steht nur zur Wahl, wenn unter „Inhalte auswählen“ eine Zahl angehakt ist. In neuen Karten ist der Effekt aus. „Fenster“ gibt es nur auf Karten mit Foto.
 
 ### Musterbogen
 

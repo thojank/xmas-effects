@@ -1,5 +1,6 @@
 import type { AbsenderId } from '@/lib/absender';
 import { anlassZu } from '@/lib/anlass';
+import type { Kartenbild } from '@/lib/bild';
 import type { Uebersetzung } from '@/lib/eigentexte';
 import { ALTERSZAHLEN, ordneGeburtstag } from '@/lib/geburtstag';
 import { leseFreitext, leseZeilen } from '@/lib/freitext';
@@ -97,9 +98,13 @@ export function mitAlter(f: Formular, alterZeigen: boolean, jahrgang: readonly s
   return mitStoff(neu, { zahlen: f.einstellung.zahlen.filter((wahl) => !('id' in wahl && ALTERSZAHLEN.includes(wahl.id))), worte: leseWorte(f.worte).filter((wort) => !jahrgang.includes(wort)) });
 }
 
-/** Setzt oder entfernt die Seite „Fenster“, ohne die anderen umzustellen. Neu kommt sie ans Ende, also vor den Schluss. */
+/**
+ * Setzt oder entfernt die Seite „Fenster“, ohne die anderen umzustellen. Neu kommt sie dorthin, wo der Anlass sie haben
+ * will: im Urlaub an den Anfang, sonst ans Ende, also vor den Schluss.
+ */
 function mitFenster({ anlass, szenen }: Pick<Einstellung, 'anlass' | 'szenen'>, soll: boolean): string[] {
-  if (soll) return szenen.includes('fenster') ? szenen : [...szenen, 'fenster'];
+  if (soll && szenen.includes('fenster')) return szenen;
+  if (soll) return anlassZu(anlass).fotoZuerst ? ['fenster', ...szenen] : [...szenen, 'fenster'];
   const ohne = szenen.filter((id) => id !== 'fenster');
   // War es die einzige Szene, gelten die Vorgaben des Anlasses. Ohne Szene gibt es keine Karte.
   return ohne.length ? ohne : [...anlassZu(anlass).szenen];
@@ -109,10 +114,18 @@ function mitFenster({ anlass, szenen }: Pick<Einstellung, 'anlass' | 'szenen'>, 
  * Wählt ein Bild aus dem Vorrat, `null` entfernt es. Mit dem Bild kommt und geht die Seite „Fenster“. Ein anderes Bild
  * beginnt in der Mitte, denn der alte Ausschnitt galt dem alten Motiv. Die Behandlung bleibt.
  */
-export function mitBild(f: Formular, id: string | null): Formular {
+export function mitBild(f: Formular, neu: Pick<Kartenbild, 'id' | 'name'> | null): Formular {
   const { bild: alt } = f.einstellung;
-  const bild = id === null ? null : alt?.id === id ? alt : { id, punkt: { x: 0.5, y: 0.5 }, art: alt?.art ?? 'raster' };
+  const bild: Kartenbild | null = neu && {
+    id: neu.id, ...(neu.name && { name: neu.name }),
+    ...(alt?.id === neu.id ? { punkt: alt.punkt, art: alt.art } : { punkt: { x: 0.5, y: 0.5 }, art: alt?.art ?? 'raster' }),
+  };
   return { ...f, einstellung: { ...f.einstellung, bild, szenen: mitFenster(f.einstellung, bild !== null) } };
+}
+
+/** Das Foto und seine Seite, wie sie in `von` sind. KI und Zufall ändern beides nie, also nimmt „Rückgängig“ es auch nicht weg. */
+export function mitFotoAus(f: Formular, { einstellung: { bild, szenen } }: Formular): Formular {
+  return { ...f, einstellung: { ...f.einstellung, bild, szenen: mitFenster(f.einstellung, szenen.includes('fenster')) } };
 }
 
 /**

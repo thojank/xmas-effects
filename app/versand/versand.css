@@ -142,10 +142,7 @@ button.antwort:active { color: var(--gold); }
 .stoffwahl li > a { flex: none; display: inline-flex; align-items: center; min-height: 2.75rem; font-size: 0.85rem; color: inherit; }
 .stoffwahl li > .chip { flex: none; }
 .stoffwahl :is(.wahl input, .chip, a):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
-.fotoleser { display: grid; gap: 0.4rem; margin-bottom: 1rem; }
-.fotoleser .feld { width: 100%; padding-block: 0.6rem; }
-.fotoleser small a, .unter-feld a { color: inherit; }
-.fotoleser [role='status']:empty { display: none; }
+.unter-feld a { color: inherit; }
 .ortssuche { display: grid; gap: 0.5rem; }
 .ortssuche > label, .ortssuche small, small.lagesuche { font-size: 0.85rem; color: var(--leise); }
 .ortssuche small a { color: inherit; }
@@ -269,7 +266,6 @@ small.lagesuche { display: block; }
 /* Graustufen wie auf der Karte: Dort zählt nur die Helligkeit. */
 .bilder img { display: block; filter: grayscale(1); }
 
-/* Auch der Abschnitt „Bild“ in der Gestaltung lädt hoch, deshalb hängt hier nichts an .bilder. */
 .hochladen { display: grid; justify-items: start; gap: 0.6rem; }
 .hochladen > label { font-size: 0.9rem; color: var(--leise); }
 .hochladen .feld { max-width: 34rem; padding-block: 0.6rem; }
@@ -395,7 +391,6 @@ html:has(.gestalten) { scroll-padding-bottom: 10rem; }
 .blatt h2 { font-size: 1.9rem; line-height: 1.1; }
 .blatt :is(h3, legend) { padding: 0; margin-bottom: 0.4rem; font-size: 1.1rem; font-weight: 700; }
 .blatt .formular { grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr)); }
-.blatt .unter { font-size: 0.85rem; color: var(--leise); }
 .blatt :is(.chips, .feld, .unter-feld) + .unter { margin-top: 0.75rem; }
 
 .chips { display: flex; flex-wrap: wrap; gap: 0.4rem; }
@@ -435,13 +430,32 @@ html:has(.gestalten) { scroll-padding-bottom: 10rem; }
 .eigener-spruch { margin-top: 0.5rem; }
 .folge li[aria-current] { border-color: var(--gold); }
 
-/* Abschnitt „Bild“. Die Zeichenfläche lässt auf dem Handy links und rechts Platz, damit der Finger daneben die Seite rollt. */
+/* Das Foto der Karte: im Auftakt mit beiden Wegen, an den anderen Stationen nur die Leiste. */
+.fotoabschnitt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; }
+.fotoabschnitt > h3 { justify-self: start; margin-bottom: -0.4rem; border-radius: 0.3rem; }
+.fotoplatz { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.9rem; margin-bottom: 2rem; padding-bottom: 1.5rem; border-bottom: 1px solid var(--linie); }
+.fotoleiste { display: grid; grid-template-columns: 5rem minmax(0, 1fr); align-items: center; gap: 0.75rem 1rem; }
+.fotoleiste > :is(.tasten, .bildhinweis) { grid-column: 1 / -1; }
+.fotoleiste-bild { width: 5rem; height: 5rem; overflow: hidden; border-radius: 0.6rem; background: var(--hauch); }
+/* Ganz und in Graustufen, wie auf der Seite „Bilder“. */
+.fotoleiste-bild img { display: block; width: 100%; height: 100%; object-fit: contain; filter: grayscale(1); }
+.fotoleiste-text { display: grid; gap: 0.2rem; line-height: 1.35; overflow-wrap: anywhere; }
+.pult .unter { font-size: 0.85rem; color: var(--leise); }
+.pult .unter.offen { color: var(--gold); }
+:is(.fotolauf, .fotoleiste .unter, .bildauswahl .unter):empty { display: none; }
+.fotowege { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; max-width: 28rem; }
+.fotowege .taste { justify-content: center; min-height: 3rem; padding-block: 0.4rem; text-align: center; }
+.fotowege .taste:only-of-type { grid-column: 1 / -1; }
+.fotohinweis { display: grid; gap: 0.35rem; line-height: 1.45; }
+.fotohinweis a { color: inherit; }
+.fotohinweis strong { color: var(--text); }
+.textknopf { min-height: 2.5rem; padding: 0; border: 0; border-radius: 0.3rem; background: none; color: var(--gold); font-size: inherit; text-align: left; text-decoration: underline; text-underline-offset: 0.2em; cursor: pointer; }
+:is(.fotoabschnitt > h3, .textknopf, .bildliste button):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+/* Ausschnitt und Behandlung. Die Zeichenfläche lässt auf dem Handy links und rechts Platz, damit der Finger daneben die Seite rollt. */
 .bildabschnitt { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.25rem; }
-.bildabschnitt > h3 { justify-self: start; margin-bottom: -0.75rem; border-radius: 0.3rem; }
-.bildabschnitt > .unter:empty { display: none; }
-.bildabschnitt :is(h3, canvas, .regler input, .bildliste button):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+.bildabschnitt :is(canvas, .regler input):focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
 .bildhinweis { display: grid; justify-items: start; gap: 0.6rem; padding: 0.6rem 0.75rem; border-left: 3px solid var(--akzent); background: var(--hauch); font-size: 0.9rem; }
-.bildabschnitt legend { font-size: 0.95rem; }
 .ausschnitt-werkzeug { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 1rem 2rem; margin-top: 1rem; }
 .ausschnitt-regler { display: grid; flex: 1 1 15rem; gap: 1rem; min-width: 0; }
 .ausschnitt canvas {
@@ -456,7 +470,7 @@ html:has(.gestalten) { scroll-padding-bottom: 10rem; }
 .regler :is(input, small) { grid-column: 1 / -1; }
 .regler input { width: 100%; height: 2.5rem; margin: 0; border-radius: 0.3rem; accent-color: var(--gold); color-scheme: dark; cursor: pointer; }
 .regler input:disabled { height: 1.75rem; opacity: 0.4; cursor: default; }
-.bildauswahl:not([hidden]) { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.1rem 0; border-block: 1px solid var(--linie); }
+.bildauswahl { display: grid; grid-template-columns: minmax(0, 1fr); gap: 0.6rem; padding: 1.1rem 0; border-block: 1px solid var(--linie); }
 .bildauswahl h4 { font-size: 0.9rem; font-weight: 700; }
 .bildauswahl .meldung { display: grid; justify-items: start; gap: 0.6rem; }
 /* Der Innenabstand hält den Rand der Auswahl und des Fokus im rollenden Kasten. */

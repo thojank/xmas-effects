@@ -51,12 +51,10 @@ export function useVorrat() {
     setze({ stand: 'da', bilder: [...jetzt.current.bilder.filter(({ id }) => !bekannt.has(id)), ...antwort] });
   };
 
-  /** Nimmt ein hochgeladenes Bild auf und sagt, ob es neu ist. */
-  const nimmAuf = (bild: Vorratsbild): boolean => {
+  /** Nimmt ein hochgeladenes Bild auf. */
+  const nimmAuf = (bild: Vorratsbild) => {
     const { bilder } = jetzt.current;
-    const neu = !bilder.some(({ id }) => id === bild.id);
-    if (neu) setze({ bilder: [bild, ...bilder] });
-    return neu;
+    if (!bilder.some(({ id }) => id === bild.id)) setze({ bilder: [bild, ...bilder] });
   };
 
   return { vorrat, lade, nimmAuf };
@@ -69,30 +67,39 @@ export type Kartenbildstand =
   | { stand: 'fehlt' }
   | { stand: 'gestoert' };
 
+/** Liest ein Bild, das schon im Browser liegt, etwa ein gerade hochgeladenes. So muss es nicht noch einmal aus dem Speicher kommen. */
+export async function leseBlob(blob: Blob): Promise<Kartenbildstand> {
+  const foto = await fotoAus(blob);
+  return foto ? { stand: 'da', blob, foto } : { stand: 'gestoert' };
+}
+
 async function holeBild(id: string): Promise<Kartenbildstand> {
   try {
     const antwort = await fetch(bildadresse(id), { signal: AbortSignal.timeout(GEDULD) });
     if (antwort.status === 404) return { stand: 'fehlt' };
     if (!antwort.ok) return { stand: 'gestoert' };
-    const blob = await antwort.blob();
-    const foto = await fotoAus(blob);
-    return foto ? { stand: 'da', blob, foto } : { stand: 'gestoert' };
+    return await leseBlob(await antwort.blob());
   } catch {
     return { stand: 'gestoert' };
   }
 }
 
 /**
- * Das gewählte Bild der Karte. Es lädt erst mit `zeigen` und bleibt danach da. Die Antwort zu einem vorher gewählten Bild
- * zählt nicht mehr. `null` heißt: Die Karte hat keines.
+ * Das gewählte Bild der Karte. Es lädt gleich, denn die Vorschau davon steht an jeder Station, und bleibt danach da. Die
+ * Antwort zu einem vorher gewählten Bild zählt nicht mehr. `null` heißt: Die Karte hat keines.
  */
-export function useKartenbild(id: string | null, zeigen: boolean): { abruf: Kartenbildstand | null; nochmal: () => void } {
+export function useKartenbild(id: string | null): {
+  abruf: Kartenbildstand | null;
+  nochmal: () => void;
+  /** Gibt ein schon gelesenes Bild vor. Im selben Zug wie die neue ID, sonst holt die Seite es trotzdem. */
+  setze: (id: string, abruf: Kartenbildstand) => void;
+} {
   const [ergebnis, setErgebnis] = useState<{ id: string; abruf: Kartenbildstand } | null>(null);
   const abruf = ergebnis && ergebnis.id === id ? ergebnis.abruf : null;
   const fertig = abruf !== null;
 
   useEffect(() => {
-    if (!id || !zeigen || fertig) return;
+    if (!id || fertig) return;
     let gilt = true;
     void holeBild(id).then((neu) => {
       if (gilt) setErgebnis({ id, abruf: neu });
@@ -100,7 +107,7 @@ export function useKartenbild(id: string | null, zeigen: boolean): { abruf: Kart
     return () => {
       gilt = false;
     };
-  }, [id, zeigen, fertig]);
+  }, [id, fertig]);
 
-  return { abruf: id ? abruf ?? { stand: 'laedt' } : null, nochmal: () => setErgebnis(null) };
+  return { abruf: id ? abruf ?? { stand: 'laedt' } : null, nochmal: () => setErgebnis(null), setze: (neu, stand) => setErgebnis({ id: neu, abruf: stand }) };
 }
