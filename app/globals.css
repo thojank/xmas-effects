@@ -114,6 +114,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .weg i { flex: 1; height: 2px; background: currentColor; opacity: 0.3; transition: opacity 0.3s; }
 .weg i.an { opacity: 1; }
 .knoepfe { display: flex; gap: 22px; }
+/* Nur bei stark vergrößerter Schrift bricht die Leiste um, sonst schöbe „Weiterleiten“ den Knopf „Nochmal“ aus dem Bild. */
+.fuss-weiter .leiste { flex-wrap: wrap; }
+.fuss-weiter .knoepfe { margin-left: auto; }
 .knopf {
   appearance: none; min-height: 44px; padding: 0; border: 0; border-radius: 0; cursor: pointer; font-size: var(--klein);
   background: linear-gradient(currentColor, currentColor) 0 calc(50% + 0.72em) / 0 1px no-repeat;
