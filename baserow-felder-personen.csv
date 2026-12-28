@@ -1,2 +1,2 @@
-Name,Typ,Sprache,Telefon,Link,Geburtstag,Wohnort,Notiz,Archiviert,AlteZeilen,Pruefsumme
-Mara Muster,Person,de,0171 0000001,,,,Beispielzeile zum Löschen,,,
+Name,Vorname,Nachname,Typ,Sprache,Telefon,Link,Geburtstag,Wohnort,Notiz,Archiviert,AlteZeilen,Pruefsumme
+Mara Muster,Mara,Muster,Person,de,0171 0000001,,,,Beispielzeile zum Löschen,,,

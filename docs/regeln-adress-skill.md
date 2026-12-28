@@ -33,12 +33,18 @@ Diese Felder darf der Skill schreiben. Alle sind Text.
 | Feld | Inhalt | Höchstens |
 |---|---|---|
 | `Name` | Pflicht. So steht er groß auf der Karte. | 80 Zeichen |
+| `Vorname` | nur bei Typ `Person`, steht nie auf der Karte | 40 Zeichen |
+| `Nachname` | nur bei Typ `Person`, freiwillig, steht nie auf der Karte | 60 Zeichen |
 | `Typ` | `Person` ergibt „dir“, `Familie` ergibt „euch“. Leer zählt als Familie. | |
 | `Sprache` | `de`, `en` oder `es`. Leer heißt Deutsch. | |
 | `Telefon` | freiwillig | 40 Zeichen |
 | `Link` | freiwillig, Anregung für die KI | 300 Zeichen |
 | `Geburtstag` | `TT.MM.` oder `TT.MM.JJJJ`, etwa `28.12.` oder `28.12.1970` | |
 | `Notiz` | privat, der Empfänger sieht sie nie | 800 Zeichen |
+
+Der **volle Name** ist `Vorname` und `Nachname` mit einem Leerzeichen dazwischen. Ist nur eines gefüllt, gilt das. Bei Familien und bei leerem `Typ` gibt es keinen vollen Namen, auch wenn in den Feldern noch etwas steht.
+
+**Teile nie einen vorhandenen `Name` auf.** Steht dort „Mara Muster“, trag daraus weder Vor- noch Nachnamen ein. Beide kommen nur von Thorsten.
 
 Diese Felder fasst er nie an:
 
@@ -52,17 +58,19 @@ Baserow kann in Personen und Aussendungen ein Feld `Karten` anlegen, das die Ver
 
 ### Anlegen
 
-1. Suche vorher nach dem Namen, ohne auf Groß- und Kleinschreibung zu achten, auch unter Archivierten. Gibt es ihn schon, frag, ob wirklich eine zweite Person gemeint ist. Gleiche Namen sind erlaubt.
-2. Lege die Person mit den genannten Angaben an. Alle anderen Felder bleiben leer.
-3. Sag dazu, dass sie **noch keine Karte und keinen Kurzlink** hat. Beides legt nur die App an: unter „Aussendungen“ die Aussendung öffnen, dort „Empfänger auswählen“.
+1. Ist es eine Person und keine Familie, frag nach dem Vornamen, wenn er nicht genannt ist. Der Nachname ist freiwillig. Sagt Thorsten nichts anderes, wird der Vorname auch der `Name`.
+2. Suche vor dem Anlegen nach dem `Name`, ohne auf Groß- und Kleinschreibung zu achten, auch unter Archivierten. Gibt es ihn schon, nenne die vorhandenen Personen mit vollem Namen und frag, ob wirklich eine zweite Person gemeint ist. Gleiche Namen sind erlaubt.
+3. Lege die Person mit den genannten Angaben an, bei einer Person mit `Typ` `Person`. Alle anderen Felder bleiben leer.
+4. Sag dazu, dass sie **noch keine Karte und keinen Kurzlink** hat. Beides legt nur die App an: unter „Aussendungen“ die Aussendung öffnen, dort „Empfänger auswählen“.
 
 Soll jemand, den es schon gibt, eine weitere Karte bekommen, leg keine neue Person an. Verweise auf denselben Weg.
 
 ### Ändern
 
-- Suche die Person über den Namen. Passen mehrere, frag, welche gemeint ist.
+- Suche die Person über `Name`, `Vorname` und `Nachname`. Nenne sie mit vollem Namen, wenn er von `Name` abweicht. Passen mehrere, frag, welche gemeint ist. Hilft der volle Name nicht, nenne Geburtstag, Wohnort oder Telefon dazu.
 - Ändere nur, was genannt wurde, und nenne vorher und nachher.
 - Eine Änderung wirkt auf alle **offenen** Karten der Person, nie auf feste. Sag das, wenn sie eine feste Karte hat: „Auf der verschickten Karte steht weiter der alte Name.“
+- Bei `Vorname` und `Nachname`: `Name` bleibt stehen, und an keiner Karte ändert sich etwas. `Name` änderst du nur, wenn Thorsten es sagt.
 - Bei `Sprache`: Offene Karten ohne eigene Sprache folgen. Eigene Texte einer Karte werden nicht übersetzt. Weise darauf hin, wenn eine offene Karte ein eigenes `Anschreiben` oder einen eigenen `Gruss` hat.
 
 ## Karten
@@ -111,6 +119,7 @@ Nur lesen. Gebraucht werden `Titel`, `Anlass` und `Jahr`, um zu sagen, zu welche
 ## Vorlesen
 
 - Der **Name** kommt aus Personen, über die Verknüpfung `Person`. **Status und Antwort** kommen aus Karten.
+- Tragen mehrere denselben `Name`, nenne den vollen Namen dazu.
 - Zähle Karten, nicht Personen, wenn es um Verschicken, Öffnen und Antworten geht. Nenne die Aussendung dazu, sobald es mehr als eine gibt: „In Weihnachten 2027 haben vier geantwortet.“
 - Fragt Thorsten ohne Aussendung, nimm die neueste und sag, welche du meinst.
 - Hat eine Karte keine Person mehr, nenne sie „eine Karte ohne Person“.
@@ -149,6 +158,8 @@ Oft genügt Archivieren: Die Person steht dann in keiner Auswahl mehr, und ihre 
 |---|---|
 | eine Tabelle | drei Tabellen, die alte ist tabu |
 | neue Zeile ist Person und Karte zugleich | neue Zeile in Personen, die Karte legt die App an |
+| nur `Name` | dazu `Vorname` und `Nachname`, nur bei Personen und nie auf der Karte |
+| zum Anlegen genügt der Name | bei einer Person fragt der Skill nach dem Vornamen, er wird ohne andere Ansage der `Name` |
 | Kurzlink entsteht beim Öffnen der Versandseite | Kurzlink entsteht, wenn die App die Karte anlegt |
 | Änderung am Namen erscheint sofort auf der verschickten Karte | feste Karten bleiben, wie sie sind |
 | `Anschreiben` und `Gruss` jederzeit | nur bei offenen Karten |

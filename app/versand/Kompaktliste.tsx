@@ -48,13 +48,20 @@ function Eintrag({ zeile, nachbar, onLies, onGeloescht, onFolgekarte, ...melder 
     !antwort.text && danke && `Danke ${danke}`,
   ].filter(Boolean);
 
+  const name = <h2><Link className="person" href={`/versand/${e.id}`} prefetch={false}>{e.name}</Link></h2>;
   const sprachwechsel = <Sprachwechsel e={e} zustand={stand} {...melder} />;
   return (
     <li ref={eintrag} data-karte={angaben ? e.id : undefined} className={['eintrag', neu && 'neu-da', tag?.bald && 'bald'].filter(Boolean).join(' ')}>
       <Miniatur id={e.id} name={e.name} bild={bild} beschriftung={angaben?.ohneName ? `${e.name} gestalten` : undefined} />
       <div className="eintrag-haupt">
         <div className="eintrag-kopf">
-          <h2><Link className="person" href={`/versand/${e.id}`} prefetch={false}>{e.name}</Link></h2>
+          {angaben?.voll || angaben?.merkmal ? (
+            <div className="eintrag-wer">
+              {name}
+              {angaben.voll && <small className="voll">{angaben.voll}</small>}
+              {angaben.merkmal && <small>{angaben.merkmal}</small>}
+            </div>
+          ) : name}
           <span className={`marke ${stand}`}>{ZUSTAENDE[stand]}</span>
           {angaben?.marken.map((marke) => <span key={marke} className="kartenmarke">{marke}</span>)}
         </div>

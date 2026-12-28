@@ -23,7 +23,7 @@ import KarteLoeschen from './KarteLoeschen';
 import { Linkangabe } from './KurzLink';
 import Miniatur from './Miniatur';
 import Sprachwechsel, { type Sprachmelder } from './Sprachwechsel';
-import { laesstSichZeigen, loeschkarteZu, vergleiche, zeitenVon, type Kartenmelder, type Sortierspalte, type Zeile } from './zeilen';
+import { laesstSichZeigen, loeschkarteZu, vergleiche, zeitenVon, type Kartenangaben, type Kartenmelder, type Sortierspalte, type Zeile } from './zeilen';
 
 ModuleRegistry.registerModules([
   CellStyleModule, ColumnApiModule, GridStateModule, LocaleModule, RenderApiModule, RowStyleModule, ScrollApiModule,
@@ -96,20 +96,42 @@ const Karte = ({ data }: Zelle) => data && (
   <Miniatur id={data.e.id} name={data.e.name} bild={data.bild} beschriftung={data.angaben?.ohneName ? `${data.e.name} gestalten` : undefined} />
 );
 
-const Name = ({ data }: Zelle) => data && (
+/** So viele Zeilen passen in der gewohnten Größe unter einen zweizeiligen Namen. Darüber rücken sie zusammen. */
+const ZEILEN_UNTER_NAME = 3;
+
+/** Der Name im neuen Modell. Alles unter ihm ist je eine Zeile, denn die Höhe steht fest. Gekürztes steht im `title`. */
+function Kartenname({ zeile, angaben: { voll, merkmal, marken } }: { zeile: Zeile; angaben: Kartenangaben }) {
+  const { e, tag } = zeile;
+  const fruehere = tag?.fruehere ?? [];
+  // Ohne Person gibt es niemanden, für den noch etwas zu wählen wäre. Einen vollen Namen hat nur eine „Person“, dann wäre
+  // das Wort doppelt.
+  const typ = (marken.length > 0 && !e.typ) || (voll && e.typ === 'person') ? '' : TYPEN[e.typ];
+  const kennung = [typ, merkmal].filter(Boolean).join(' · ');
+  const zeilen = [voll, kennung, ...marken, tag?.bald, fruehere.length].filter(Boolean).length;
+  return (
+    <div className={zeilen > ZEILEN_UNTER_NAME ? 'wer eng' : 'wer'}>
+      <Link className="person" href={`/versand/${e.id}`} prefetch={false} title={e.name}>{e.name}</Link>
+      {voll && <span className="voll" title={voll}>{voll}</span>}
+      {(kennung || marken.length > 0) && (
+        <span className="art" title={[kennung, ...marken].filter(Boolean).join(' · ')}>
+          {kennung && <span className={merkmal ? 'merkmal' : undefined}>{kennung}</span>}
+          {marken.map((marke) => <span key={marke} className="kartenmarke">{marke}</span>)}
+        </span>
+      )}
+      <Bald zeile={zeile} />
+      {fruehere.length > 0 && <div title={`früher: ${fruehere.map(({ id, jahr }) => jahr ?? `Zeile ${id}`).join(', ')}`}><Fruehere zeile={zeile} /></div>}
+    </div>
+  );
+}
+
+const Name = ({ data }: Zelle) => data && (data.angaben ? <Kartenname zeile={data} angaben={data.angaben} /> : (
   <div>
     <Link className="person" href={`/versand/${data.e.id}`} prefetch={false} title={data.e.name}>{data.e.name}</Link>
-    {data.angaben?.marken.length ? (
-      <span className="art">
-        {/* Ohne Person gibt es niemanden, für den noch etwas zu wählen wäre. */}
-        {data.e.typ && `${TYPEN[data.e.typ]} `}
-        {data.angaben.marken.map((marke) => <span key={marke} className="kartenmarke">{marke}</span>)}
-      </span>
-    ) : <span className="art">{TYPEN[data.e.typ]}</span>}
+    <span className="art">{TYPEN[data.e.typ]}</span>
     <Bald zeile={data} />
     <Fruehere zeile={data} />
   </div>
-);
+));
 
 const Status = ({ data }: Zelle) => {
   if (!data) return null;

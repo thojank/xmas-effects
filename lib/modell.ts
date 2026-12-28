@@ -22,7 +22,11 @@ import type { Typ } from './typen';
 /** Wem geschrieben wird. Alles daran ist privat, auf die Karte kommen nur Name und Ansprache. */
 export type Person = {
   id: number;
+  /** Der Name auf der Karte. */
   name: string;
+  /** Wie `nachname` nur für die Versandseite, nie auf der Karte. Was daraus folgt, steht in `lib/personenname.ts`. */
+  vorname: string;
+  nachname: string;
   typ: Typ;
   /** Gilt für jede Karte ohne eigene Wahl. */
   sprache: Sprache;
@@ -148,6 +152,8 @@ export type Rohzeile = Rohfelder & { id: number };
 
 const PERSONENFELDER = {
   Name: 'text',
+  Vorname: 'text',
+  Nachname: 'text',
   Typ: 'text',
   Sprache: 'text',
   Telefon: 'text',
@@ -364,6 +370,8 @@ export function personAusFeldern(id: number, f: Rohfelder): Person {
   return {
     id,
     name: feld('Name'),
+    vorname: feld('Vorname'),
+    nachname: feld('Nachname'),
     typ: leseTyp(feld('Typ')),
     sprache: leseSprache(feld('Sprache')),
     telefon: feld('Telefon'),
@@ -436,6 +444,8 @@ const alsVerknuepfung = (id: number | null | undefined): number[] | undefined =>
 export function personAlsFelder(p: Partial<Person>): Rohfelder {
   return nurAngegebene(PERSONENFELDER, {
     Name: p.name,
+    Vorname: p.vorname,
+    Nachname: p.nachname,
     Typ: p.typ === undefined ? undefined : TYP_IN_BASEROW[p.typ],
     Sprache: p.sprache,
     Telefon: p.telefon,

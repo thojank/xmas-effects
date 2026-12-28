@@ -25,6 +25,7 @@
 .per-reiter { display: grid; gap: 0.75rem; min-width: 0; }
 .per-reiter > .taste { justify-content: center; }
 .per-gruppen { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.per-gruppen .filter { min-height: 2.75rem; padding-block: 0.77rem; }
 .per-namen { position: relative; margin: 0; padding: 0; border-block: 1px solid var(--linie); list-style: none; }
 .per-namen li { animation: per-herein 0.35s var(--ruhe) both; }
 .per-namen li + li { border-top: 1px solid var(--linie); }
@@ -42,6 +43,7 @@
 .per-namen a[aria-current]::before { transform: none; }
 .per-namen strong { font-size: 1rem; line-height: 1.2; overflow-wrap: anywhere; }
 .per-namen small { color: var(--leise); line-height: 1.35; overflow-wrap: anywhere; }
+.per-namen small.per-voll { color: var(--text); }
 .per-namen small.per-entwurf { color: var(--gold); font-weight: 700; }
 /* Der Platz ist immer da, sonst spränge die Zeile. Ein schneller Wechsel zeigt den Punkt gar nicht erst. */
 .per-wartet { position: absolute; top: 50%; right: 0.75rem; width: 0.5rem; height: 0.5rem; margin-top: -0.25rem; border-radius: 50%; background: var(--gold); opacity: 0; }

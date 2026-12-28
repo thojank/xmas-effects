@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, useTransition } from 'react';
 import type { ReactNode } from 'react';
 import Link, { useLinkStatus } from 'next/link';
 import { useRouter, useSelectedLayoutSegment } from 'next/navigation';
+import { namensform, type Namensfelder } from '@/lib/personenname';
 import NeuePerson, { type Aussendungswahl } from '../NeuePerson';
 import Rueckmeldung from '../Rueckmeldung';
 import { setzeArchiviert } from './aktionen';
@@ -20,19 +21,19 @@ const pfadZu = (id: number | string) => `/versand/personen/${id}`;
 /** Dieselbe Grenze wie in personen.css. Darunter steht entweder die Liste oder das Blatt. */
 const istSchmal = () => window.matchMedia('(max-width: 719.98px)').matches;
 
-const suchform = (text: string) => text.normalize('NFC').toLocaleLowerCase('de').replace(/\s+/g, ' ').trim();
 /** Telefonnummern schreibt jeder anders. Gesucht wird nur in den Ziffern. */
 const ziffern = (text: string) => text.replace(/[\s/()-]/g, '');
 
-function passt({ name, telefon, notiz }: Listeneintrag, gesucht: string): boolean {
-  if ([name, telefon, notiz].some((text) => suchform(text).includes(gesucht))) return true;
+function passt({ name, voll, telefon, notiz }: Listeneintrag, gesucht: string): boolean {
+  if ([name, voll, telefon, notiz].some((text) => namensform(text).includes(gesucht))) return true;
   const nummer = ziffern(gesucht);
   return /^\+?\d+$/.test(nummer) && ziffern(telefon).includes(nummer);
 }
 
 /** Die Personen links, das Blatt rechts. Lebt im Rahmen und bleibt deshalb beim Wechsel der Person, wie sie ist. */
-export default function Kartei({ personen, aussendungen, children }: {
+export default function Kartei({ personen, namensfelder, aussendungen, children }: {
   personen: readonly Listeneintrag[];
+  namensfelder: Namensfelder;
   aussendungen: readonly Aussendungswahl[];
   children: ReactNode;
 }) {
@@ -41,6 +42,8 @@ export default function Kartei({ personen, aussendungen, children }: {
   const offen = useSelectedLayoutSegment();
   const entwuerfe = useEntwuerfe();
   const [gruppe, setGruppe] = useState<Gruppe>(() => (personen.some(({ id, archiviert }) => archiviert && String(id) === offen) ? 'archiviert' : 'aktiv'));
+  /** Zeigt innerhalb der Gruppe nur, bei wem der Vorname fehlt. */
+  const [nurOhneVornamen, setNurOhneVornamen] = useState(false);
   const [suche, setSuche] = useState('');
   const [meldung, setMeldung] = useState<Meldung & { nr: number }>({ nr: 0, text: '' });
   const [archiviertGerade, starte] = useTransition();
@@ -82,7 +85,9 @@ export default function Kartei({ personen, aussendungen, children }: {
       geradeGeloescht.current = false;
       finde('.per-gruppen [aria-pressed="true"]')?.focus();
     } else if (istSchmal()) {
-      finde(offen ? '.per-blatt h2' : `.per-namen a[href="${pfadZu(davor ?? '')}"]`)?.focus();
+      // Suche oder Filter können die Person inzwischen verbergen, etwa weil sie jetzt einen Vornamen hat.
+      (finde(offen ? '.per-blatt h2' : `.per-namen a[href="${pfadZu(davor ?? '')}"]`)
+        ?? finde('.per-ohne-vornamen[aria-pressed="true"]') ?? finde('.per-gruppen [aria-pressed="true"]'))?.focus();
     }
   }, [offen]);
 
@@ -97,8 +102,10 @@ export default function Kartei({ personen, aussendungen, children }: {
     else if (oben + eintrag.offsetHeight > kasten.scrollTop + kasten.clientHeight) kasten.scrollTop = oben + eintrag.offsetHeight - kasten.clientHeight;
   }, [offen]);
 
-  const gesucht = suchform(suche);
-  const treffer = gesucht ? personen.filter((person) => passt(person, gesucht)) : personen;
+  const gesucht = namensform(suche);
+  // Ohne das Feld in Baserow hieße es bei allen, der Vorname fehle.
+  const ohneVornamen = namensfelder.vorname && nurOhneVornamen;
+  const treffer = personen.filter((person) => (!ohneVornamen || person.ohneVornamen) && (!gesucht || passt(person, gesucht)));
   const gezeigt = treffer.filter((person) => gruppeVon(person) === gruppe);
   const woanders = treffer.length - gezeigt.length;
   const andere = GRUPPEN.find(({ id }) => id !== gruppe)?.name;
@@ -117,26 +124,37 @@ export default function Kartei({ personen, aussendungen, children }: {
                 {name} <b>{personen.filter((person) => gruppeVon(person) === id).length}</b>
               </button>
             ))}
+            {namensfelder.vorname && (
+              // Steht auch mit 0 da, sonst verschwände der Knopf unter dem Finger. Die Suche ändert die Zahl nicht, wie bei den Gruppen.
+              <button type="button" className="filter per-ohne-vornamen" aria-pressed={nurOhneVornamen} onClick={() => setNurOhneVornamen(!nurOhneVornamen)}>
+                Vorname fehlt <b>{personen.filter((person) => gruppeVon(person) === gruppe && person.ohneVornamen).length}</b>
+              </button>
+            )}
           </div>
           <NeuePerson
             aussendungen={aussendungen}
+            namensfelder={namensfelder}
             onAngelegt={(id) => {
               // Die neue Meldung stünde sonst unter dieser.
               setMeldung(({ nr }) => ({ nr, text: '' }));
               setGruppe('aktiv');
+              setNurOhneVornamen(false);
               setSuche('');
               router.push(pfadZu(id));
             }}
           />
-          <p className="nur-vorleser" role="status">{gesucht && (gezeigt.length === 1 ? '1 Person gefunden' : `${gezeigt.length} Personen gefunden`)}</p>
+          <p className="nur-vorleser" role="status">
+            {(gesucht || ohneVornamen) && `${gezeigt.length} ${gezeigt.length === 1 ? 'Person' : 'Personen'}${ohneVornamen ? ' ohne Vornamen' : ''} gefunden`}
+          </p>
           {gezeigt.length > 0 ? (
             // Safari liest eine Liste ohne Punkte sonst nicht als Liste vor.
             <ul ref={liste} className="per-namen" role="list" aria-label="Personen">
-              {gezeigt.map(({ id, name, zeile }) => (
+              {gezeigt.map(({ id, name, voll, zeile }) => (
                 <li key={id}>
                   {/* Ohne Vorausladen: Jede Person hieße drei Anfragen an Baserow. */}
                   <Link href={pfadZu(id)} prefetch={false} aria-current={String(id) === offen ? 'page' : undefined}>
                     <strong>{name}</strong>
+                    {voll && <small className="per-voll">{voll}</small>}
                     <small>{zeile}</small>
                     {entwuerfe.has(id) && <small className="per-entwurf">nicht gespeichert</small>}
                     <Wartet />
@@ -146,8 +164,8 @@ export default function Kartei({ personen, aussendungen, children }: {
             </ul>
           ) : (
             <p className="per-niemand">
-              {gesucht ? 'Niemand passt zu dieser Auswahl.' : gruppe === 'aktiv' ? 'Hier ist noch niemand.' : 'Niemand ist archiviert.'}
-              {gesucht && woanders > 0 && ` Unter „${andere}“ ${woanders === 1 ? 'gibt es 1 Treffer' : `gibt es ${woanders} Treffer`}.`}
+              {gesucht ? 'Niemand passt zu dieser Auswahl.' : ohneVornamen ? 'Hier fehlt bei niemandem der Vorname.' : gruppe === 'aktiv' ? 'Hier ist noch niemand.' : 'Niemand ist archiviert.'}
+              {(gesucht || ohneVornamen) && woanders > 0 && ` Unter „${andere}“ ${woanders === 1 ? 'gibt es 1 Treffer' : `gibt es ${woanders} Treffer`}.`}
             </p>
           )}
         </div>

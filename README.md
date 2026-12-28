@@ -37,7 +37,7 @@ Die App kennt zwei Arten, ihre Daten abzulegen. Welche gilt, entscheidet die Umg
 
 Im neuen Modell heißt:
 
-- **Person**: wem geschrieben wird. Name, Ansprache, Sprache, Telefon, Link, Geburtstag, Wohnort und Notiz stehen nur hier.
+- **Person**: wem geschrieben wird. Name, Vorname, Nachname, Ansprache, Sprache, Telefon, Link, Geburtstag, Wohnort und Notiz stehen nur hier. Der Name ist der auf der Karte. Vor- und Nachname sind nur für die Versandseite und erscheinen nie auf der Karte.
 - **Aussendung**: wofür geschrieben wird, etwa „Weihnachten 2027“. Ihre **Grundgestaltung** gibt jeder Karte Farben, Schrift, Seiten und Texte vor. Eigene Texte gelten nur für Karten in derselben Sprache.
 - **Karte**: eine Person in einer Aussendung, mit eigenem Kurzlink, Status und Antwort. Was an ihr anders ist als in der Grundgestaltung, ist eine **Abweichung** und lässt sich in „Karte gestalten“ zurücksetzen.
 - **Offene Karte**: weder verschickt noch geöffnet. Sie folgt der Person und der Grundgestaltung.
@@ -60,7 +60,12 @@ Im neuen Datenmodell beginnt es eine Stufe früher:
 2. In der Aussendung unter „Empfänger auswählen“ Personen anhaken, etwa alle aus einer früheren Aussendung. „Karten anlegen …“ fragt nach und vergibt die Kurzlinks, höchstens 100 auf einmal.
 3. In der Übersicht nach der Aussendung filtern, einzelne Karten gestalten, „Kopieren“, „Verschickt“.
 
-„+ Neue Person/Familie“ fragt dort zusätzlich nach der Aussendung. „Noch keine Karte“ ist möglich.
+„+ Neue Person/Familie“ fragt dort zusätzlich nach der Aussendung. „Noch keine Karte“ ist möglich. Auch die Namen fragt es anders ab:
+
+- **Ansprache** steht oben, „Person“ ist vorgewählt.
+- **Vorname** ist bei einer Person Pflicht, **Nachname** ist freiwillig. Bei „Familie“ gibt es beide nicht.
+- **Name auf der Karte** ist immer Pflicht. Beim Tippen des Vornamens füllt er sich mit, bis du ihn selbst änderst oder einen Vorschlag wählst.
+- **Vorschläge**: „Vorname“ und „Vor- und Nachname“ setzen den Namen auf der Karte mit einem Klick. Fehlt ein Teil oder wären es mehr als 80 Zeichen, ist der Vorschlag gesperrt und nennt den Grund.
 
 Auf der Karte:
 
@@ -126,7 +131,7 @@ Der Filter „Geburtstag“ ordnet nach dem nächsten Geburtstag und zeigt dazu 
 Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Liste. Kopf, Filter, Suche und Kurzlinks sind in beiden gleich. Die Sprache lässt sich in beiden direkt ändern, die Rückmeldung steht beim Feld.
 
 - **Filter**: Die sechs Zahlen im Kopf filtern nach Status. Sie zählen immer alle Empfänger des gewählten Anlasses, auch während einer Suche.
-- **Suche**: findet Teile von Name, Notiz und Antwort, dazu die Sprache ab drei Buchstaben vom Wortanfang, also „eng“ oder „Spanisch“. Groß- und Kleinschreibung zählt nicht. Suche und Filter wirken zusammen.
+- **Suche**: findet Teile von Name, Notiz und Antwort, dazu die Sprache ab drei Buchstaben vom Wortanfang, also „eng“ oder „Spanisch“. Groß- und Kleinschreibung zählt nicht. Suche und Filter wirken zusammen. Im neuen Datenmodell findet sie auch Vorname, Nachname und beide zusammen.
 - **Startordnung**: Karten mit Antwort stehen oben, die jüngste zuerst, danach gilt die Reihenfolge aus Baserow.
 - **Halten**: Nach „Kopieren“ oder „Verschickt“ bleibt die Zeile an ihrem Platz, auch wenn sie nicht mehr zum Filter passt. Erst ein neuer Filter, eine neue Suche oder eine neue Sortierung ordnet neu. Ein erneuter Klick auf denselben Filter genügt.
 - **Antworten**: Passt eine Antwort nicht in zwei Zeilen, öffnet ein Klick den ganzen Text.
@@ -134,6 +139,7 @@ Ab 720 px Fensterbreite zeigt `/versand` eine Tabelle, darunter eine kompakte Li
 Nur im neuen Datenmodell:
 
 - **Aussendung** als Filter und Spalte. `/versand?aussendung=<id>` öffnet die Übersicht gleich gefiltert.
+- **Voller Name**: steht klein unter dem Namen der Karte, wenn er davon abweicht. Trägt eine verschickte Karte einen früheren Namen, steht der oben und darunter der heutige volle Name der Person.
 - **Löschen …** je Karte, mit Rückfrage. Die Person bleibt. Wurde die Karte seit dem Laden verschickt, geöffnet oder beantwortet, löscht die App nichts und fragt mit dem neuen Stand noch einmal.
 - **Hinweise** an der Karte: „Karte steht fest“, „archiviert“, „ohne Person“, „ohne Aussendung“ und „nicht lesbar“. Die letzten drei heißen, dass in Baserow etwas fehlt oder beschädigt ist.
 - Unter der Überschrift steht klein, dass das neue Modell läuft.
@@ -151,7 +157,10 @@ Nur in der Tabelle:
 Nur im neuen Datenmodell.
 
 - **Angaben ändern**: auf der Seite der Person. Vor dem Speichern steht dort, auf wie viele offene Karten es wirkt und wie viele verschickte bleiben, wie sie sind.
-- **Gleiche Namen** sind erlaubt. Beim Anlegen nennt die App vorhandene Personen mit demselben Namen und fragt nach. Zwei Personen nachträglich zusammenlegen kann sie nicht.
+- **Vor- und Nachname**: Auf der Seite der Person stehen sie über dem Namen auf der Karte, mit denselben Vorschlägen wie beim Anlegen. Der Name ändert sich dort nie von selbst. Fehlt der Vorname, steht ein Hinweis am Feld, speichern geht trotzdem. Beim Wechsel zu „Familie“ verschwinden beide Felder. Was gespeichert ist, bleibt und ist nach dem Rückwechsel wieder da.
+- **Voller Name**: Personenliste, Empfängerauswahl und Übersicht zeigen ihn klein unter dem Namen auf der Karte, wenn er davon abweicht. Die Suche findet an allen drei Stellen Vorname, Nachname und beide zusammen. Bei Familien zählen beide Felder nicht.
+- **„Vorname fehlt“** ist ein Filter der Personenliste, mit Anzahl. Er zählt nur Einträge mit der Ansprache „Person“ und gilt innerhalb von „Aktiv“ oder „Archiviert“. Trägst du bei gewähltem Filter einen Vornamen nach, fällt die Person aus der Liste, ihre Seite bleibt offen.
+- **Gleiche Namen** sind erlaubt. Beim Anlegen vergleicht die App nur den Namen auf der Karte, nennt vorhandene Personen mit vollem Namen und fragt nach. Hilft der volle Name nicht, stehen in Personenliste, Empfängerauswahl und Übersicht Geburtstag, Wohnort, Telefon oder die Nummer dabei. Zwei Personen nachträglich zusammenlegen kann die App nicht.
 - **Archivieren** nimmt eine Person aus jeder Auswahl und aus den Geburtstagen. Ihre Links gehen weiter, Antworten kommen weiter an. „Zurückholen“ macht es rückgängig.
 - **Endgültig löschen …** gibt es nur bei archivierten Personen. Es löscht die Person, ihre Karten und ihre Antworten. Der Dialog nennt vorher die Zahlen. Kommt währenddessen eine Karte, ein verschickter Link oder eine Antwort dazu, löscht die App nichts und fragt neu. Ist inzwischen weniger da, gilt die Zustimmung weiter.
 - **Gelöschtes** liegt in Baserow noch drei Tage im Papierkorb. Die App holt nichts zurück. Bilder bleiben im Vorrat.
@@ -230,11 +239,13 @@ Gilt bei `DATENMODELL=neu`. Alle Felder sind Text, nur `Person` und `Aussendung`
 
 | Tabelle | Pflegst du | Schreibt die App |
 |---|---|---|
-| **Personen** | `Name`, `Typ`, `Sprache`, `Telefon`, `Link`, `Geburtstag`, `Notiz` (lang) | `Wohnort` (lang, JSON), `Archiviert` (Zeitpunkt, leer heißt aktiv) |
+| **Personen** | `Name`, `Vorname`, `Nachname`, `Typ`, `Sprache`, `Telefon`, `Link`, `Geburtstag`, `Notiz` (lang) | `Wohnort` (lang, JSON), `Archiviert` (Zeitpunkt, leer heißt aktiv) |
 | **Aussendungen** | `Titel`, `Jahr`, `Anschreiben` (lang), `Gruss` (lang) | `Anlass`, `Textsprache`, `Gestaltung` (lang, JSON) |
 | **Karten** | bei offenen Karten `Anschreiben` und `Gruss` (beide lang) | `Kuerzel`, `KuerzelAlt`, `Person` und `Aussendung` (Link zu Tabelle), `Sprache`, `Abweichung` (lang, JSON), `Fest` (lang, JSON), `Status`, `Angeschrieben`, `Geoeffnet`, `Aufrufe`, `Danke`, `Antwort` (lang) |
 
 - Felder gleichen Namens bedeuten dasselbe wie in der alten Tabelle. Am einfachsten pflegst du alles in der App.
+- **`Name`** steht groß auf der Karte. **`Vorname`** (höchstens 40 Zeichen) und **`Nachname`** (höchstens 60) gelten nur bei `Typ` `Person`. Beide Felder erscheinen nie auf der Karte, nie in ihrem Quelltext, nie in der Linkvorschau und nie in einem Auftrag an die KI. Wählst du „Vor- und Nachname“ als Namen auf der Karte, steht der volle Name dort, weil er dann in `Name` steht.
+- Fehlt `Vorname` oder `Nachname` in Baserow, ist die Eingabe gesperrt und nennt den Grund. Ohne das Feld `Vorname` entfallen auch die Pflicht, der Hinweis und der Filter „Vorname fehlt“.
 - **Leer heißt „wie darüber“**: Leere `Sprache` einer Karte folgt der Person, leeres `Anschreiben` und leerer `Gruss` folgen der Aussendung.
 - **`Fest`** trägt den Inhalt einer verschickten Karte. Nie von Hand ändern: Ist es nicht lesbar, zeigt der Link einen Fehler, und die Übersicht nennt die Karte.
 - `AlteZeilen` (Personen), `Schluessel` (Aussendungen), `AlteZeile` (Karten) und `Pruefsumme` (alle drei) gehören dem Umzug. Sie sind einzeiliger Text und werden nur von ihm gelesen und geschrieben. Anlegen muss man sie trotzdem.
@@ -254,6 +265,7 @@ Gilt bei `DATENMODELL=neu`. Alle Felder sind Text, nur `Person` und `Aussendung`
 | `npm run umzug -- --neu-fragen` | dasselbe, vergisst aber vorher die gemerkten Antworten |
 
 - Zeilen mit gleichem Namen legt er nie ohne Bestätigung zusammen. Namen stehen nur in diesen Fragen, der Bericht nennt Zahlen und Zeilennummern.
+- `Vorname` und `Nachname` lässt er leer. Die alte Tabelle kennt sie nicht, und er teilt keinen Namen auf.
 - Antworten und Bezug merkt er sich in `umzug/entscheidungen.json`, nur mit Nummern. Die Datei liegt nicht im Repo. Fehlt sie, obwohl die neuen Tabellen gefüllt sind, schreibt er nichts.
 - Ein weiterer Lauf holt nach, was in der alten Tabelle dazugekommen ist. Hat in den neuen Tabellen jemand etwas geändert, angelegt oder gelöscht, bricht er ab, ohne zu schreiben.
 - **Nach dem Umschalten nicht mehr starten.** Der Schutz greift erst, wenn sich in den neuen Tabellen etwas geändert hat. Deshalb danach `BASEROW_TOKEN_UMZUG` aus `.env.local` löschen.
@@ -546,6 +558,13 @@ Seine Zeilen rechnet `daten/beispielbestand.ts` mit demselben Code um wie der ec
 - `/jp5wkt` und `/jp6nhd`: zwei verschiedene Menschen namens Jan Petersen. Der erste ist im neuen Modell archiviert, `/fuer/jan-r4wk` ist sein alter Link
 - `/er2vgz` und `/er3wha`: Enno Rickmers, Geburtstagskarten für 2026 und 2027
 
+Vor- und Nachnamen gibt es nur im neuen Modell. `daten/beispielbestand.ts` trägt sie nach dem Umrechnen ein, denn die alte Tabelle kennt sie nicht. Es sind meist auffällige Merktexte wie `merktext-vorname-mara` und `merktext-nachname-mara`. Auf der Versandseite sind sie zu sehen. Tauchen `merktext-vorname` oder `merktext-nachname` im Quelltext einer Karte, in ihrer Linkvorschau oder in einem Auftrag an die KI auf, ist das ein Fehler.
+
+- Emily Carter hat nur einen Nachnamen.
+- Bei Henrik Vosswinkel weicht der volle Name nur in Groß- und Kleinschreibung ab, deshalb steht er nicht darunter.
+- Bei Familie Albers sind Merktexte gespeichert, zu sehen sind sie erst nach dem Wechsel zu „Person“.
+- „Vorname fehlt“ zählt 11 unter „Aktiv“ und 0 unter „Archiviert“, etwa Jette, Ylvi und den zweiten Jan Petersen.
+
 Ist `NEXT_PUBLIC_BASIS_URL` gesetzt, beginnen die Kurzlinks in der Übersicht damit. Für die Beispiele nur den Code übernehmen und an `http://localhost:3000/` hängen.
 
 Den Umzug prüft `npm run umzug -- --beispiel`, ohne Terminal mit vorbereiteten Antworten.
@@ -584,7 +603,7 @@ Karten, bei denen nie Szenen gespeichert wurden, zeigen danach sechs statt drei 
 ## Anpassen
 
 - Zugriff auf Daten: Seiten, Aktionen und Routen fragen nur `lib/daten.ts`. Dahinter liegen `lib/baserow.ts` für das alte Modell und `lib/ablage/` für das neue.
-- Felder und Typen des neuen Modells: `lib/modell.ts`. Was eine Karte erbt und wann sie fest wird: `lib/erbe.ts`. Wie der Umzug rechnet: `lib/umzug.ts`, seine Fragen und sein Bericht: `scripts/umzug/`.
+- Felder und Typen des neuen Modells: `lib/modell.ts`. Voller Name, Vorschläge und Unterscheidung gleicher Namen: `lib/personenname.ts`. Was eine Karte erbt und wann sie fest wird: `lib/erbe.ts`. Wie der Umzug rechnet: `lib/umzug.ts`, seine Fragen und sein Bericht: `scripts/umzug/`.
 - Gruß, Sprüche, Standard-Anschreiben und Linktexte: je Anlass in `lib/anlaesse/`. Texte lassen sich ändern, die IDs nicht, weil gespeicherte Karten darauf verweisen.
 - Alle anderen festen Texte: `lib/woerterbuch.ts`
 - Farbvorlagen und Kontrastgrenze: `lib/farben.ts`

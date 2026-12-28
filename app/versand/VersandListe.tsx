@@ -261,7 +261,7 @@ export default function VersandListe({ empfaenger, basis, miniaturen, sprachfeld
       {neu ? (
         <div className="tasten anfang">
           <Link className="taste" href={`/versand/aussendungen${auswahl.aussendung === null ? '' : `/${auswahl.aussendung}`}`} prefetch={false}>Empfänger auswählen</Link>
-          <NeuePerson aussendungen={neu.aussendungen} onAngelegt={(personId) => { raeumeAdresse(); erwarte(({ e }) => e.bezug?.personId === personId); }} />
+          <NeuePerson aussendungen={neu.aussendungen} namensfelder={neu.namensfelder} onAngelegt={(personId) => { raeumeAdresse(); erwarte(({ e }) => e.bezug?.personId === personId); }} />
         </div>
       ) : (
         <div className="tasten anfang">

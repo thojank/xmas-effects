@@ -66,7 +66,7 @@ Die drei Dateien liegen im Projektordner: `baserow-felder-personen.csv`, `basero
 
 1. Lege in Baserow in **derselben Datenbank**, in der die alte Tabelle liegt, eine neue Tabelle an. Wähle den Import einer CSV-Datei und nimm `baserow-felder-personen.csv`.
 2. Stell als Trennzeichen das Komma ein, und dass die erste Zeile die Kopfzeile ist. Nenne die Tabelle `Personen`.
-   - Du siehst: elf Felder, das erste heißt `Name`, dazu eine Zeile „Mara Muster“.
+   - Du siehst: dreizehn Felder, das erste heißt `Name`, dahinter kommen `Vorname` und `Nachname`, dazu eine Zeile „Mara Muster“.
    - Sonst: Tabelle löschen und noch einmal importieren. Meist stimmte das Trennzeichen nicht.
 3. Lösche die Zeile „Mara Muster“ und alle anderen Zeilen.
    - Wichtig: Bleibt sie stehen, verweigert der Umzug den Dienst.
@@ -88,7 +88,7 @@ Das geht auch, wenn der Import Ärger macht. Eine neue Tabelle bringt in Baserow
 
 | Tabelle | Einzeiliger Text | Langer Text | Link zu Tabelle |
 |---|---|---|---|
-| Personen | `Name`, `Typ`, `Sprache`, `Telefon`, `Link`, `Geburtstag`, `Archiviert`, `AlteZeilen`, `Pruefsumme` | `Wohnort`, `Notiz` | |
+| Personen | `Name`, `Vorname`, `Nachname`, `Typ`, `Sprache`, `Telefon`, `Link`, `Geburtstag`, `Archiviert`, `AlteZeilen`, `Pruefsumme` | `Wohnort`, `Notiz` | |
 | Aussendungen | `Titel`, `Anlass`, `Jahr`, `Textsprache`, `Schluessel`, `Pruefsumme` | `Anschreiben`, `Gruss`, `Gestaltung` | |
 | Karten | `Kuerzel`, `KuerzelAlt`, `Sprache`, `Status`, `Angeschrieben`, `Geoeffnet`, `Aufrufe`, `Danke`, `AlteZeile`, `Pruefsumme` | `Anschreiben`, `Gruss`, `Abweichung`, `Fest`, `Antwort` | `Person` zeigt auf Personen, `Aussendung` zeigt auf Aussendungen |
 
@@ -199,6 +199,7 @@ Der Bericht nennt nur Zahlen und Zeilennummern. Du kannst ihn weitergeben.
 Nur ansehen, nichts ändern. Schon eine kleine Änderung von Hand sperrt den nächsten Umzug.
 
 1. Such in `Personen` jemanden, den du zusammengelegt hast. Es gibt ihn einmal, `AlteZeilen` nennt die alten Zeilennummern, etwa `22,23`.
+   - `Vorname` und `Nachname` sind bei allen leer. Das ist richtig, die alte Tabelle kennt sie nicht. Trag sie erst nach dem Umschalten ein, in der App.
 2. Such in `Karten` eine verschickte Karte über ihr `Kuerzel`. `Person` und `Aussendung` sind verknüpft, `Fest` ist gefüllt, `Status` und `Aufrufe` stehen wie in der alten Tabelle.
 3. Such eine Karte mit Antwort. Der Text steht unverändert in `Antwort`.
 4. Such eine Karte, die du noch nicht verschickt hast. `Fest` ist leer.
@@ -211,6 +212,7 @@ Freiwillig, aber zu empfehlen. Mit erfundenen Daten kannst du alles anklicken:
 1. Tippe `DATENMODELL=neu BASEROW_TOKEN= VERSAND_CODE= OPENROUTER_API_KEY= npm run dev` und öffne `http://localhost:3000/versand`.
    - Du siehst „Du siehst Beispieldaten“ und „Datenmodell: neu, mit Personen, Aussendungen und Karten“.
    - Fehlt „Du siehst Beispieldaten“, klick nichts an und beende den Lauf mit Strg+C.
+   - Unter manchen Namen steht etwas wie „merktext-vorname-mara“. Das ist Absicht: So fällt auf, falls ein Vor- oder Nachname auf eine Karte geriete.
 2. Beende den Lauf mit Strg+C, wenn du fertig bist.
 
 ## Teil 6: Umschalten
@@ -262,13 +264,15 @@ Lies noch einmal Teil 1, dann:
 3. Öffne einen alten Link mit `/fuer/…`, falls du einen verschickt hast, ebenfalls mit `?vorschau=1`. Er führt auf die Karte.
 4. Öffne eine Karte mit Foto und sieh dir die Seite „Fenster“ an.
 5. Öffne „Personen“. Die Zahl hinter „Aktiv“ stimmt mit „Personen“ in der Spalte „neu“ des Berichts überein.
+   - „Vorname fehlt“ zählt alle mit der Ansprache „Person“, denn der Umzug füllt keine Vornamen. Du kannst sie nach und nach eintragen. An den Karten ändert das nichts.
 6. Öffne „Aussendungen“. „Weihnachten 2026“ steht da, mit der Zahl der Karten.
 
 Zeigt eine verschickte Karte „Nicht gefunden“ oder sieht sie anders aus: Rückweg nehmen, dann p0 fragen.
 
 ### Einmal alles durchspielen
 
-1. Leg über „+ Neue Person/Familie“ eine Person „Probe“ an und wähle eine Aussendung zu Weihnachten.
+1. Leg über „+ Neue Person/Familie“ eine Person mit dem Vornamen „Probe“ an und wähle eine Aussendung zu Weihnachten. Der Nachname darf leer bleiben.
+   - Du siehst beim Tippen, wie sich „Name auf der Karte“ mit „Probe“ füllt.
 2. Öffne ihren Kurzlink ohne `?vorschau=1`, blättere durch, tippe „Danke“ und schick eine kurze Antwort.
    - Du siehst nach dem Neuladen der Übersicht „geantwortet“, den Text und „Karte steht fest“.
 3. Öffne „Personen“, wähle „Probe“, dann „Archivieren“ und danach „Endgültig löschen …“. Lies den Dialog und bestätige.
@@ -288,7 +292,7 @@ Zeigt eine verschickte Karte „Nicht gefunden“ oder sieht sie anders aus: Rü
 1. Öffne den Skill `weihnachtskarte-adressen` mit Claude und gib ihm `docs/regeln-adress-skill.md` als neue Regeln. Setz dabei die drei Tabellennummern ein.
 2. Prüfe im Skill, dass die Nummer der alten Tabelle nirgends mehr steht.
 3. Frag ihn als Probe nur etwas zum Lesen, etwa „Wer hat geantwortet?“. Vergleiche mit der Übersicht.
-4. Lass ihn danach eine Person anlegen, die du wirklich brauchst. Sie steht nach dem Neuladen unter „Personen“ und hat noch keine Karte.
+4. Lass ihn danach eine Person anlegen, die du wirklich brauchst. Nennst du keinen Vornamen, fragt er danach. Sie steht nach dem Neuladen unter „Personen“ und hat noch keine Karte.
 
 Erst jetzt den Skill wieder nutzen. Vor dem Umschalten darf er die neuen Tabellen nicht beschreiben, sonst verweigert der Umzug den Dienst.
 

@@ -3,7 +3,7 @@ import { bildspeicher } from '@/lib/bildspeicher';
 import Navigation from '../Navigation';
 import '../versand.css';
 import Kartei from './Kartei';
-import { alsListe, ladeKartei, pruefeZugang } from './laden';
+import { alsListe, ladeKartei, namensfelderVon, pruefeZugang } from './laden';
 import NochEinmal from './NochEinmal';
 import './personen.css';
 
@@ -34,6 +34,7 @@ export default async function Rahmen({ children }: { children: ReactNode }) {
           )}
           <Kartei
             personen={alsListe(stand.bestand)}
+            namensfelder={namensfelderVon(stand.bestand)}
             // Die neueste zuerst. Für sie legt am ehesten jemand Karten an.
             aussendungen={stand.bestand.aussendungen.toSorted((a, b) => b.jahr - a.jahr || b.id - a.id).map(({ id, titel, anlass }) => ({ id, titel, anlass }))}
           >

@@ -8,6 +8,7 @@ import { alsEmpfaenger } from '@/lib/erbe';
 import { fehltNoch, leseEinstellung } from '@/lib/karte';
 import { miniaturbild, type Miniaturbild } from '@/lib/miniatur';
 import type { Person, Versandkarte } from '@/lib/modell';
+import { leseNamensfelder, unterscheide, vollerName, vornameFehlt, zweiteZeile, type Namensfelder } from '@/lib/personenname';
 import { sprachName } from '@/lib/sprache';
 import { zustand, type Zustand } from '@/lib/typen';
 import { istAngemeldet } from '@/lib/zugang';
@@ -29,32 +30,36 @@ export const ladeKartei = cache(async (): Promise<{ bestand: Bestand } | { fehle
   }
 });
 
+/** Welche Namensfelder es in Baserow gibt. Ohne eine einzige Person ist das nicht zu erkennen, dann gelten beide als da. */
+export const namensfelderVon = ({ fehlendeFelder }: Pick<Bestand, 'fehlendeFelder'>): Namensfelder =>
+  leseNamensfelder(fehlendeFelder.map(({ tabelle, feld }) => `${tabelle}: ${feld}`));
+
 /* ---------- Liste ---------- */
 
 /** Eine Person in der Liste. Telefon und Notiz sind dabei, weil die Suche im Browser läuft. */
-export type Listeneintrag = Pick<Person, 'id' | 'name' | 'telefon' | 'notiz'> & { archiviert: boolean; zeile: string };
-
-/** Groß- und Kleinschreibung und doppelte Leerzeichen zählen nicht als Unterschied, wie beim Anlegen. */
-export const namensform = (name: string) => name.normalize('NFC').toLocaleLowerCase('de').replace(/\s+/g, ' ');
-
-/** Woran sich Personen gleichen Namens unterscheiden. Reichen ihre Angaben nicht, hilft die Nummer. */
-export function unterscheidung(person: Person, gleiche: readonly Person[]): string {
-  const merkmale = ({ geburtstag, wohnort, telefon }: Person) => [geburtstag, wohnort?.name, telefon].filter(Boolean).join(' · ');
-  const eigene = merkmale(person);
-  return eigene && gleiche.filter((andere) => merkmale(andere) === eigene).length === 1 ? eigene : [eigene, `Nr. ${person.id}`].filter(Boolean).join(' · ');
-}
+export type Listeneintrag = Pick<Person, 'id' | 'name' | 'telefon' | 'notiz'> & {
+  archiviert: boolean;
+  /** Der volle Name, leer, wenn er nichts Neues sagt. Die Suche braucht dann auch nur `name`. */
+  voll: string;
+  ohneVornamen: boolean;
+  zeile: string;
+};
 
 const DEUTSCH = new Intl.Collator('de', { numeric: true });
 
-export function alsListe({ personen, karten }: Bestand): Listeneintrag[] {
+export function alsListe(bestand: Bestand): Listeneintrag[] {
+  const { personen, karten } = bestand;
+  const felder = namensfelderVon(bestand);
   const anzahl = Map.groupBy(karten, ({ personId }) => personId);
-  const namensvettern = Map.groupBy(personen, ({ name }) => namensform(name));
-  return personen.map((person) => {
+  // Archivierte zählen mit: Die Suche nennt beide Gruppen, und zurückgeholt stünden sie nebeneinander.
+  const merkmale = unterscheide(personen.map((person) => ({ name: person.name, person })));
+  return personen.map((person, i) => {
     const { id, name, telefon, notiz, archiviert, sprache } = person;
-    const gleiche = namensvettern.get(namensform(name)) ?? [];
     return {
       id, name, telefon, notiz, archiviert: Boolean(archiviert),
-      zeile: [sprachName(sprache), kartenzahl(anzahl.get(id)?.length ?? 0), gleiche.length > 1 && unterscheidung(person, gleiche)].filter(Boolean).join(' · '),
+      voll: zweiteZeile(name, vollerName(person)),
+      ohneVornamen: vornameFehlt(person, felder),
+      zeile: [sprachName(sprache), kartenzahl(anzahl.get(id)?.length ?? 0), merkmale[i]].filter(Boolean).join(' · '),
     };
   }).sort((a, b) => DEUTSCH.compare(a.name, b.name) || a.id - b.id);
 }
@@ -86,6 +91,7 @@ export type Blattkarte = {
 
 export type Blattdaten = {
   person: Angaben & { id: number };
+  namensfelder: Namensfelder;
   /** „27.12.2026“, bei unlesbarem Zeitpunkt nur „ja“. Leer heißt aktiv. */
   archiviert: string;
   karten: Blattkarte[];
@@ -129,6 +135,7 @@ export function alsBlatt(nummer: string, bestand: Bestand): Blattdaten | null {
   const rang = ({ aussendungId }: Versandkarte) => jahrVon.get(aussendungId ?? 0) ?? 0;
   return {
     person: angaben,
+    namensfelder: namensfelderVon(bestand),
     archiviert: archiviert && (jahr ? `${tag}.${monat}.${jahr}` : 'ja'),
     // Die neueste Aussendung zuerst.
     karten: eigene.toSorted((a, b) => rang(b) - rang(a) || b.id - a.id).map((karte) => alsBlattkarte(person, karte, bestand, titel)),

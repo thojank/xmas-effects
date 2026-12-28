@@ -5,7 +5,9 @@ import { geburtstagsfehler, ordneGeburtstag } from '@/lib/geburtstag';
 import { LAENGEN } from '@/lib/karte';
 import type { Person } from '@/lib/modell';
 import { leseWohnort } from '@/lib/ort';
+import { NAMENSLAENGEN } from '@/lib/personenname';
 import { SPRACHEN } from '@/lib/sprache';
+import type { Typ } from '@/lib/typen';
 import type { Tag } from '@/lib/zahlform';
 
 /** Alles, was sich auf der Seite der Person pflegen lässt. */
@@ -19,12 +21,14 @@ const einzeilig = (roh: unknown) => (typeof roh === 'string' ? roh.trim().replac
 export function leseAngaben(roh: unknown): Partial<Angaben> {
   if (typeof roh !== 'object' || roh === null) return {};
   const d = roh as Record<string, unknown>;
-  const [name, telefon, link, geburtstag] = [d.name, d.telefon, d.link, d.geburtstag].map(einzeilig);
+  const [name, vorname, nachname, telefon, link, geburtstag] = [d.name, d.vorname, d.nachname, d.telefon, d.link, d.geburtstag].map(einzeilig);
   const { typ } = d;
   const sprache = SPRACHEN.find(({ id }) => id === d.sprache)?.id;
   const wohnort = d.wohnort === null ? null : leseWohnort(d.wohnort) ?? undefined;
   return {
     ...(name !== undefined && { name }),
+    ...(vorname !== undefined && { vorname }),
+    ...(nachname !== undefined && { nachname }),
     ...((typ === '' || typ === 'person' || typ === 'familie') && { typ }),
     ...(sprache && { sprache }),
     ...(telefon !== undefined && { telefon }),
@@ -35,17 +39,35 @@ export function leseAngaben(roh: unknown): Partial<Angaben> {
   };
 }
 
-const HOECHSTENS = [
-  { feld: 'name', wie: 'Der Name' }, { feld: 'telefon', wie: 'Die Telefonnummer' }, { feld: 'link', wie: 'Der Link' }, { feld: 'notiz', wie: 'Die Notiz' },
-] as const;
+/**
+ * Lässt Vor- und Nachnamen weg, die bei dieser Ansprache niemand sieht. Gespeicherte bleiben damit unberührt: Was nicht
+ * angegeben ist, wird nicht geschrieben.
+ */
+export function ohneVerborgene(teil: Partial<Angaben>, typ: Typ): Partial<Angaben> {
+  if (typ === 'person') return teil;
+  const { vorname: _vorname, nachname: _nachname, ...rest } = teil;
+  return rest;
+}
 
-/** Was sich so nicht speichern lässt. Zu Langes wird genannt und nicht gekürzt, sonst fehlte wortlos das Ende. */
+const GRENZEN = {
+  vorname: { wie: 'Der Vorname', laenge: NAMENSLAENGEN.vorname }, nachname: { wie: 'Der Nachname', laenge: NAMENSLAENGEN.nachname },
+  name: { wie: 'Der Name', laenge: LAENGEN.name }, telefon: { wie: 'Die Telefonnummer', laenge: LAENGEN.telefon },
+  link: { wie: 'Der Link', laenge: LAENGEN.link }, notiz: { wie: 'Die Notiz', laenge: LAENGEN.notiz },
+} as const;
+
+/**
+ * Was sich so nicht speichern lässt, das Erste in der Reihenfolge des Formulars. Zu Langes wird genannt und nicht gekürzt,
+ * sonst fehlte wortlos das Ende.
+ */
 export function angabenfehler(teil: Partial<Angaben>, heute: Required<Tag>): Angabenfehler | null {
-  if (teil.name === '') return { feld: 'name', fehler: 'Bitte einen Namen eintragen.' };
-  const zuLang = HOECHSTENS.find(({ feld }) => (teil[feld]?.length ?? 0) > LAENGEN[feld]);
-  if (zuLang) return { feld: zuLang.feld, fehler: `${zuLang.wie} ist zu lang. Erlaubt sind höchstens ${LAENGEN[zuLang.feld]} Zeichen.` };
+  const zuLang = (feld: keyof typeof GRENZEN): Angabenfehler | null => {
+    const { wie, laenge } = GRENZEN[feld];
+    return (teil[feld]?.length ?? 0) > laenge ? { feld, fehler: `${wie} ist zu lang. Erlaubt sind höchstens ${laenge} Zeichen.` } : null;
+  };
   const falsch = geburtstagsfehler(teil.geburtstag ?? '', heute);
-  return falsch ? { feld: 'geburtstag', fehler: falsch } : null;
+  return zuLang('vorname') ?? zuLang('nachname')
+    ?? (teil.name === '' ? { feld: 'name', fehler: 'Bitte einen Namen eintragen.' } : zuLang('name'))
+    ?? zuLang('telefon') ?? (falsch ? { feld: 'geburtstag', fehler: falsch } : null) ?? zuLang('link') ?? zuLang('notiz');
 }
 
 /** Der Teil von `teil`, der sich vom gespeicherten Stand unterscheidet. */
