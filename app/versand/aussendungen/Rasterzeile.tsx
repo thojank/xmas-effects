@@ -15,11 +15,11 @@ function Rasterzeile({ person, spalten, gezeigt, gewaehlt, onWahl }: {
   gewaehlt: boolean;
   onWahl: (person: Rasterperson, an: boolean) => void;
 }) {
-  const { id, name, angabe, hier, gesperrt, frueher } = person;
+  const { id, name, voll, genannt, angabe, hier, gesperrt, frueher } = person;
   const schon = hier === 0 ? '' : hier === 1 ? 'hat schon eine Karte' : `hat schon ${kartenwort(hier)}`;
   return (
     <tr>
-      <th className="aus-wer" scope="row"><strong>{name}</strong><small>{angabe}</small></th>
+      <th className="aus-wer" scope="row"><strong>{name}</strong>{voll && <small className="aus-voll">{voll}</small>}<small>{angabe}</small></th>
       {spalten.map((spalte) => {
         const karte = frueher[spalte.id];
         return (
@@ -34,11 +34,11 @@ function Rasterzeile({ person, spalten, gezeigt, gewaehlt, onWahl }: {
           <span className="aus-gesperrt">
             {schon && <span>{schon}</span>}
             <span>Geburtstag fehlt</span>
-            <Link href={`/versand/personen/${id}?feld=geburtstag`} prefetch={false} aria-label={`Geburtstag von ${name} eintragen`}>eintragen</Link>
+            <Link href={`/versand/personen/${id}?feld=geburtstag`} prefetch={false} aria-label={`Geburtstag von ${genannt} eintragen`}>eintragen</Link>
           </span>
         ) : (
           <label className="aus-setzen">
-            <input type="checkbox" checked={gewaehlt} aria-label={`${name} auswählen${schon && `, ${schon}`}`} onChange={(ev) => onWahl(person, ev.target.checked)} />
+            <input type="checkbox" checked={gewaehlt} aria-label={`${genannt} auswählen${schon && `, ${schon}`}`} onChange={(ev) => onWahl(person, ev.target.checked)} />
             <span>{schon}</span>
           </label>
         )}

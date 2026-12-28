@@ -71,6 +71,24 @@ nav.bau-wege a:focus-visible { outline: 3px solid var(--gold); outline-offset: 2
 .bau-dialog .meldung { margin: 0 0 1.25rem; line-height: 1.45; overflow-wrap: anywhere; }
 .bau-dialog .taste, .bau-dialog .feld { transition: background 0.2s, border-color 0.2s, color 0.2s; }
 
+/* ---------- Namen einer Person ---------- */
+/* Direkt in `.formular`, im Dialog und auf der Seite der Person. Farben und Felder kommen von dort. */
+.bau-namensteil { position: relative; display: grid; gap: 0.3rem; align-content: start; min-width: 0; }
+.bau-namensteil small { color: var(--leise); line-height: 1.35; overflow-wrap: anywhere; }
+/* Hält den Platz frei, solange nichts zu sagen ist. Sonst spränge beim Tippen alles darunter. */
+.bau-namensteil > small:empty { min-height: 1.35em; }
+.bau-namensteil .feld:disabled { opacity: 0.5; cursor: default; }
+.bau-namensteil .bau-feldfehler { padding-left: 0.6rem; border-left: 3px solid var(--akzent); color: var(--text); font-weight: 700; }
+.formular > .bau-kartenname { grid-column: 1 / -1; }
+.bau-vorschlaege { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 0.3rem 0.5rem; max-width: 26rem; margin-top: 0.3rem; }
+.bau-vorschlaege > small { grid-column: 1 / -1; }
+.bau-vorschlaege > div { display: grid; gap: 0.3rem; align-content: start; justify-items: start; }
+.bau-vorschlaege .taste { min-height: 2.75rem; padding-inline: 0.75rem; }
+/* Zwei Zeilen: So lang ist auf dem Handy der übliche Grund. */
+.bau-vorschlaege > div > small { min-height: 2.7em; }
+/* Ohne Vor- und Nachname passt der Name neben die Ansprache. Dieselbe Grenze wie in personen.css. */
+@media (min-width: 960px) { .per-angaben > .bau-kartenname:nth-child(2) { grid-column: span 4; } }
+
 /* Rot für alles, was sich nicht zurückholen lässt: gefüllt im Dialog, nur umrandet auf der Seite. */
 .taste.bau-gefahr { border-color: var(--akzent); }
 .taste.haupt.bau-gefahr { border-color: var(--akzent); background: var(--akzent); }

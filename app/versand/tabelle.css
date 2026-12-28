@@ -51,6 +51,28 @@
 .rahmen :is(.person, .notiz) { display: -webkit-box; -webkit-box-orient: vertical; overflow: hidden; }
 .rahmen .person { -webkit-line-clamp: 2; }
 .rahmen .art { display: block; margin-top: 0.2rem; font-size: 0.8rem; color: var(--leise); }
+/* Unter dem Namen im neuen Modell. Die Zeile ist fest 112 px hoch, deshalb bricht dort nichts um. Nur das Merkmal nimmt eine
+   zweite Zeile, wenn nichts mehr folgt: Was zwei gleiche Namen trennt, steht oft an seinem Ende. */
+.wer :is(.voll, .fruehere) { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wer .voll { margin-top: 0.2rem; font-size: 0.8rem; color: var(--text); }
+.wer .art { display: flex; flex-wrap: wrap; align-items: center; gap: 0.1rem 0.3rem; }
+.wer .art > * { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.wer .merkmal { flex: 1 1 100%; white-space: nowrap; }
+.wer .art:last-child > .merkmal:only-child { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere; }
+/* Platz für den Rahmen um das fokussierte Jahr, sonst schnitte ihn die Kürzung ab. */
+.wer .fruehere { margin: -0.1rem -0.35rem -0.3rem; padding: 0.3rem 0.35rem; }
+/* Mit der Tastatur rollt das Jahr in Sicht. Die Auslassungspunkte verdeckten es sonst weiter. */
+.wer .fruehere:focus-within { text-overflow: clip; }
+/* Ab vier Zeilen unter dem Namen. */
+.wer.eng > * { margin-top: 0; line-height: 1.25; }
+.wer.eng .person { line-height: 1.2; }
+.wer.eng .art { flex-wrap: nowrap; }
+.wer.eng .art > * { flex: 0 1 auto; min-width: 2.5rem; line-height: 1.2; padding-block: 0; }
+.wer.eng .kartenmarke { flex-shrink: 20; }
+/* Folgt nichts mehr, ist Platz für drei Zeilen, und jede Marke bleibt lesbar. */
+.wer.eng .art:last-child { flex-wrap: wrap; max-height: 3.3rem; overflow: hidden; }
+.wer.eng .art:last-child > .merkmal { flex-basis: 100%; }
+.wer.eng .fruehere { margin-block: -0.3rem; }
 .rahmen .aussendung { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
 .rahmen .notiz { -webkit-line-clamp: 4; white-space: pre-line; overflow-wrap: anywhere; }
 .rahmen small { color: var(--leise); }

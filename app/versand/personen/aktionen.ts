@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import { aenderePerson, archivierePerson, datenmodell, ladeAlles, ladePerson, loeschePerson, loeschfolgen, type Genannt, type Loeschergebnis, type Loeschfolgen } from '@/lib/daten';
 import { heuteInBerlin } from '@/lib/text';
 import { istAngemeldet } from '@/lib/zugang';
-import { angabenfehler, leseAngaben, type Angabenfehler } from './angaben';
+import { angabenfehler, leseAngaben, ohneVerborgene, type Angaben, type Angabenfehler } from './angaben';
 
 const FEHLT = 'Diese Person gibt es nicht mehr. Bitte die Seite neu laden.';
 
@@ -17,20 +17,26 @@ async function verweigert(id: number): Promise<string> {
 
 const alsText = (fehler: unknown) => (fehler instanceof Error ? fehler.message : 'unbekannter Fehler');
 
-/** Speichert geänderte Angaben. Was nicht in `roh` steht, bleibt. Ein leerer `fehler` heißt gespeichert. */
+/**
+ * Speichert geänderte Angaben. Was nicht in `roh` steht, bleibt. Vor- und Nachname zählen nur, wenn danach „Person“ gilt. Ein
+ * leerer `fehler` heißt gespeichert.
+ */
 export async function speicherePerson(id: number, roh: unknown): Promise<Angabenfehler> {
   const nein = await verweigert(id);
   if (nein) return { feld: '', fehler: nein };
-  const teil = leseAngaben(roh);
-  const falsch = angabenfehler(teil, heuteInBerlin());
+  const gelesen = leseAngaben(roh);
+  const falsch = angabenfehler(gelesen, heuteInBerlin());
   if (falsch) return falsch;
-  if (!Object.keys(teil).length) return { feld: '', fehler: 'Es kam nichts an, das sich speichern lässt.' };
   const gescheitert = (fehler: unknown): Angabenfehler => ({ feld: '', fehler: `Speichern fehlgeschlagen: ${alsText(fehler)}` });
+  let teil: Partial<Angaben>;
   try {
-    if (!(await ladePerson(id))) return { feld: '', fehler: FEHLT };
+    const person = await ladePerson(id);
+    if (!person) return { feld: '', fehler: FEHLT };
+    teil = ohneVerborgene(gelesen, gelesen.typ ?? person.typ);
   } catch (fehler) {
     return gescheitert(fehler);
   }
+  if (!Object.keys(teil).length) return { feld: '', fehler: 'Es kam nichts an, das sich speichern lässt.' };
   try {
     await aenderePerson(id, teil);
   } catch (fehler) {

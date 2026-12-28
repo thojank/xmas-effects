@@ -9,6 +9,7 @@ import { leseGeburtstag, naechsterGeburtstag, selberTag } from '@/lib/geburtstag
 import { fehltNoch, leseEinstellung } from '@/lib/karte';
 import type { Miniaturbild } from '@/lib/miniatur';
 import type { Aussendung } from '@/lib/modell';
+import { namensform, zweiteZeile, type Namensfelder } from '@/lib/personenname';
 import { STANDARD_SPRACHE, sprachName } from '@/lib/sprache';
 import { ZUSTAENDE, zustand, type Empfaenger, type Kartenbezug, type Zustand } from '@/lib/typen';
 import type { Tag } from '@/lib/zahlform';
@@ -61,6 +62,10 @@ export type Geburtstagsstand = {
 export type Kartenangaben = {
   /** Titel, bei gleichen Titeln mit Nummer. Leer heißt: Die Aussendung gibt es nicht mehr. */
   aussendung: string;
+  /** Der heutige volle Name der Person, leer, wenn er gegenüber dem Namen auf der Karte nichts Neues sagt. */
+  voll: string;
+  /** Woran man die Person bei gleichen Namen erkennt. Leer heißt: nicht nötig. */
+  merkmal: string;
   /** Kurze Hinweise neben dem Namen, etwa „archiviert“. */
   marken: readonly string[];
   /** Falsch heißt: Der Link führt gerade zu keiner Karte. */
@@ -183,9 +188,6 @@ const SPRACHE_AB = 3;
 
 const STAENDE = Object.keys(ZUSTAENDE) as Zustand[];
 
-// Umbrüche zählen als Leerzeichen, sonst fände die Suche keine Wörter über ein Zeilenende hinweg.
-const suchform = (text: string) => text.normalize('NFC').toLocaleLowerCase('de').replace(/\s+/g, ' ').trim();
-
 /** Ob dieser Anlass seine eigene Übersicht hat, geordnet nach dem nächsten Geburtstag. */
 export const zeigtGeburtstage = (anlass: Auswahl['anlass']) => anlass !== 'alle' && anlassZu(anlass).braucht === 'geburtstag';
 
@@ -224,9 +226,12 @@ function geburtstagsstaende(empfaenger: readonly Empfaenger[], heute: Required<T
 
 /** Was die Übersicht nur im neuen Modell bekommt. */
 export type Zusatz = {
+  namensfelder: Namensfelder;
   aussendungen: readonly Pick<Aussendung, 'id' | 'titel' | 'anlass'>[];
   /** Der Geburtstag je Nummer der Person, für alle mit einer Geburtstagskarte. */
   geburtstage: Readonly<Record<number, string>>;
+  /** Voller Name und Merkmal je Nummer der Person, nur für Personen mit Karte und nur, wenn es etwas zu sagen gibt. */
+  personen: Readonly<Record<number, { voll: string; merkmal: string }>>;
 };
 
 /** Für welches Jahr eine Karte des neuen Modells gilt: das, was sie zeigt, sonst das der Aussendung. `null` heißt unbekannt. */
@@ -271,13 +276,15 @@ function staendeJePerson(empfaenger: readonly Empfaenger[], heute: Required<Tag>
 
 const MARKEN: Readonly<Record<Kartenbezug['hinweis'], string>> = { '': '', 'ohne-person': 'ohne Person', 'ohne-aussendung': 'ohne Aussendung', 'fest-unlesbar': 'nicht lesbar' };
 
-function angabenZu(e: Empfaenger, titel: ReadonlyMap<number, string>): Kartenangaben | null {
+function angabenZu(e: Empfaenger, titel: ReadonlyMap<number, string>, personen: Zusatz['personen']): Kartenangaben | null {
   const { bezug } = e;
   if (!bezug) return null;
-  const { hinweis, archiviert, aussendungId } = bezug;
+  const { hinweis, archiviert, aussendungId, personId } = bezug;
   const zeigbar = laesstSichZeigen(e);
   const aussendung = (aussendungId !== null && titel.get(aussendungId)) || '';
+  const person = personId === null ? undefined : personen[personId];
   return {
+    voll: zweiteZeile(e.name, person?.voll ?? ''), merkmal: person?.merkmal ?? '',
     aussendung, zeigbar, ohneName: !e.name, ohneAnlass: !zeigbar && !aussendung,
     // Fehlt beides, nennt `hinweis` nur die Person.
     marken: [...new Set([archiviert && 'archiviert', MARKEN[hinweis], !aussendung && MARKEN['ohne-aussendung']])].filter((marke): marke is string => Boolean(marke)),
@@ -303,7 +310,7 @@ export function liesZeilen(empfaenger: readonly Empfaenger[], heute: Required<Ta
   const staende = zusatz ? staendeJePerson(empfaenger, heute, zusatz.geburtstage) : geburtstagsstaende(empfaenger, heute);
   const titel = aussendungstitel(zusatz?.aussendungen ?? []);
   return empfaenger.map((roh, platz) => {
-    const angaben = angabenZu(roh, titel);
+    const angaben = angabenZu(roh, titel, zusatz?.personen ?? {});
     // Ohne Namen gäbe es in der Zeile nichts anzuklicken. Die Nummer findet die Karte auch in Baserow.
     const e = angaben?.ohneName ? { ...roh, name: `Karte ${roh.id}` } : roh;
     const stand = zustand(e);
@@ -329,8 +336,9 @@ export function liesZeilen(empfaenger: readonly Empfaenger[], heute: Required<Ta
         geburtstag: geburtstag ? `${String(geburtstag.monat).padStart(2, '0')}-${String(geburtstag.tag).padStart(2, '0')}` : '', inTagen: tag?.inTagen ?? -1,
       },
       // Der gelesene Text, nicht das Rohfeld: Dessen Zeitstempel ist kein Treffer.
-      suchtexte: [e.name, e.notiz, antwort.text].map(suchform),
-      sprache: suchform(sprache),
+      // Umbrüche zählen darin als Leerzeichen, sonst fände die Suche keine Wörter über ein Zeilenende hinweg.
+      suchtexte: [e.name, angaben?.voll ?? '', e.notiz, antwort.text].map(namensform),
+      sprache: namensform(sprache),
     };
   });
 }
@@ -362,7 +370,7 @@ export function zaehle(zeilen: readonly Grundzeile[], bereich: Bereich): Record<
 
 /** Eine Prüfung für viele Zeilen, damit die Suche nur einmal in ihre Form gebracht wird. */
 function pruefung({ filter, suche, ...bereich }: Auswahl): (z: Grundzeile) => boolean {
-  const gesucht = suchform(suche);
+  const gesucht = namensform(suche);
   // Die Sprache zählt nur als Wortanfang und erst ab drei Zeichen: „sch“ steckt in allen drei Namen, und wer
   // „Fischer“ sucht, soll unterwegs nicht jede englische und spanische Karte sehen.
   const nachSprache = gesucht.length >= SPRACHE_AB;

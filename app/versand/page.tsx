@@ -3,6 +3,7 @@ import { basisAdresse } from '@/lib/adresse';
 import { bildspeicher } from '@/lib/bildspeicher';
 import { baserowAktiv, datenmodell, feldHinweis, feldTyp, geburtstagsfeldDa, istZeigbar, ladeUebersicht, modellHinweis, sprachfeldDa, umzugGesperrt, vergibCodes, type Uebersicht } from '@/lib/daten';
 import { miniaturbild } from '@/lib/miniatur';
+import { leseNamensfelder, unterscheide, vollerName } from '@/lib/personenname';
 import { heuteInBerlin } from '@/lib/text';
 import { istAngemeldet, zugangEingerichtet } from '@/lib/zugang';
 import Anmeldung from './Anmeldung';
@@ -29,13 +30,33 @@ function hinweiseZu({ liste, fehlendeFelder, mehrfachVerknuepft }: Uebersicht): 
   ].filter((text) => text !== false);
 }
 
-/** Der Browser bekommt nur, was die Liste zeigt: keine Grundgestaltung und keine Person ohne Geburtstagskarte. */
-function zusatzZu({ liste, personen, aussendungen }: Uebersicht): Zusatz {
+/**
+ * Voller Name und Merkmal je Person mit Karte. Verglichen werden die Namen auf den Karten, denn die stehen untereinander. Eine
+ * Karte ohne Namen zeigt ihre Nummer und ist damit nicht zu verwechseln.
+ */
+function namenZu({ liste, personen }: Uebersicht): Zusatz['personen'] {
+  const jeNummer = new Map(personen.map((person) => [person.id, person]));
+  const eintraege = liste.flatMap(({ name, bezug }) => {
+    const person = jeNummer.get(bezug?.personId ?? 0);
+    return person ? [{ name, person }] : [];
+  });
+  const benannt = eintraege.filter(({ name }) => name);
+  const merkmale = new Map(unterscheide(benannt).map((merkmal, i) => [benannt[i].person.id, merkmal]));
+  return Object.fromEntries(eintraege
+    .map(({ person }) => [person.id, { voll: vollerName(person), merkmal: merkmale.get(person.id) ?? '' }] as const)
+    .filter(([, { voll, merkmal }]) => voll || merkmal));
+}
+
+/** Der Browser bekommt nur, was die Liste zeigt: keine Grundgestaltung und von Personen nur Namen und Geburtstage zu ihren Karten. */
+function zusatzZu(tabelle: Uebersicht): Zusatz {
+  const { liste, fehlendeFelder, personen, aussendungen } = tabelle;
   const mitTag = new Set(liste.filter(istGeburtstagskarte).map(({ bezug }) => bezug?.personId));
   return {
+    namensfelder: leseNamensfelder(fehlendeFelder),
     aussendungen: aussendungen.filter(({ id, titel }) => titel || liste.some(({ bezug }) => bezug?.aussendungId === id))
       .map(({ id, titel, anlass }) => ({ id, titel: titel || `Aussendung ${id}`, anlass })),
     geburtstage: Object.fromEntries(personen.filter(({ id }) => mitTag.has(id)).map(({ id, geburtstag }) => [id, geburtstag])),
+    personen: namenZu(tabelle),
   };
 }
 

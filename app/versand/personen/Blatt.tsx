@@ -8,9 +8,10 @@ import { SPRACHEN, leseSprache } from '@/lib/sprache';
 import type { Typ } from '@/lib/typen';
 import type { Tag } from '@/lib/zahlform';
 import Geburtstagsfeld from '../Geburtstagsfeld';
+import Namenseingabe, { stehtAmNamen } from '../Namenseingabe';
 import { Wohnortsuche } from '../Wohnortfeld';
 import { speicherePerson } from './aktionen';
-import { abweichend, leseAngaben, wirkung, type Angaben, type Angabenfehler } from './angaben';
+import { abweichend, leseAngaben, ohneVerborgene, wirkung, type Angaben, type Angabenfehler } from './angaben';
 import { leseEntwurf, setzeEntwurf, useEntwuerfe } from './entwurf';
 import Kartenliste from './Kartenliste';
 import type { Blattdaten, Blattkarte } from './laden';
@@ -24,7 +25,7 @@ const ANSPRACHEN: readonly { id: Typ; name: string }[] = [
 const NICHT_ERREICHBAR: Angabenfehler = { feld: '', fehler: 'Der Server ist nicht erreichbar. Ob etwas gespeichert ist, zeigt ein Neuladen der Seite.' };
 
 /** Das Blatt einer Person: ihre Angaben, ihre Karten und das Ablegen. */
-export default function Blatt({ person, archiviert, karten, folgen, heute, zumGeburtstag }: Blattdaten & {
+export default function Blatt({ person, namensfelder, archiviert, karten, folgen, heute, zumGeburtstag }: Blattdaten & {
   heute: Required<Tag>;
   /** Jemand kommt von „Geburtstag eintragen“ und soll gleich tippen können. */
   zumGeburtstag: boolean;
@@ -38,7 +39,7 @@ export default function Blatt({ person, archiviert, karten, folgen, heute, zumGe
         <h2 id="per-name" tabIndex={-1}>{name}</h2>
         {archiviert && <span className="marke">{archiviert === 'ja' ? 'archiviert' : `archiviert am ${archiviert}`}</span>}
       </header>
-      <Angabenblatt person={person} karten={karten} heute={heute} zumGeburtstag={zumGeburtstag} />
+      <Angabenblatt person={person} namensfelder={namensfelder} karten={karten} heute={heute} zumGeburtstag={zumGeburtstag} />
       <Kartenliste name={name} karten={karten} />
       <div className="per-ende">
         <p>{archiviert ? 'Diese Person steht in keiner Auswahl. Ihre Links gehen weiter.' : `Archivieren nimmt ${name} aus jeder Auswahl. Verschickte Links gehen weiter.`}</p>
@@ -54,7 +55,13 @@ export default function Blatt({ person, archiviert, karten, folgen, heute, zumGe
   );
 }
 
-function Angabenblatt({ person, karten, heute, zumGeburtstag }: { person: Blattdaten['person']; karten: readonly Blattkarte[]; heute: Required<Tag>; zumGeburtstag: boolean }) {
+function Angabenblatt({ person, namensfelder, karten, heute, zumGeburtstag }: {
+  person: Blattdaten['person'];
+  namensfelder: Blattdaten['namensfelder'];
+  karten: readonly Blattkarte[];
+  heute: Required<Tag>;
+  zumGeburtstag: boolean;
+}) {
   const { melde } = useKartei();
   const { id } = person;
   const entwurf = useEntwuerfe().get(id) ?? {};
@@ -75,7 +82,15 @@ function Angabenblatt({ person, karten, heute, zumGeburtstag }: { person: Blattd
 
   // Mit jedem frischen Stand fällt aus dem Entwurf, was inzwischen gespeichert ist. Erst hier und nicht gleich nach dem
   // Speichern, sonst stünde für einen Augenblick wieder das Alte in den Feldern.
-  useEffect(() => { setzeEntwurf(person.id, abweichend(person, leseEntwurf(person.id))); }, [person]);
+  // Fehlt in Baserow ein Namensfeld, ist seine Eingabe gesperrt. Was ein älterer Entwurf dazu enthält, sähe niemand mehr.
+  useEffect(() => {
+    const { vorname, nachname, ...rest } = leseEntwurf(person.id);
+    setzeEntwurf(person.id, abweichend(person, {
+      ...rest,
+      ...(namensfelder.vorname && vorname !== undefined && { vorname }),
+      ...(namensfelder.nachname && nachname !== undefined && { nachname }),
+    }));
+  }, [person, namensfelder]);
 
   useEffect(() => {
     const feld = zumGeburtstag && formular.current?.elements.namedItem('geburtstag');
@@ -92,9 +107,10 @@ function Angabenblatt({ person, karten, heute, zumGeburtstag }: { person: Blattd
     ev.preventDefault();
     if (nichtsZuTun) return;
     setFehler(null);
-    const teil = leseAngaben(entwurf);
-    // Ab jetzt steht in den Feldern, was gespeichert wird, etwa ohne Leerzeichen am Ende.
-    aendere(teil);
+    const teil = ohneVerborgene(leseAngaben(entwurf), stand.typ);
+    // Ab jetzt steht in den Feldern, was gespeichert wird, etwa ohne Leerzeichen am Ende. Verborgene Namen verfallen ganz,
+    // deshalb nicht über `aendere`: Das nimmt nichts aus dem Entwurf.
+    setzeEntwurf(id, abweichend(person, ohneVerborgene({ ...entwurf, ...teil }, stand.typ)));
     const neu = abweichend(person, teil);
     if (!Object.keys(neu).length) return;
     starte(async () => {
@@ -120,14 +136,12 @@ function Angabenblatt({ person, karten, heute, zumGeburtstag }: { person: Blattd
     // Ohne die Prüfung des Browsers: Seine Blase sagt nur „Fülle dieses Feld aus“ und nicht, warum.
     <form ref={formular} onSubmit={speichere} noValidate>
       <div className="per-angaben formular">
-        <label className="per-halb">Name auf der Karte
-          <input className="feld" name="name" required maxLength={LAENGEN.name} autoComplete="off" value={stand.name} onChange={(ev) => aendere({ name: ev.target.value })} {...zuFeld('name')} />
-        </label>
-        <label className="per-halb">Ansprache
+        <label>Ansprache
           <select className="feld" name="typ" value={stand.typ} onChange={(ev) => aendere({ typ: ANSPRACHEN.find((wahl) => wahl.id === ev.target.value)?.id ?? '' })}>
             {ANSPRACHEN.map((wahl) => <option key={wahl.id} value={wahl.id}>{wahl.name}</option>)}
           </select>
         </label>
+        <Namenseingabe werte={stand} felder={namensfelder} fehler={fehler} aendere={aendere} />
         <label>Standardsprache
           <select className="feld" name="sprache" value={stand.sprache} onChange={(ev) => aendere({ sprache: leseSprache(ev.target.value) })}>
             {SPRACHEN.map((sprache) => <option key={sprache.id} value={sprache.id}>{sprache.name}</option>)}
@@ -153,7 +167,7 @@ function Angabenblatt({ person, karten, heute, zumGeburtstag }: { person: Blattd
           <textarea className="feld" name="notiz" maxLength={LAENGEN.notiz} value={stand.notiz} onChange={(ev) => aendere({ notiz: ev.target.value })} {...zuFeld('notiz')} />
         </label>
       </div>
-      {fehler && <p id={`${kennung}-fehler`} className="meldung" role="alert">{fehler.fehler}</p>}
+      {fehler && !stehtAmNamen(fehler.feld) && <p id={`${kennung}-fehler`} className="meldung" role="alert">{fehler.fehler}</p>}
       <div className="per-texte" role="status">
         {mitTexten.length > 0 && (
           <>

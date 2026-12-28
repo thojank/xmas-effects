@@ -1,16 +1,18 @@
 'use client';
 
 import { useEffect, useId, useRef, useState, useTransition } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, RefObject } from 'react';
 import Link from 'next/link';
 import { anlassZu } from '@/lib/anlass';
 import { LAENGEN } from '@/lib/karte';
 import type { Aussendung } from '@/lib/modell';
+import type { Namensfelder } from '@/lib/personenname';
 import { SPRACHEN } from '@/lib/sprache';
 import { heuteInBerlin } from '@/lib/text';
 import { legeNeuePersonAn, type Anlageergebnis, type Namensvetter } from './anlegen';
 import { aussendungstitel } from './aussendungen/angaben';
 import Geburtstagsfeld from './Geburtstagsfeld';
+import Namenseingabe, { stehtAmNamen, type Namensangaben } from './Namenseingabe';
 import Rueckfrage, { Dialograhmen } from './Rueckfrage';
 import Rueckmeldung from './Rueckmeldung';
 
@@ -52,9 +54,10 @@ type NurPerson = { name: string; aussendung: Pick<Aussendungswahl, 'id' | 'titel
  * Der Knopf „+ Neue Person/Familie“ mit Formular, Rückfrage bei gleichem Namen und Meldung. Die Angaben dazu prüft der
  * Server, auch die, ob es den Namen schon gibt.
  */
-export default function NeuePerson({ aussendungen, onAngelegt }: {
+export default function NeuePerson({ aussendungen, namensfelder, onAngelegt }: {
   /** In der Reihenfolge der Auswahl. */
   aussendungen: readonly Aussendungswahl[];
+  namensfelder: Namensfelder;
   /** Die Person ist da, auch wenn ihre Karte scheiterte. `text` ist die Meldung, die hier schon steht. */
   onAngelegt: (personId: number, text: string) => void;
 }) {
@@ -64,6 +67,7 @@ export default function NeuePerson({ aussendungen, onAngelegt }: {
   const [nurPerson, setNurPerson] = useState<NurPerson | null>(null);
   const [meldung, setMeldung] = useState({ nr: 0, text: '' });
   const [laeuft, starte] = useTransition();
+  const ansprache = useRef<HTMLSelectElement>(null);
 
   const sende = (daten: FormData, genannt: readonly number[]) => {
     if (laeuft) return;
@@ -95,8 +99,12 @@ export default function NeuePerson({ aussendungen, onAngelegt }: {
     <>
       <button type="button" className="taste haupt" onClick={() => { setFehler(null); setMeldung(({ nr }) => ({ nr, text: '' })); setOffen(true); }}>+ Neue Person/Familie</button>
       {offen && (
-        <Dialograhmen titel="Neue Person/Familie" gesperrt={laeuft} onZu={() => setOffen(false)}>
-          <Formular aussendungen={aussendungen} fehler={fehler} laeuft={laeuft} onSenden={(daten) => sende(daten, [])} onZu={() => setOffen(false)} />
+        // Der Fokus steht fest: Ist das Formular höher als der Schirm, wählte Chrome sonst die Fläche, die rollt.
+        <Dialograhmen titel="Neue Person/Familie" zuerst={ansprache} gesperrt={laeuft} onZu={() => setOffen(false)}>
+          <Formular
+            ansprache={ansprache} aussendungen={aussendungen} namensfelder={namensfelder} fehler={fehler} laeuft={laeuft}
+            onAendern={() => setFehler(null)} onSenden={(daten) => sende(daten, [])} onZu={() => setOffen(false)}
+          />
         </Dialograhmen>
       )}
       {/* Neben dem Formular, nicht darin. Es bleibt offen und behält alles Getippte, falls jemand hier abbricht. */}
@@ -107,7 +115,7 @@ export default function NeuePerson({ aussendungen, onAngelegt }: {
           onZu={() => setGleiche(null)}
         >
           <ul>
-            {gleiche.personen.map(({ id, name, angaben }) => <li key={id}><strong>{name}</strong>, {angaben.join(', ')}</li>)}
+            {gleiche.personen.map(({ id, name, voll, angaben }) => <li key={id}><strong>{name}</strong>{voll && ` (${voll})`}, {angaben.join(', ')}</li>)}
           </ul>
           <p>Gleiche Namen sind erlaubt. Soll jemand von oben nur eine weitere Karte bekommen, brich hier ab und wähle die Person unter „Aussendungen“ als Empfänger aus.</p>
         </Rueckfrage>
@@ -125,10 +133,14 @@ export default function NeuePerson({ aussendungen, onAngelegt }: {
   );
 }
 
-function Formular({ aussendungen, fehler, laeuft, onSenden, onZu }: {
+function Formular({ ansprache, aussendungen, namensfelder, fehler, laeuft, onAendern, onSenden, onZu }: {
+  ansprache: RefObject<HTMLSelectElement | null>;
   aussendungen: readonly Aussendungswahl[];
+  namensfelder: Namensfelder;
   fehler: Fehler | null;
   laeuft: boolean;
+  /** Ansprache oder Namen haben sich geändert, ein Fehler dazu gilt nicht mehr. */
+  onAendern: () => void;
   onSenden: (daten: FormData) => void;
   onZu: () => void;
 }) {
@@ -136,6 +148,9 @@ function Formular({ aussendungen, fehler, laeuft, onSenden, onZu }: {
   const [aussendung, setAussendung] = useState(() => letzteAussendung(aussendungen));
   const [heute] = useState(heuteInBerlin);
   const [geburtstag, setGeburtstag] = useState('');
+  const [namen, setNamen] = useState<Namensangaben>({ typ: 'person', vorname: '', nachname: '', name: '' });
+  /** Jemand hat den Namen auf der Karte getippt, geleert oder aus einem Vorschlag genommen. Ab dann füllt er sich nicht mehr. */
+  const [eigenerName, setEigenerName] = useState(false);
   const formular = useRef<HTMLFormElement>(null);
   const id = useId();
 
@@ -148,6 +163,12 @@ function Formular({ aussendungen, fehler, laeuft, onSenden, onZu }: {
     if (feld instanceof HTMLElement) feld.focus();
   }, [fehler]);
 
+  const aendereNamen = (teil: Partial<Namensangaben>) => {
+    onAendern();
+    if (teil.name !== undefined) setEigenerName(true);
+    setNamen({ ...namen, ...teil, ...(teil.vorname !== undefined && !eigenerName && { name: teil.vorname.trim() }) });
+  };
+
   // Nicht über `action`: React leert das Formular danach immer, auch nach einem Fehler.
   const sende = (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
@@ -158,16 +179,16 @@ function Formular({ aussendungen, fehler, laeuft, onSenden, onZu }: {
     // Ohne die Prüfung des Browsers: Seine Blase sagt nur „Fülle dieses Feld aus“ und nicht, warum.
     <form ref={formular} onSubmit={sende} noValidate>
       <div className="formular">
-        <label className="breit">Name auf der Karte
-          <input className="feld" name="name" required maxLength={LAENGEN.name} autoComplete="off" aria-invalid={fehler?.feld === 'name'} aria-describedby={fehler?.feld === 'name' ? `${id}-fehler` : undefined} />
-        </label>
-        <label>Ansprache
-          <select className="feld" name="typ" defaultValue="">
-            <option value="">Ohne Wahl gilt „euch“</option>
+        <label className="breit">Ansprache
+          <select
+            ref={ansprache} className="feld" name="typ" value={namen.typ} aria-invalid={fehler?.feld === 'typ'} aria-describedby={fehler?.feld === 'typ' ? `${id}-fehler` : undefined}
+            onChange={(ev) => aendereNamen({ typ: ev.target.value === 'familie' ? 'familie' : 'person' })}
+          >
             <option value="person">Person, „dir“</option>
             <option value="familie">Familie, „euch“</option>
           </select>
         </label>
+        <Namenseingabe werte={namen} felder={namensfelder} neu fehler={fehler} aendere={aendereNamen} />
         <label>Sprache
           <select className="feld" name="sprache" defaultValue={SPRACHEN[0].id}>
             {SPRACHEN.map((sprache) => <option key={sprache.id} value={sprache.id}>{sprache.name}</option>)}
@@ -175,7 +196,7 @@ function Formular({ aussendungen, fehler, laeuft, onSenden, onZu }: {
         </label>
         <label>Telefon (freiwillig)<input className="feld" name="telefon" type="tel" maxLength={LAENGEN.telefon} autoComplete="off" /></label>
         <Geburtstagsfeld name="geburtstag" wert={geburtstag} heute={heute} noetig={brauchtTag} hinweis={brauchtTag ? undefined : 'Nur für Geburtstagskarten. Das Jahr darf fehlen.'} aendere={setGeburtstag} />
-        <label className="breit">Link zur Person (freiwillig)<input className="feld" name="link" maxLength={LAENGEN.link} autoComplete="off" placeholder="https://www.instagram.com/…" /></label>
+        <label>Link zur Person (freiwillig)<input className="feld" name="link" maxLength={LAENGEN.link} autoComplete="off" placeholder="https://www.instagram.com/…" /></label>
         <label className="breit">Aussendung
           <select
             className="feld" name="aussendung" value={aussendung} aria-invalid={fehler?.feld === 'aussendung'} aria-describedby={fehler?.feld === 'aussendung' ? `${id}-fehler` : undefined}
@@ -186,7 +207,7 @@ function Formular({ aussendungen, fehler, laeuft, onSenden, onZu }: {
           </select>
         </label>
       </div>
-      {fehler && <p id={`${id}-fehler`} className="meldung" role="alert">{fehler.fehler}</p>}
+      {fehler && !stehtAmNamen(fehler.feld) && <p id={`${id}-fehler`} className="meldung" role="alert">{fehler.fehler}</p>}
       <div className="tasten">
         <button type="button" className="taste" aria-disabled={laeuft} onClick={() => { if (!laeuft) onZu(); }}>Abbrechen</button>
         <button className="taste haupt" aria-disabled={laeuft}>Anlegen</button>

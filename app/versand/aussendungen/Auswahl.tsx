@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition, type FocusEvent } from 'react';
 import Link from 'next/link';
+import { namensform } from '@/lib/personenname';
 import Rueckfrage, { type Antwortknopf } from '../Rueckfrage';
 import { legeAuswahlAn, type Anlegestand } from './aktionen';
 import { kartenwort } from './angaben';
@@ -38,8 +39,6 @@ function nenne(namen: readonly string[]): string {
   if (namen.length > HOECHSTENS_NAMEN) return `${namen.slice(0, HOECHSTENS_NAMEN).join(', ')} und ${namen.length - HOECHSTENS_NAMEN} weitere`;
   return namen.length < 2 ? namen.join('') : `${namen.slice(0, -1).join(', ')} und ${namen[namen.length - 1]}`;
 }
-
-const suchform = (text: string) => text.normalize('NFC').toLocaleLowerCase('de').trim();
 
 const zweiteKarten = (anzahl: number) => (anzahl === 1
   ? '1 Person hat hier schon eine Karte und bekommt eine zweite.'
@@ -119,7 +118,10 @@ export default function Auswahl({ id, titel, raster: { spalten, personen }, hoec
 
   // Nach dem Neuladen kann die gemerkte Spalte fehlen.
   const gezeigt = spalten.some((s) => s.id === spalte) ? spalte : spalten[0]?.id ?? 0;
-  const sichtbar = useMemo(() => personen.filter(({ name }) => suchform(name).includes(suchform(suche))), [personen, suche]);
+  const sichtbar = useMemo(() => {
+    const gesucht = namensform(suche);
+    return personen.filter(({ name, voll }) => [name, voll].some((text) => namensform(text).includes(gesucht)));
+  }, [personen, suche]);
   const istGewaehlt = (person: Rasterperson) => !person.gesperrt && wahl.get(person.id) === person.hier;
   const gewaehlte = personen.filter(istGewaehlt);
   const mitKarte = gewaehlte.filter(({ hier }) => hier > 0).length;
@@ -163,7 +165,7 @@ export default function Auswahl({ id, titel, raster: { spalten, personen }, hoec
     else frageNach(ids);
   };
 
-  const nameZu = (personId: number) => personen.find((person) => person.id === personId)?.name ?? `Person ${personId}`;
+  const nameZu = (personId: number) => personen.find((person) => person.id === personId)?.genannt ?? `Person ${personId}`;
 
   const lege = (ids: readonly number[], zweite: readonly number[], runde: number) => starte(async () => {
     const stand = await legeAuswahlAn(id, ids, zweite).catch(() => UNTERBROCHEN);

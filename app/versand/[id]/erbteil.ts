@@ -31,12 +31,13 @@ const LEERE_KARTE: Versandkarte = {
 
 /**
  * Eine Person und eine Aussendung, aus denen genau `geerbt` entsteht. Damit rechnet `lib/erbe.ts` im Browser, ohne dass
- * Notiz und Telefon der Person dorthin müssen. Name, Ansprache und Geburtstag sind die der Karte, auch einer festen.
+ * Notiz, Telefon, Vor- und Nachname der Person dorthin müssen. Name, Ansprache und Geburtstag sind die der Karte, auch
+ * einer festen.
  */
 function zeilenZu(geerbt: Kartenstand, { name, typ, geburtstag }: Pick<Kartenstand, 'name' | 'typ' | 'geburtstag'>): [Person, Aussendung] {
   const { sprache, anschreiben, gruss, einstellung, jahr = 0 } = geerbt;
   return [
-    { id: 0, name, typ, sprache, geburtstag, wohnort: einstellung.wohnort, telefon: '', link: '', notiz: '', archiviert: '' },
+    { id: 0, name, vorname: '', nachname: '', typ, sprache, geburtstag, wohnort: einstellung.wohnort, telefon: '', link: '', notiz: '', archiviert: '' },
     { id: 0, titel: '', anlass: einstellung.anlass, jahr, textsprache: sprache, anschreiben, gruss, gestaltung: einstellung },
   ];
 }

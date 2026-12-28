@@ -80,6 +80,7 @@
 .aus-raster thead button:focus-visible { outline: 3px solid var(--gold); outline-offset: 1px; }
 .aus-raster tbody :is(td, th) { height: 3.4rem; padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--linie); font-size: 0.9rem; transition: background 0.2s; }
 .aus-raster small { display: block; margin-top: 0.15rem; font-size: 0.8rem; line-height: 1.3; color: var(--leise); }
+.aus-raster small.aus-voll { color: var(--text); }
 .aus-raster .aus-wer { padding-left: 0; font-size: 1rem; }
 .aus-wer strong { display: block; line-height: 1.2; }
 .aus-keine { color: var(--leise); }
