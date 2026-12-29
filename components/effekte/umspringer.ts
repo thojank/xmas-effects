@@ -225,6 +225,7 @@ function baueZiffer(form: Form, neu: boolean, { x, y }: Feld, { s, links, oben }
   return ziffer;
 }
 
+/** Das Jahr steht immer da, sonst baute `szenen.ts` das Ersatzplakat. Die 0 ist nur für den Typ. */
 function baue(art: Art, { feld, umriss, jahr: begruesst = 0 }: Vorgabe): ReturnType<Effekt['baue']> {
   const jahre = { alt: String(begruesst - 1).padStart(4, '0'), neu: String(begruesst).padStart(4, '0') };
   const { plaetze, stellen } = ordneAn(art, umriss, jahre, feld);
