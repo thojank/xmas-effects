@@ -27,6 +27,8 @@ const LUFT = { px: 10, hoehe: 678, mindestens: 6 };
 const LOHNT = 1.1;
 /** Die kleinste Zeile bleibt mindestens so hoch, gemessen an der besten Aufteilung. Sonst schrumpfte ein langer Name zur Fußnote. */
 const LESBAR = 0.8;
+/** Höchster Anteil der Feldhöhe. Feine Formen reichen etwas tiefer als die fette, und unter der Fußkante darf nichts stehen. */
+const FUELLT = 0.985;
 
 type Ziffer = { form: ReturnType<typeof mischeZeichen>; s: number; mitte: number; grund: number };
 
@@ -35,7 +37,7 @@ function setzeZiffern(feld: Feld): Ziffer[] {
   return COUNTDOWNZIFFERN.map((zeichen) => {
     const form = mischeZeichen(zeichen, 0, 1);
     const hoehe = form.y1 - form.y0;
-    const s = Math.min(feld.w / (form.x1 - form.x0), feld.h / hoehe);
+    const s = Math.min(feld.w / (form.x1 - form.x0), (feld.h * FUELLT) / hoehe);
     return { form, s, mitte: feld.x + feld.w / 2, grund: feld.y + (feld.h - hoehe * s) / 2 + form.y1 * s };
   });
 }
@@ -58,7 +60,7 @@ const kleinste = (block: Block) => Math.min(...block.zeilen.map(({ zeile }) => z
 function setzeZeilen(u: Umriss, gruss: readonly string[], name: readonly string[], feld: Feld): { block: Block; grusszeilen: number } {
   const luft = Math.max(LUFT.mindestens, (LUFT.px * feld.h) / LUFT.hoehe);
   const saetze = zusammengerueckt(gruss).flatMap((oben) => zusammengerueckt(name).map((unten) => ({
-    block: setzeBlock(u, [...oben, ...unten], feld.w, feld.h, { luft }),
+    block: setzeBlock(u, [...oben, ...unten], feld.w, feld.h * FUELLT, { luft }),
     grusszeilen: oben.length,
   })));
   const hoehe = LESBAR * Math.max(...saetze.map(({ block }) => kleinste(block)));
