@@ -203,7 +203,7 @@ Nur ansehen, nichts ändern. Schon eine kleine Änderung von Hand sperrt den nä
 2. Such in `Karten` eine verschickte Karte über ihr `Kuerzel`. `Person` und `Aussendung` sind verknüpft, `Fest` ist gefüllt, `Status` und `Aufrufe` stehen wie in der alten Tabelle.
 3. Such eine Karte mit Antwort. Der Text steht unverändert in `Antwort`.
 4. Such eine Karte, die du noch nicht verschickt hast. `Fest` ist leer.
-5. Sieh dir `Aussendungen` an. Dort steht „Weihnachten 2026“, je Jahr „Geburtstage …“ und je Ort und Jahr eine Urlaubsaussendung.
+5. Sieh dir `Aussendungen` an. Dort steht „Weihnachten 2026“, je Jahr „Geburtstage …“ und „Neujahr …“, dazu je Ort und Jahr eine Urlaubsaussendung. „Neujahr“ trägt das begrüßte Jahr: Karten vom Dezember 2026 stehen in „Neujahr 2027“.
 
 ### Die neue Versandseite vorher ansehen
 
