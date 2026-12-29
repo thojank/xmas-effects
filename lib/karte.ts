@@ -2,7 +2,7 @@
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete und ohne Serverzugriff.
 
 import { STANDARD_ABSENDER, absenderIn, leseAbsender, schreiberVon, type Absender, type AbsenderId } from './absender';
-import { STANDARD_ANLASS, anlassZu, grusswort, leseAnlass, szenenOhneAngabe, texteZu, type Anlass, type Grusswort } from './anlass';
+import { STANDARD_ANLASS, anlassZu, grusswort, istFremd, leseAnlass, szenenOhneAngabe, texteZu, type Anlass, type Grusswort } from './anlass';
 import { leseBild, type Kartenbild } from './bild';
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { FREITEXT_IDS, istFreitext, leseFreitext, type Freitext } from './freitext';
@@ -11,7 +11,7 @@ import { leseOrt, leseWohnort, mitWohnort, type Ort, type Wohnort } from './ort'
 import { SCHRIFTEN, STANDARD_SCHRIFT, hatKursive, schriftZu } from './schriften';
 import { SPRACHEN, STANDARD_SPRACHE, anspracheVon, type Ansprache, type Sprache } from './sprache';
 import { alteSprueche, kenntSpruch, spruchText, spruecheIn } from './sprueche';
-import { dankOhneAntwort, rueckfrage, standardAnschreiben } from './text';
+import { dankOhneAntwort, heuteInBerlin, rueckfrage, standardAnschreiben } from './text';
 import { inZweiZeilen, leseGrusswort, leseSaetze, leseZahlen, zahltexte, type Zahl, type Zahlwahl } from './stoff';
 import type { Empfaenger, Typ } from './typen';
 import { WOERTERBUCH, fuelle, type Woerterbuch } from './woerterbuch';
@@ -128,6 +128,8 @@ export type KartenDaten = {
   look: Look;
   /** Ausschnitt und Behandlung für die Seite „Fenster“, nie die ID. Fehlt ganz, wenn die Karte diese Seite nicht zeigt. */
   bild?: Pick<Kartenbild, 'punkt' | 'art'>;
+  /** Das begrüßte Jahr. Fehlt ganz, wenn die Karte kein Plakat zeigt, das es braucht. */
+  jahr?: number;
 };
 
 export const FAMILIEN = [
@@ -151,9 +153,19 @@ export const BAUSTEINE = [
   { id: 'text2', name: 'Freitext', familie: 'layout', text: 'eigene Zeilen als Plakat' },
   { id: 'text3', name: 'Freitext', familie: 'layout', text: 'eigene Zeilen als Plakat' },
   { id: 'fenster', name: 'Fenster', familie: 'bahnen', text: 'das Bild der Karte in den Buchstaben' },
+  { id: 'jahr', name: 'Umspringer', familie: 'bahnen', text: 'das neue Jahr schiebt das alte hinaus' },
+  { id: 'jahr-fein', name: 'Umspringer, haarfein', familie: 'bahnen', text: 'der Jahreswechsel in feinen Ziffern' },
+  { id: 'jahr-gegensatz', name: 'Umspringer, Gegensatz', familie: 'bahnen', text: 'der Jahreswechsel, fein und fett gemischt' },
+  { id: 'sterne', name: 'Sternchen', familie: 'layout', text: 'Sternchen platzen über dem Gruß' },
 ] as const;
 
 export type BausteinId = (typeof BAUSTEINE)[number]['id'];
+
+/** Drei Fassungen desselben Plakats. Eine Karte zeigt höchstens eine davon. */
+export const UMSPRINGER: readonly string[] = ['jahr', 'jahr-fein', 'jahr-gegensatz'] satisfies BausteinId[];
+
+/** Plakate, die das begrüßte Jahr zeigen. */
+const MIT_JAHR: readonly string[] = UMSPRINGER;
 
 export const EIGENSCHAFTEN = [
   { id: 'ruhig', name: 'ruhig', text: 'langsamer, weniger Bewegung' },
@@ -276,6 +288,17 @@ function leseFarben(d: Record<string, unknown>, eigenschaften: string[]): Farben
 
 const leseJahr = (wert: unknown) => (typeof wert === 'number' && Number.isInteger(wert) && wert >= 1900 && wert <= 2200 ? wert : undefined);
 
+/**
+ * Welche der gespeicherten Szenen bei diesem Anlass gelten: ohne die eigenen Bausteine anderer Anlässe und mit höchstens
+ * einem Umspringer, dem ersten. Bleibt nach einem Wechsel des Anlasses nichts übrig, gelten die Szenen des neuen.
+ */
+function ordneSzenen(anlass: Anlass, gespeichert: readonly string[]): string[] {
+  if (!gespeichert.length) return [...szenenOhneAngabe(anlass)];
+  const umspringer = gespeichert.find((id) => UMSPRINGER.includes(id));
+  const szenen = gespeichert.filter((id) => !istFremd(anlass, id) && (id === umspringer || !UMSPRINGER.includes(id)));
+  return szenen.length ? szenen : [...anlassZu(anlass).szenen];
+}
+
 /** Macht aus gespeichertem JSON oder einem Entwurf immer eine gültige Einstellung. Nur `imEntwurf` gilt ein Bild ohne ID. */
 export function leseEinstellung(roh: unknown, imEntwurf = false): Einstellung {
   let d: Record<string, unknown> = {};
@@ -289,12 +312,11 @@ export function leseEinstellung(roh: unknown, imEntwurf = false): Einstellung {
   const kennt = <T extends { id: string }>(liste: readonly T[], werte: unknown) =>
     Array.isArray(werte) ? [...new Set(werte)].filter((w): w is string => liste.some((l) => l.id === w)) : [];
   const anlass = leseAnlass(d.anlass);
-  const szenen = kennt(BAUSTEINE, d.szenen);
+  const szenen = ordneSzenen(anlass, kennt(BAUSTEINE, d.szenen));
   const eigenschaften = kennt(EIGENSCHAFTEN, d.eigenschaften);
   // Number() und String() werfen bei Objekten mit eigenem `toString`, deshalb zählen nur einfache Werte.
   const roheSaat = typeof d.saat === 'number' || typeof d.saat === 'string' ? Number(d.saat) : 1;
   const saat = Number.isFinite(roheSaat) ? Math.abs(Math.floor(roheSaat)) % 100000 : 1;
-  const gewaehlt = szenen.length ? szenen : [...szenenOhneAngabe(anlass)];
   const alteKarte = anlass === STANDARD_ANLASS && !istObjekt(d.spruch);
   const hatGeburtstag = anlassZu(anlass).braucht === 'geburtstag';
   const hatJahr = hatGeburtstag || anlassZu(anlass).begruesst !== undefined;
@@ -302,7 +324,7 @@ export function leseEinstellung(roh: unknown, imEntwurf = false): Einstellung {
     anlass,
     absender: leseAbsender(d.absender),
     // Karten aus der Zeit vor dem Spruch je Szene haben das Feld nicht und werden umgerechnet. Damals gab es nur Weihnachten.
-    spruch: alteKarte ? ausAltenSpruechen(d, gewaehlt, saat, kennt(alteSprueche(), d.spruchwahl)) : leseSprueche(anlass, d.spruch),
+    spruch: alteKarte ? ausAltenSpruechen(d, szenen, saat, kennt(alteSprueche(), d.spruchwahl)) : leseSprueche(anlass, d.spruch),
     notiz: typeof d.notiz === 'string' ? d.notiz.slice(0, LAENGEN.notiz) : '',
     eigenschaften,
     farben: leseFarben(d, eigenschaften),
@@ -310,7 +332,7 @@ export function leseEinstellung(roh: unknown, imEntwurf = false): Einstellung {
     // Karten von vor dem Schalter haben das Feld nicht und bleiben aufrecht.
     kursiv: d.kursiv === true,
     schnee: d.schnee === true && anlassZu(anlass).schnee,
-    szenen: gewaehlt,
+    szenen,
     worte: leseWorte(Array.isArray(d.worte) ? d.worte.filter((w) => typeof w === 'string' || typeof w === 'number').map(String) : []),
     grusswort: leseGrusswort(d.grusswort),
     saetze: leseSaetze(d.saetze, LAENGEN.spruch),
@@ -351,6 +373,7 @@ function leseSprueche(anlass: Anlass, roh: unknown): Record<string, Spruchwahl> 
   const spruch: Record<string, Spruchwahl> = {};
   if (!istObjekt(roh)) return spruch;
   for (const { id } of BAUSTEINE) {
+    if (istFremd(anlass, id)) continue;
     const wahl = ordneSpruch(anlass, id, roh[id]);
     if (wahl) spruch[id] = wahl;
   }
@@ -478,11 +501,12 @@ export function gerechneteZahlen(stand: Kartenstand): Zahl[] {
 
 const zahlenVon = (stand: Kartenstand) => zahltexte(stand.einstellung.zahlen, gerechneteZahlen(stand));
 
-/** Die Bausteine, die diese Karte zeigen kann. „Zahlen“ und „Freitext“ gibt es erst, wenn etwas darin steht, „Fenster“ nur mit Bild. */
+/** Die Bausteine, die diese Karte zeigen kann, ohne die eigenen anderer Anlässe. „Zahlen“ und „Freitext“ gibt es erst, wenn etwas darin steht, „Fenster“ nur mit Bild. */
 export function bausteineFuer(stand: Kartenstand): readonly (typeof BAUSTEINE)[number][] {
   const mitZahlen = zahlenVon(stand).length > 0;
   const freitext = leseFreitext(stand.einstellung.freitext);
   return BAUSTEINE.filter(({ id }) => {
+    if (istFremd(stand.einstellung.anlass, id)) return false;
     if (istFreitext(id)) return freitext[id] !== undefined;
     if (id === 'fenster') return stand.einstellung.bild !== null;
     return id !== 'zahlen' || mitZahlen;
@@ -561,6 +585,8 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
     look: ableiten(stand.einstellung),
     // Ohne Bild fehlt das Feld ganz, damit der Quelltext aller anderen Karten bleibt, wie er war.
     ...(bild && { bild: { punkt: bild.punkt, art: bild.art } }),
+    // Ist das Jahr unbekannt, etwa im Musterbogen, gilt das nächste Neujahr.
+    ...(MIT_JAHR.some(zeigt) && { jahr: begruesstesJahr(stand) ?? naechstesNeujahr(heuteInBerlin()) }),
   };
 }
 

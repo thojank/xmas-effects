@@ -132,11 +132,15 @@ export const neujahr: AnlassEintrag = {
   schnee: true,
   begruesst: 'aussendungsjahr',
   // Der Textbaum ist wählbar, steht aber für Weihnachten und fehlt deshalb in neuen Karten.
-  szenen: ['kranz', 'echo', 'worte', 'kugel', 'finden'],
+  szenen: ['jahr', 'sterne', 'kranz', 'worte', 'finden'],
   szenenOhneAngabe: ['kranz', 'echo', 'worte', 'kugel', 'finden'],
+  eigene: ['jahr', 'jahr-fein', 'jahr-gegensatz', 'sterne'],
   spruchIds: SPRUCH_IDS,
   // Eine Vorgabe steht nie in der Karte. Ein anderer Spruch bei `kranz` änderte also auch verschickte Karten.
-  standardSpruch: { kranz: 'n-runde', worte: 'n-zaehlt', echo: 'n-nachhall', kugel: 'n-schuetteln', finden: 'n-findet-sich', baum: 'n-stufen', fenster: 'n-ausblick' },
+  standardSpruch: {
+    kranz: 'n-runde', worte: 'n-zaehlt', echo: 'n-nachhall', kugel: 'n-schuetteln', finden: 'n-findet-sich', baum: 'n-stufen', fenster: 'n-ausblick',
+    jahr: 'n-weiter', 'jahr-fein': 'n-weiter', 'jahr-gegensatz': 'n-weiter', sterne: 'n-montags',
+  },
   ki: { karte: 'Neujahrskarte', fest: 'jahreswechsel' },
   texte: { de, en, es },
 };

@@ -86,6 +86,8 @@ export type Vorgabe = {
   zahlen: readonly string[];
   /** Zeilen der freien Seite, um die es geht. Nur „Freitext“ liest sie, dort steht mindestens eine. */
   zeilen: readonly string[];
+  /** Das begrüßte Jahr. Steht immer da, wenn ein Plakat es zeigt, und fehlt sonst ganz. */
+  jahr?: number;
 };
 
 /** Was sich je Bild ändert. `stoss` kommt vom Schütteln. Nur lesen: `szenen.ts` setzt ihn nach `rechne` zurück. */
