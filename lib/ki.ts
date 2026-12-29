@@ -1,6 +1,6 @@
 import 'server-only';
 import { STANDARD_ABSENDER, absenderIn, schreiberVon, type AbsenderId, type Schreiber } from './absender';
-import { anlassZu, type Anlass, type Festregel } from './anlass';
+import { anlassZu, istFremd, type Anlass, type Festregel } from './anlass';
 import { eigeneTexte, type EigenerText, type Uebersetzung } from './eigentexte';
 import { KONTRAST_MINDEST, leseHex, type Farben } from './farben';
 import {
@@ -402,7 +402,7 @@ function brauchbareSprueche(roh: unknown, { anlass, absender, spruch: bisher }: 
   let geaendert = false;
   for (const { id: effekt } of BAUSTEINE) {
     const wert = roh[effekt];
-    if (typeof wert !== 'string' || effekt === VERSCHWIEGEN) continue;
+    if (typeof wert !== 'string' || effekt === VERSCHWIEGEN || istFremd(anlass, effekt)) continue;
     const id = wert.trim();
     if (id && !spruecheIn(anlass, sprache, schreiberVon(absender)).some((s) => s.id === id)) continue;
     const wahl = ordneSpruch(anlass, effekt, id ? { id } : { kein: true });
@@ -431,7 +431,8 @@ function brauchbareEinstellung(roh: Record<string, unknown>, bisher: Einstellung
   const szenen = liste(roh.szenen)?.filter((id) => zeigbar.includes(id));
   const eigenschaften = liste(roh.eigenschaften);
   const worte = anlassZu(bisher.anlass).stoff ? null : liste(roh.worte, (wort) => !verbotenesFest(wort, bisher.worte.join(' '), bisher.anlass));
-  const gelesen = leseEinstellung({ szenen, eigenschaften, worte });
+  // Ohne den Anlass gälte die Antwort als Weihnachtskarte und verlöre dessen eigene Bausteine.
+  const gelesen = leseEinstellung({ anlass: bisher.anlass, szenen, eigenschaften, worte });
   const farben = brauchbareFarben(roh.farben, bisher.farben);
   const spruch = brauchbareSprueche(roh.sprueche, bisher, sprache);
   return {
