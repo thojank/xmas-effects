@@ -117,7 +117,8 @@ Jede Karte hat einen Anlass. Er bestimmt Gruß, Sprüche, Standard-Stichworte, S
 Wählbar sind Weihnachten, Neujahr, Geburtstag und Urlaub.
 
 - **Jahr bei Neujahr**: Das Jahr der Aussendung ist das begrüßte. „Neujahr 2027“ zeigt „Hallo 2027“, „Weihnachten 2026“ zeigt „2027 kann kommen“. Vorgeschlagen wird ab Juli das kommende Jahr, bis Juni das laufende.
-- **Eigene Plakate**: Umspringer und Sternchen gibt es nur bei Neujahr. Andere Anlässe kennen sie nicht, weder in der Auswahl noch bei der KI, bei „Zufällig“ oder im Musterbogen. Wechselt eine Aussendung den Anlass, fallen sie weg. Bleibt keine Szene übrig, gelten die des neuen Anlasses.
+- **Eigene Plakate**: Umspringer, Sternchen, Zwischen den Jahren, Zwölf Monate, Goldregen, Funkenflug, Feuerwerk und Countdown gibt es nur bei Neujahr. Andere Anlässe kennen sie nicht, weder in der Auswahl noch bei der KI, bei „Zufällig“ oder im Musterbogen. Wechselt eine Aussendung den Anlass, fallen sie weg. Bleibt keine Szene übrig, gelten die des neuen Anlasses.
+- **Spruch im Kreis**: Neue Neujahrskarten und Aussendungen beginnen dort mit „Der Januar darf langsam machen.“ Der Spruch steht als ausdrückliche Wahl in der Karte. Ältere behalten „Zwölf Monate. Alles wieder offen.“, denn das bleibt die Vorgabe des Kreises.
 - **Feste in Texten der KI**: Weihnachtskarten dürfen Weihnachten und den Jahreswechsel nennen, Neujahrskarten nur den Jahreswechsel, Geburtstags- und Urlaubskarten keines von beiden.
 
 In der Übersicht gibt es dafür:
@@ -490,6 +491,12 @@ Ohne Bildspeicher lässt sich kein Foto auf eine Karte setzen, und Karten mit Fo
 | Umspringer, haarfein | Bahnen | Dasselbe in ganz feinen Ziffern |
 | Umspringer, Gegensatz | Bahnen | Dasselbe, feine und fette Ziffern gemischt |
 | Sternchen | Layout | Nur bei Neujahr. Fünf Sternchen steigen auf und platzen, darunter steht groß der Gruß. |
+| Zwischen den Jahren | Bahnen | Nur bei Neujahr. Altes und neues Jahr stehen zweistellig übereinander und überlappen sich, dann zieht das alte weiter. |
+| Zwölf Monate | Layout | Nur bei Neujahr. Alle Monate untereinander, reihum wird einer groß und fett. |
+| Goldregen | Bahnen | Nur bei Neujahr. Der Name rieselt als Leuchtspur herab, oben haarfein, unten fett. |
+| Funkenflug | Layout | Nur bei Neujahr. Ein Raster aus Sternchen, in dem Explosionen den Namen schreiben. |
+| Feuerwerk | Bahnen | Nur bei Neujahr. Der Name platzt in Strahlen auseinander. |
+| Countdown | Layout | Nur bei Neujahr. Fünf Ziffern in fünf Schriften zählen herunter, danach stehen Gruß und Name. |
 
 Eine Karte zeigt höchstens einen Umspringer. Wählst du einen zweiten, nimmt er im Ablauf den Platz des ersten ein.
 
@@ -499,7 +506,7 @@ Eine Karte zeigt höchstens einen Umspringer. Wählst du einen zweiten, nimmt er
 
 `/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. „Fenster“ zeigt dort je Anlass ein gemeinfreies Testbild: Weihnachten und Neujahr die Landschaft im Raster, Geburtstag das Stillleben in Duoton, Urlaub das Bauwerk mit Schwelle. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`, den Tag einer Geburtstagskarte `geburtstag=28.12.1970`, `fuerjahr=2026` und `alter=1`. Das begrüßte Jahr einer Neujahrskarte nennt `jahr=2030`, ohne Angabe ist es das nächste Neujahr.
 
-`/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist. Die Umspringer dürfen in der Bewegung unter die Kante, dort steht „erlaubt“ mit der Zahl der Pixel. Im Ruhefenster gilt auch für sie 0.
+`/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist. Die Umspringer und „Zwischen den Jahren“ dürfen in der Bewegung unter die Kante, dort steht „erlaubt“ mit der Zahl der Pixel. Im Ruhefenster gilt auch für sie 0.
 
 
 ### Typo-Labor
@@ -642,7 +649,7 @@ Die Plakate zeichnen keine Schriftdateien, sondern vorab berechnete Umrisse. Die
 ### Neuer Anlass
 
 1. In `lib/anlass.ts` die ID in den Typ `Anlass` aufnehmen.
-2. Eine Datei in `lib/anlaesse/` anlegen, am besten als Kopie von `probe.ts`: Texte je Sprache, Sprüche mit eigenen IDs, der vorbelegte Spruch je Effekt, Schnee ja oder nein. Mit `stoff` bekommt der Anlass die Auswahl der Inhalte, einen eigenen Text im Auftakt und gerechnete Zahlen. `begruesst` und `ki.fest` regeln das Jahr im Gruß und welche Feste die KI nennen darf. `eigene` nennt Bausteine, die es nur bei diesem Anlass gibt.
+2. Eine Datei in `lib/anlaesse/` anlegen, am besten als Kopie von `probe.ts`: Texte je Sprache, Sprüche mit eigenen IDs, der vorbelegte Spruch je Effekt, Schnee ja oder nein. Mit `stoff` bekommt der Anlass die Auswahl der Inhalte, einen eigenen Text im Auftakt und gerechnete Zahlen. `begruesst` und `ki.fest` regeln das Jahr im Gruß und welche Feste die KI nennen darf. `eigene` nennt Bausteine, die es nur bei diesem Anlass gibt. `startSpruch` gibt neuen Karten einen Spruch als ausdrückliche Wahl mit. Änderst du später `szenen` oder `startSpruch`, kommt der alte Stand unter `fruehere`.
 3. In `ANLAESSE` und mit einem Testbild in `MUSTERBILDER` (`app/versand/muster/stand.ts`) eintragen. Mit `nurMuster: true` ist der Anlass nur im Musterbogen zu sehen, ohne steht er auch beim Anlegen zur Wahl.
 4. Im Musterbogen und in der Fußkantenprüfung ansehen, in allen drei Sprachen.
 
