@@ -114,7 +114,12 @@ Jede Karte hat einen Anlass. Er bestimmt Gruß, Sprüche, Standard-Stichworte, S
 - Im neuen Datenmodell gehört der Anlass zur Aussendung. Er steht fest, sobald sie eine Karte hat.
 - „Probe“ gibt es nur im Musterbogen (`anlass=probe`). Statt Texten stehen dort die Schlüssel, dazu erfundene Vorschläge und Zahlen. So fällt auf, wo noch ein Weihnachtstext fest im Code steht.
 
-Wählbar sind Weihnachten, Geburtstag und Urlaub. In der Übersicht gibt es dafür:
+Wählbar sind Weihnachten, Neujahr, Geburtstag und Urlaub.
+
+- **Jahr bei Neujahr**: Das Jahr der Aussendung ist das begrüßte. „Neujahr 2027“ zeigt „Hallo 2027“, „Weihnachten 2026“ zeigt „2027 kann kommen“. Vorgeschlagen wird ab Juli das kommende Jahr, bis Juni das laufende.
+- **Feste in Texten der KI**: Weihnachtskarten dürfen Weihnachten und den Jahreswechsel nennen, Neujahrskarten nur den Jahreswechsel, Geburtstags- und Urlaubskarten keines von beiden.
+
+In der Übersicht gibt es dafür:
 
 - **Anlass** beim Anlegen, vorbelegt mit dem zuletzt gewählten (Browser-Schlüssel `versand-anlass`), dazu eine Spalte und ein Filter. Die sechs Zahlen zählen dann, was der Filter zeigt.
 - **Empfänger übernehmen** legt für vorhandene Empfänger neue Zeilen zu einem anderen Anlass an. Mit kommen Name, Ansprache, Telefon, Sprache, Geburtstag, Link und Notiz, zum Urlaub auch der Wohnort. Er stammt aus den Urlaubskarten mit genau demselben Namen. Nennt eine davon keinen oder einen anderen, bleibt er leer. Alles andere beginnt leer. Vor dem Anlegen steht die Zahl der neuen Zeilen da. Vorhandene Zeilen ändert das nie. Im neuen Datenmodell steht dort stattdessen „Empfänger auswählen“ und führt zu den Aussendungen.
@@ -300,7 +305,7 @@ Wer am Schluss „Danke“ tippt, kann bis zu 280 Zeichen zurückschreiben. Die 
 
 ## Weiterleiten
 
-Am Schluss von Weihnachts- und Urlaubskarten steht „Weiterleiten“. Ein Tipp öffnet das Teilen-Menü des Geräts, ohne ein solches Menü wird der Link kopiert.
+Am Schluss von Weihnachts-, Neujahrs- und Urlaubskarten steht „Weiterleiten“. Ein Tipp öffnet das Teilen-Menü des Geräts, ohne ein solches Menü wird der Link kopiert.
 
 - Geteilt wird `/gruss/<marke>`, eine neutrale Fassung mit demselben Anlass, Absender und Aussehen und in derselben Sprache. Name, eigene Texte, Stichworte, freie Seiten und Bild fehlen, auch im Quelltext und in der Linkvorschau. Was hinein darf, steht in `neutralerStand()` in `lib/karte.ts`.
 - Auf Urlaubskarten bleiben Ort, Region, Land und Höhe. Datum, Koordinaten und Entfernungen fehlen.
@@ -485,7 +490,7 @@ Ohne Bildspeicher lässt sich kein Foto auf eine Karte setzen, und Karten mit Fo
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. „Fenster“ zeigt dort je Anlass ein gemeinfreies Testbild: Weihnachten die Landschaft im Raster, Geburtstag das Stillleben in Duoton, Urlaub das Bauwerk mit Schwelle. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`, den Tag einer Geburtstagskarte `geburtstag=28.12.1970`, `fuerjahr=2026` und `alter=1`.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. „Fenster“ zeigt dort je Anlass ein gemeinfreies Testbild: Weihnachten und Neujahr die Landschaft im Raster, Geburtstag das Stillleben in Duoton, Urlaub das Bauwerk mit Schwelle. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`, den Tag einer Geburtstagskarte `geburtstag=28.12.1970`, `fuerjahr=2026` und `alter=1`.
 
 `/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist.
 
@@ -630,8 +635,8 @@ Die Plakate zeichnen keine Schriftdateien, sondern vorab berechnete Umrisse. Die
 ### Neuer Anlass
 
 1. In `lib/anlass.ts` die ID in den Typ `Anlass` aufnehmen.
-2. Eine Datei in `lib/anlaesse/` anlegen, am besten als Kopie von `probe.ts`: Texte je Sprache, Sprüche mit eigenen IDs, der vorbelegte Spruch je Effekt, Schnee ja oder nein. Mit `stoff` bekommt der Anlass die Auswahl der Inhalte, einen eigenen Text im Auftakt und gerechnete Zahlen.
-3. In `ANLAESSE` eintragen. Mit `nurMuster: true` ist der Anlass nur im Musterbogen zu sehen, ohne steht er auch beim Anlegen zur Wahl.
+2. Eine Datei in `lib/anlaesse/` anlegen, am besten als Kopie von `probe.ts`: Texte je Sprache, Sprüche mit eigenen IDs, der vorbelegte Spruch je Effekt, Schnee ja oder nein. Mit `stoff` bekommt der Anlass die Auswahl der Inhalte, einen eigenen Text im Auftakt und gerechnete Zahlen. `begruesst` und `ki.fest` regeln das Jahr im Gruß und welche Feste die KI nennen darf.
+3. In `ANLAESSE` und mit einem Testbild in `MUSTERBILDER` (`app/versand/muster/stand.ts`) eintragen. Mit `nurMuster: true` ist der Anlass nur im Musterbogen zu sehen, ohne steht er auch beim Anlegen zur Wahl.
 4. Im Musterbogen und in der Fußkantenprüfung ansehen, in allen drei Sprachen.
 
 ### Neuer Effekt
