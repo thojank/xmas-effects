@@ -48,6 +48,12 @@ const PAARHOEHE = 1.9;
 /** Breite zu Höhe der Ziffern 2 und 0, die auf der Breitenachse gesucht wird. */
 const PROPORTION = 0.72;
 const PROPORTION_JE_SCHRIFT: Readonly<Record<string, number>> = { playfair: 0.62 };
+/**
+ * Breite zu Höhe des Feldes, für das die Proportion gilt. Auf einem kurzen Bildschirm, etwa in Safari mit Leisten, sind
+ * die Ziffern niedriger und damit schmaler. Dort wird im selben Verhältnis eine breitere Form gesucht, sonst stünden
+ * sie nebeneinander, ohne sich zu treffen.
+ */
+const BEZUGSFELD = 362 / 678;
 
 const FEIN = 0;
 const FETT = 1;
@@ -60,12 +66,14 @@ const GEGENSATZ: Readonly<Record<string, readonly number[]>> = {
 };
 
 /**
- * Querformat: So viel der schmaleren von zwei Nachbarinnen liegt über der anderen. Verschieden große treffen sich nur
- * mit einem Teil ihrer Höhe und brauchen mehr. Liegt die eine ganz über der anderen, rückt sie halb unter sie.
+ * Querformat: So viel der schmaleren von zwei Nachbarinnen liegt über der anderen. Unter den verschieden großen Ziffern
+ * brauchen ungleiche mehr, sie treffen sich nur mit einem Teil ihrer Höhe. Fast gleich hohe brauchen weniger, sonst
+ * wären die schmalen, haarfeinen von Big Shoulders nicht mehr zu lesen. Liegt eine ganz unter der anderen, rückt sie
+ * halb unter sie.
  */
-const UEBERLAPPUNG = { gleich: 0.2, verschieden: 0.28, gestapelt: 0.5 };
-/** Ab diesem Verhältnis der Höhen gelten zwei Ziffern als gleich groß. */
-const FAST_GLEICH = 0.8;
+const UEBERLAPPUNG = { gleich: 0.2, aehnlich: 0.12, ungleich: 0.28, gestapelt: 0.5 };
+/** Ab diesem Verhältnis der Höhen gelten zwei Ziffern als ähnlich. */
+const AEHNLICH = 0.8;
 
 function staerkenFuer(art: Art, schrift: string): readonly number[] {
   if (art === 'gegensatz') return GEGENSATZ[schrift] ?? WECHSELND;
@@ -113,8 +121,8 @@ function proportionVon(u: Umriss, staerken: readonly number[], breite: number): 
 }
 
 /** Die Form der Breitenachse, deren Ziffern der gesuchten Proportion am nächsten kommen. */
-function waehleBreite(u: Umriss, staerken: readonly number[]): number {
-  const ziel = PROPORTION_JE_SCHRIFT[u.schrift] ?? PROPORTION;
+function waehleBreite(u: Umriss, staerken: readonly number[], { w, h }: Feld): number {
+  const ziel = (PROPORTION_JE_SCHRIFT[u.schrift] ?? PROPORTION) * Math.max(1, w / h / BEZUGSFELD);
   const fehler = (breite: number) => Math.abs(Math.log(proportionVon(u, staerken, breite) / ziel));
   return breitenVon(u).reduce((beste, breite) => (fehler(breite) < fehler(beste) ? breite : beste));
 }
@@ -166,7 +174,7 @@ function stelleZeile(plaetze: readonly Platz[], lagen: readonly Lage[] | undefin
     const [hoch, tief] = kante(i - 1) < kante(i) ? [i - 1, i] : [i, i - 1];
     if (kante(hoch) + hoehe(hoch) <= kante(tief)) return UEBERLAPPUNG.gestapelt;
     const verhaeltnis = Math.min(hoehe(i - 1) / hoehe(i), hoehe(i) / hoehe(i - 1));
-    return verhaeltnis > FAST_GLEICH ? UEBERLAPPUNG.gleich : UEBERLAPPUNG.verschieden;
+    return verhaeltnis > AEHNLICH ? UEBERLAPPUNG.aehnlich : UEBERLAPPUNG.ungleich;
   };
   const links = breiten.map(() => 0);
   for (let i = 1; i < links.length; i++) links[i] = links[i - 1] + breiten[i - 1] - ueberlappung(i) * Math.min(breiten[i - 1], breiten[i]);
@@ -199,7 +207,7 @@ function ordneAn(art: Art, u: Umriss, jahre: { alt: string; neu: string }, feld:
     });
     return zeilen.reduce((beste, zeile) => (zeile.flaeche > beste.flaeche ? zeile : beste));
   }
-  const breite = waehleBreite(u, staerken);
+  const breite = waehleBreite(u, staerken, feld);
   const plaetze = messe(u, jahre, staerken, breite);
   return { plaetze, stellen: lagen ? stelleVerschiedene(plaetze, lagen, feld) : stelleGleiche(plaetze, proportionVon(u, staerken, breite), feld) };
 }
