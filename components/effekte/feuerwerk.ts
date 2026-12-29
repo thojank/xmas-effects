@@ -40,6 +40,10 @@ const FETTE_NOTFALLS = 60;
  * Ein langer Name beginnt weiter innen und bekommt mehr Luft zum Nachbarstrahl. Das spart Strahlen, und er bleibt lesbar.
  */
 const SATZ = { kurz: { innen: 0.16, fuellt: 0.9 }, lang: { innen: 0.12, fuellt: 0.72 } } as const;
+/** Ab so vielen Buchstaben gilt ein Name von vornherein als lang. Kürzere erst, wenn sie sonst nicht ins Bild passen. */
+const LANG_AB = 13;
+/** Quer ist die kürzere Seite der Maßstab. Größer rücken die Raketen dort wieder zusammen und bleiben lesbar. */
+const QUER_GROESSER = 1.5;
 /** Mehr als diesen Anteil des Sektors füllt auch ein Umlaut nicht, sonst verschmölzen seine Punkte mit dem Nachbarstrahl. */
 const HOECHSTENS = 0.9;
 /** Die feinen Strahlen enden früher als die fetten. */
@@ -122,7 +126,8 @@ export const feuerwerk: Effekt = {
     const k = Math.min(feld.w / VORLAGE.w, feld.h / VORLAGE.h);
     const breite = feld.w + 2 * feld.x;
     const kante = feld.y + feld.h;
-    const punkt = (PUNKT / 2) * k;
+    const massstab = k * (feld.w > feld.h ? QUER_GROESSER : 1);
+    const punkt = (PUNKT / 2) * massstab;
     const auslauf = AUSLAUF * k;
     const kasten: Kasten = { links: 0, rechts: 0, oben: 0, unten: 0 };
     const fetteNachFormel = Math.round(Math.max(FETTE.mindestens, Math.min(FETTE.hoechstens, laenge * JE_BUCHSTABE)));
@@ -133,7 +138,7 @@ export const feuerwerk: Effekt = {
 
     const raketen = RAKETEN.map(({ x, y, radius, winkel, dreht, gross, ...zeiten }) => {
       const mitte = { x: x * breite, y: feld.y + y * feld.h };
-      const aussen = gross ? Math.hypot(Math.max(mitte.x, breite - mitte.x), Math.max(mitte.y, kante - mitte.y)) : radius * k;
+      const aussen = gross ? Math.hypot(Math.max(mitte.x, breite - mitte.x), Math.max(mitte.y, kante - mitte.y)) : radius * massstab;
       const nach = (t: number) => winkel + t * dreht;
 
       /** Ob der Name in diesem Strahl während des ganzen Ruhefensters frei von allen Kanten steht. */
@@ -146,8 +151,8 @@ export const feuerwerk: Effekt = {
 
       let fette = gross ? fetteNachFormel + 1 : Math.min(FETTE_KLEIN, fetteNachFormel);
       let stufe = mittel;
-      let satz: { innen: number; fuellt: number } = SATZ.kurz;
-      const anordnung = (): Anordnung => ({ breite: stufen[stufe], fette, innen: satz.innen * radius * k, fuellt: satz.fuellt });
+      let satz: { innen: number; fuellt: number } = laenge < LANG_AB ? SATZ.kurz : SATZ.lang;
+      const anordnung = (): Anordnung => ({ breite: stufen[stufe], fette, innen: satz.innen * radius * massstab, fuellt: satz.fuellt });
       if (gross) {
         const passt = () => {
           const strahl = setze(anordnung(), aussen, false);
