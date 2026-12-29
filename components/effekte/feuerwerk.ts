@@ -31,6 +31,8 @@ const FALL = 70;
 /** Strahlen je Buchstabe, die Hälfte davon fett. */
 const JE_BUCHSTABE = 1.15;
 const FETTE = { mindestens: 6, hoechstens: 15 };
+/** Die kleinen Raketen haben höchstens so viele. Mehr Zeichen wären dort zu klein zum Lesen und kosteten die meiste Zeit. */
+const FETTE_KLEIN = 10;
 /** So viele fette Strahlen hat die große Rakete höchstens, wenn ein langer Name sonst nicht ganz ins Bild passt. */
 const FETTE_NOTFALLS = 60;
 /**
@@ -142,7 +144,7 @@ export const feuerwerk: Effekt = {
             && mitte.y + kasten.oben > LUFT && mitte.y + kasten.unten < kante - auslauf;
         })));
 
-      let fette = fetteNachFormel + (gross ? 1 : 0);
+      let fette = gross ? fetteNachFormel + 1 : Math.min(FETTE_KLEIN, fetteNachFormel);
       let stufe = mittel;
       let satz: { innen: number; fuellt: number } = SATZ.kurz;
       const anordnung = (): Anordnung => ({ breite: stufen[stufe], fette, innen: satz.innen * radius * k, fuellt: satz.fuellt });
