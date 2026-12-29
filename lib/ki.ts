@@ -422,15 +422,15 @@ function mitVerschwiegener(neu: readonly string[], bisher: readonly string[]): s
 /** Nimmt aus der Antwort nur Felder mit, in denen etwas Gültiges steht. `leseEinstellung` wirft Unbekanntes hinaus. */
 function brauchbareEinstellung(roh: Record<string, unknown>, bisher: Einstellung, sprache: Sprache, zeigbar: readonly string[]): Partial<Einstellung> {
   // Eine leere Liste heißt „keine“. Eine Liste nur aus Unbrauchbarem zählt nicht.
-  const liste = (wert: unknown) => {
+  const liste = (wert: unknown, taugt: (text: string) => boolean = () => true) => {
     if (!Array.isArray(wert)) return null;
-    const texte = wert.filter((w): w is string => typeof w === 'string' && w.trim() !== '');
+    const texte = wert.filter((w): w is string => typeof w === 'string' && w.trim() !== '' && taugt(w));
     return texte.length || !wert.length ? texte : null;
   };
   // Einen Stil, für den der Inhalt fehlt, schaltet die KI nie ein.
   const szenen = liste(roh.szenen)?.filter((id) => zeigbar.includes(id));
   const eigenschaften = liste(roh.eigenschaften);
-  const worte = anlassZu(bisher.anlass).stoff ? null : liste(roh.worte);
+  const worte = anlassZu(bisher.anlass).stoff ? null : liste(roh.worte, (wort) => !verbotenesFest(wort, bisher.worte.join(' '), bisher.anlass));
   const gelesen = leseEinstellung({ szenen, eigenschaften, worte });
   const farben = brauchbareFarben(roh.farben, bisher.farben);
   const spruch = brauchbareSprueche(roh.sprueche, bisher, sprache);
