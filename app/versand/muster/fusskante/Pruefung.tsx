@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { fuerKarte, type KartenDaten } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
 import { SPRACHEN, sprachName } from '@/lib/sprache';
-import type { Befund } from '../fusskante';
+import { istErlaubt, istSchlecht, type Befund } from '../fusskante';
 import Kartenbild from '../Kartenbild';
 import { FORMATE, MUSTERBILDER, alsAdresse, formatName, gezeigterName, musterkarte, stationenFuer, type Format, type Stand } from '../stand';
 import { useVorlage, type Vorlage } from '../useVorlage';
@@ -13,11 +13,13 @@ import { useVorlage, type Vorlage } from '../useVorlage';
 /** Die vier Größen der Abnahme, ohne die Vorgabe des Musterbogens. */
 const GROESSEN = FORMATE.slice(1);
 
+const schluesselZu = (format: Format, station: string) => `${formatName(format)} ${station}`;
+
 type Melde = (schluessel: string, befund: Befund) => void;
 
 /**
  * Jede Station der Karte in den vier Größen der Abnahme. Unter jedem Bild steht, wie viele Pixel das Plakat über
- * eine ganze Runde unter die Fußkante gezeichnet hätte. Verlangt ist überall 0.
+ * eine ganze Runde unter die Fußkante gezeichnet hätte. Verlangt ist überall 0, bei den Ausnahmen nur im Ruhefenster.
  */
 export default function Pruefung({ stand }: { stand: Stand }) {
   const { schrift, sprache } = stand;
@@ -31,7 +33,9 @@ export default function Pruefung({ stand }: { stand: Stand }) {
   const melde = useCallback<Melde>((schluessel, befund) => setBefunde((bisher) => ({ ...bisher, [schluessel]: befund })), []);
   const erwartet = GROESSEN.length * stationen.length;
   const fertig = Object.keys(befunde).length;
-  const schlecht = Object.values(befunde).filter(({ pixel }) => pixel > 0).length;
+  const ausnahmen = stationen.some(({ id }) => istErlaubt(id));
+  const schlecht = GROESSEN.flatMap((format) => stationen.map(({ id }) => ({ id, befund: befunde[schluesselZu(format, id)] })))
+    .filter(({ id, befund }) => befund && istSchlecht(id, befund)).length;
 
   return (
     <div className="versand muster muster-pruefung">
@@ -41,6 +45,7 @@ export default function Pruefung({ stand }: { stand: Stand }) {
         <p>
           {name} in {schriftZu(schrift).name}, Karte auf {sprachName(sprache)}. Jedes Plakat läuft einmal ganz durch, ohne dass an der Fußkante
           abgeschnitten wird. Gezählt sind die Pixel, die darunter gefallen wären.
+          {ausnahmen && ' „Erlaubt“ steht bei Plakaten, die in der Bewegung angeschnitten sein dürfen. Im Ruhefenster gilt auch für sie 0.'}
         </p>
         {/* Der Gruß ist je Sprache verschieden lang, deshalb gilt ein Ergebnis nur für eine Sprache. */}
         <div className="chips" role="group" aria-label="Sprache der Karte">
@@ -55,8 +60,8 @@ export default function Pruefung({ stand }: { stand: Stand }) {
           {fertig < erwartet
             ? `Geprüft: ${fertig} von ${erwartet} …`
             : schlecht
-              ? `${schlecht} von ${erwartet} Plakaten zeichnen unter die Fußkante.`
-              : `Alle ${erwartet} Plakate bleiben über der Fußkante.`}
+              ? `${schlecht} von ${erwartet} Plakaten zeichnen unerlaubt unter die Fußkante.`
+              : `Alle ${erwartet} Plakate bleiben über der Fußkante${ausnahmen ? ' oder dürfen in der Bewegung darunter' : ''}.`}
         </p>
       </header>
       {GROESSEN.map((format) => (
@@ -64,7 +69,7 @@ export default function Pruefung({ stand }: { stand: Stand }) {
           <h2>{format.name} Pixel</h2>
           <ul className="muster-bogen">
             {stationen.map((station) => (
-              <Pruefkachel key={station.id} {...station} karte={karte} vorlage={vorlage} format={format} befund={befunde[`${formatName(format)} ${station.id}`]} melde={melde} />
+              <Pruefkachel key={station.id} {...station} karte={karte} vorlage={vorlage} format={format} befund={befunde[schluesselZu(format, station.id)]} melde={melde} />
             ))}
           </ul>
         </section>
@@ -73,18 +78,24 @@ export default function Pruefung({ stand }: { stand: Stand }) {
   );
 }
 
+const mitZeit = ({ pixel, t }: Pick<Befund, 'pixel' | 't'>) => `${pixel} Pixel${pixel ? ` bei t = ${t.toFixed(2).replace('.', ',')}` : ''}`;
+
+function befundtext(station: string, befund: Befund): string {
+  if (!istErlaubt(station)) return mitZeit(befund);
+  return `erlaubt: ${befund.pixel} Pixel in der Bewegung, im Ruhefenster ${mitZeit(befund.ruhe)}`;
+}
+
 function Pruefkachel({ id, name, karte, vorlage, format, befund, melde }: {
   id: string; name: string; karte: KartenDaten; vorlage: Vorlage | null; format: Format; befund: Befund | undefined; melde: Melde;
 }) {
-  const schluessel = `${formatName(format)} ${id}`;
+  const schluessel = schluesselZu(format, id);
   const pruefe = useCallback((ergebnis: Befund) => melde(schluessel, ergebnis), [melde, schluessel]);
+  const schlecht = befund !== undefined && istSchlecht(id, befund);
   return (
-    <li data-station={id} data-pixel={befund?.pixel}>
+    <li data-station={id} data-pixel={befund?.pixel} data-ruhe={befund?.ruhe.pixel}>
       <Kartenbild karte={karte} station={id} vorlage={vorlage} t="ruhe" ruhig={false} aktiv format={format} pruefe={pruefe} />
       <span className="muster-name">{name}</span>
-      <span className={`muster-befund${befund?.pixel ? ' schlecht' : ''}`}>
-        {befund ? `${befund.pixel} Pixel${befund.pixel ? ` bei t = ${befund.t.toFixed(2).replace('.', ',')}` : ''}` : '…'}
-      </span>
+      <span className={`muster-befund${schlecht ? ' schlecht' : ''}`}>{befund ? befundtext(id, befund) : '…'}</span>
     </li>
   );
 }

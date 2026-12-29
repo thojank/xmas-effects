@@ -33,6 +33,8 @@ export type Stand = {
   ort: Ort | null;
   /** Nur bei Geburtstagskarten. Ohne Angabe steht dort ein Beispiel. */
   tag: Mustertag | null;
+  /** Das begrüßte Jahr, nur bei Anlässen, die eines begrüßen. Ohne Angabe gilt das nächste Neujahr. */
+  jahr: number | null;
   /** `akzent` darf leer sein. */
   farben: Farben;
   t: Zeitwahl;
@@ -91,7 +93,6 @@ type Station = { id: string; name: string };
 const umrahmt = (bausteine: readonly Station[]): Station[] => [
   { id: 'auftakt', name: 'Auftakt' }, ...bausteine.map(({ id, name }) => ({ id, name })), { id: 'schluss', name: 'Schluss' },
 ];
-const ALLE_STATIONEN = umrahmt(BAUSTEINE);
 /** Alle Kacheln, die diese Karte zeigen kann, in der Reihenfolge des Bogens. */
 export const stationenFuer = (karte: Kartenstand) => umrahmt(bausteineFuer(karte));
 
@@ -139,15 +140,22 @@ function leseMusterort(wert: (schluessel: string) => string | undefined): Ort {
 /** Der Ort beim Wechsel des Anlasses: der bisherige, sonst das Beispiel. */
 export const ortFuer = (anlass: Anlass, bisher: Ort | null): Ort | null => (anlassZu(anlass).braucht === 'ort' ? bisher ?? MUSTERORT : null);
 
+function leseJahreszahl(wert: string | undefined): number | null {
+  const jahr = Number(wert);
+  return Number.isInteger(jahr) && jahr >= 1900 && jahr <= 2200 ? jahr : null;
+}
+
+/** Das begrüßte Jahr beim Wechsel des Anlasses. */
+export const jahrFuer = (anlass: Anlass, bisher: number | null): number | null => (anlassZu(anlass).begruesst ? bisher : null);
+
 const MUSTERTAG: Mustertag = { geburtstag: '28.12.1970', fuerJahr: 2026, alterZeigen: false };
 
 /** `geburtstag=28.12.1970&fuerjahr=2026&alter=1` */
 function leseMustertag(wert: (schluessel: string) => string | undefined): Mustertag {
   const tag = leseGeburtstag(wert('geburtstag'));
-  const jahr = Number(wert('fuerjahr'));
   return {
     geburtstag: tag ? schreibeGeburtstag(tag) : MUSTERTAG.geburtstag,
-    fuerJahr: Number.isInteger(jahr) && jahr >= 1900 && jahr <= 2200 ? jahr : MUSTERTAG.fuerJahr,
+    fuerJahr: leseJahreszahl(wert('fuerjahr')) ?? MUSTERTAG.fuerJahr,
     alterZeigen: wert('alter') === '1',
   };
 }
@@ -183,12 +191,13 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
     return Array.isArray(w) ? w[0] : w;
   };
   const anlass = leseAnlass(wert('anlass'), ANLAESSE);
-  return {
+  const stand: Stand = {
     name: (wert('name') ?? ANFANGSNAME).replace(/\s+/g, ' ').slice(0, LAENGEN.name),
     schrift: schriftZu(wert('schrift')).id,
     anlass,
     ort: anlassZu(anlass).braucht === 'ort' ? leseMusterort(wert) : null,
     tag: anlassZu(anlass).braucht === 'geburtstag' ? leseMustertag(wert) : null,
+    jahr: jahrFuer(anlass, leseJahreszahl(wert('jahr'))),
     sprache: leseSprache(wert('sprache')),
     absender: leseAbsender(wert('absender')),
     freitext: leseFreitext(Object.fromEntries(FREITEXT_IDS.map((id) => [id, teile(wert(id))]))),
@@ -199,14 +208,16 @@ export function leseStand(roh: Record<string, string | string[] | undefined>): S
       akzent: leseFarbe(wert('akzent')) ?? '',
     },
     t: leseZeit(wert('t')),
-    gross: ALLE_STATIONEN.find(({ id }) => id === wert('gross'))?.id ?? null,
+    gross: null,
     brief: leseBrief(wert('brief')),
     format: leseFormat(wert('format')),
   };
+  // Nur eine Station dieses Bogens. Bei einer fremden gälten sonst alle Kacheln als verdeckt, ohne dass etwas aufgeht.
+  return { ...stand, gross: stationenFuer(musterkarte(stand)).find(({ id }) => id === wert('gross'))?.id ?? null };
 }
 
 /** Gegenstück zu `leseStand`, mit führendem Fragezeichen. */
-export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext, stoff, ort, tag, farben, t, gross, brief, format }: Stand): string {
+export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext, stoff, ort, tag, jahr, farben, t, gross, brief, format }: Stand): string {
   const angaben = new URLSearchParams({ name, schrift, grund: farben.grund.slice(1), farbe: farben.schrift.slice(1) });
   if (farben.akzent) angaben.set('akzent', farben.akzent.slice(1));
   if (anlass !== STANDARD_ANLASS) angaben.set('anlass', anlass);
@@ -236,6 +247,7 @@ export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext,
     angaben.set('fuerjahr', String(tag.fuerJahr));
     if (tag.alterZeigen) angaben.set('alter', '1');
   }
+  if (jahr !== null) angaben.set('jahr', String(jahr));
   if (t !== null) angaben.set('t', String(t));
   if (gross) angaben.set('gross', gross);
   if (brief !== 'kurz') angaben.set('brief', brief);
@@ -243,8 +255,11 @@ export function alsAdresse({ name, schrift, anlass, sprache, absender, freitext,
   return `?${angaben}`;
 }
 
-/** Der Stand einer Karte, die alle Bausteine zeigt. Derselbe Weg wie bei einer echten Karte. */
-export function musterkarte({ name, anlass, sprache, absender, freitext, stoff, ort, tag, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'absender' | 'freitext' | 'stoff' | 'ort' | 'tag' | 'farben' | 'schrift'>): Kartenstand {
+/**
+ * Der Stand einer Karte, die alle Bausteine zeigt, auch alle drei Umspringer. Danach derselbe Weg wie bei einer echten
+ * Karte: `fuerKarte` lässt weg, was zu einem anderen Anlass gehört.
+ */
+export function musterkarte({ name, anlass, sprache, absender, freitext, stoff, ort, tag, jahr, farben, schrift }: Pick<Stand, 'name' | 'anlass' | 'sprache' | 'absender' | 'freitext' | 'stoff' | 'ort' | 'tag' | 'jahr' | 'farben' | 'schrift'>): Kartenstand {
   const [satz] = stoff.saetze;
   const { punkt, art } = MUSTERBILDER[anlass];
   return {
@@ -258,5 +273,6 @@ export function musterkarte({ name, anlass, sprache, absender, freitext, stoff, 
       // Der erste gewählte Satz steht zur Ansicht unter dem ersten Plakat.
       ...(anlassZu(anlass).stoff && satz && { spruch: { [BAUSTEINE[0].id]: { text: satz } } }),
     },
+    ...(jahr !== null && { jahr }),
   };
 }
