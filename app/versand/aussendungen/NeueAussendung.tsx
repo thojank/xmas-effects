@@ -5,6 +5,7 @@ import type { FormEvent } from 'react';
 import { unstable_rethrow } from 'next/navigation';
 import { KARTENANLAESSE, STANDARD_ANLASS, anlassZu, leseAnlass, type Anlass } from '@/lib/anlass';
 import type { Aussendung } from '@/lib/modell';
+import type { Tag } from '@/lib/zahlform';
 import { Dialograhmen } from '../Rueckfrage';
 import { legeNeueAussendungAn } from './aktionen';
 import { TITEL_LAENGE, folgetitel, jahrvorschlag, titelvorschlag } from './angaben';
@@ -14,7 +15,7 @@ type Felder = { anlass: Anlass; titel: string; jahr: string };
 
 const NICHT_ERREICHBAR = 'Der Server ist nicht erreichbar. Vielleicht ist die Aussendung trotzdem angelegt. Bitte erst die Liste neu laden und nachsehen.';
 
-function beginne(anlass: Anlass, vorhandene: readonly Vorhandene[], heute: number): Felder {
+function beginne(anlass: Anlass, vorhandene: readonly Vorhandene[], heute: Required<Tag>): Felder {
   const jahr = String(jahrvorschlag(anlass, vorhandene, heute));
   return { anlass, jahr, titel: titelvorschlag(anlass, jahr) };
 }
@@ -22,8 +23,8 @@ function beginne(anlass: Anlass, vorhandene: readonly Vorhandene[], heute: numbe
 /** Der Knopf „+ Neue Aussendung“ mit seinem Formular. Danach geht es auf der Seite der neuen Aussendung weiter. */
 export default function NeueAussendung({ vorhandene, heute }: {
   vorhandene: readonly Vorhandene[];
-  /** Das laufende Jahr in Berlin. */
-  heute: number;
+  /** Der heutige Tag in Berlin. */
+  heute: Required<Tag>;
 }) {
   const [felder, setFelder] = useState<Felder | null>(null);
   const [fehler, setFehler] = useState('');
