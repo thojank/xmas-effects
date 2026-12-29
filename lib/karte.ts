@@ -2,7 +2,7 @@
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete und ohne Serverzugriff.
 
 import { STANDARD_ABSENDER, absenderIn, leseAbsender, schreiberVon, type Absender, type AbsenderId } from './absender';
-import { STANDARD_ANLASS, anlassZu, grusswort, leseAnlass, texteZu, type Anlass, type Grusswort } from './anlass';
+import { STANDARD_ANLASS, anlassZu, grusswort, leseAnlass, szenenOhneAngabe, texteZu, type Anlass, type Grusswort } from './anlass';
 import { leseBild, type Kartenbild } from './bild';
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { FREITEXT_IDS, istFreitext, leseFreitext, type Freitext } from './freitext';
@@ -15,7 +15,7 @@ import { dankOhneAntwort, rueckfrage, standardAnschreiben } from './text';
 import { inZweiZeilen, leseGrusswort, leseSaetze, leseZahlen, zahltexte, type Zahl, type Zahlwahl } from './stoff';
 import type { Empfaenger, Typ } from './typen';
 import { WOERTERBUCH, fuelle, type Woerterbuch } from './woerterbuch';
-import type { Tag } from './zahlform';
+import { naechstesNeujahr, type Tag } from './zahlform';
 
 /** Höchstlängen der freien Texte. Formulare und Prüfung nutzen dieselben Werte. */
 export const LAENGEN = { name: 80, anschreiben: 400, gruss: 400, notiz: 800, link: 300, telefon: 40, spruch: 90 } as const;
@@ -61,7 +61,7 @@ export type Einstellung = {
   wohnort: Wohnort | null;
   /** Das eigene Bild der Karte. ID und Name sind privat und verlassen die Versandseite nie. */
   bild: Kartenbild | null;
-  /** Nur bei Geburtstagskarten: das Jahr, dessen Geburtstag gemeint ist. */
+  /** Das Jahr, dessen Geburtstag gemeint ist, oder das begrüßte Jahr (`begruesst` am Anlass). Bei allen anderen Anlässen `null`. */
   fuerJahr: number | null;
   /** Nur bei Geburtstagskarten. Ohne den Schalter verrät die Karte weder Alter noch Geburtsjahr. */
   alterZeigen: boolean;
@@ -89,7 +89,7 @@ export type Kartenstand = {
   /** Aus dem Feld `Geburtstag`: `TT.MM.` oder `TT.MM.JJJJ`, leer heißt unbekannt. Steht nie auf der Karte, siehe `gezeigtesAlter`. */
   geburtstag: string;
   einstellung: Einstellung;
-  /** Jahr der Aussendung. Fehlt im alten Datenmodell und auf der allgemeinen Karte, dann zählt der Tag des Öffnens. */
+  /** Jahr der Aussendung. Fehlt im alten Datenmodell und auf der allgemeinen Karte, dann zählt `fuerJahr`, sonst der Tag des Öffnens. */
   jahr?: number;
 };
 
@@ -209,8 +209,10 @@ export function standardFuer(anlass: Anlass): Einstellung {
 /** Inhalt des Felds „Karte“ für eine neue Zeile. Leer heißt wie bisher: Weihnachten, noch nicht gestaltet. */
 export function neueKarte(anlass: Anlass, geburtstag: string, heute: Required<Tag>, wohnort: Wohnort | null = null): string {
   if (anlass === STANDARD_ANLASS) return '';
-  const fuerJahr = jahrDerKarte({ geburtstag, einstellung: standardFuer(anlass) }, heute);
-  return JSON.stringify({ anlass, ...(fuerJahr !== null && { fuerJahr }), ...(wohnort && { wohnort }) });
+  const einstellung = standardFuer(anlass);
+  const fuerJahr = jahrDerKarte({ geburtstag, einstellung }, heute);
+  // Die Szenen stehen von Anfang an in der Karte, damit eine spätere Vorgabe sie nicht ändert.
+  return JSON.stringify({ anlass, ...(fuerJahr !== null && { fuerJahr }), szenen: einstellung.szenen, ...(wohnort && { wohnort }) });
 }
 
 /**
@@ -227,9 +229,11 @@ export function folgekarte(alt: Einstellung, fuerJahr: number): string {
   return JSON.stringify({ anlass, fuerJahr, absender, farben, schrift, kursiv, eigenschaften, szenen, spruch, saat, notiz, sternzeichen });
 }
 
-/** Für welchen Geburtstag eine Karte gilt: das gespeicherte Jahr, sonst das des nächsten. `null` bei anderen Anlässen. */
+/** Für welchen Geburtstag oder welches Neujahr eine Karte gilt: das gespeicherte Jahr, sonst das des nächsten. `null` bei anderen Anlässen. */
 export function jahrDerKarte({ geburtstag, einstellung: { anlass, fuerJahr } }: Pick<Kartenstand, 'geburtstag' | 'einstellung'>, heute: Required<Tag>): number | null {
-  if (anlassZu(anlass).braucht !== 'geburtstag') return null;
+  const { braucht, begruesst } = anlassZu(anlass);
+  if (begruesst) return fuerJahr ?? naechstesNeujahr(heute);
+  if (braucht !== 'geburtstag') return null;
   const tag = leseGeburtstag(geburtstag);
   return fuerJahr ?? (tag && naechsterGeburtstag(tag, heute).jahr);
 }
@@ -290,9 +294,10 @@ export function leseEinstellung(roh: unknown, imEntwurf = false): Einstellung {
   // Number() und String() werfen bei Objekten mit eigenem `toString`, deshalb zählen nur einfache Werte.
   const roheSaat = typeof d.saat === 'number' || typeof d.saat === 'string' ? Number(d.saat) : 1;
   const saat = Number.isFinite(roheSaat) ? Math.abs(Math.floor(roheSaat)) % 100000 : 1;
-  const gewaehlt = szenen.length ? szenen : [...anlassZu(anlass).szenen];
+  const gewaehlt = szenen.length ? szenen : [...szenenOhneAngabe(anlass)];
   const alteKarte = anlass === STANDARD_ANLASS && !istObjekt(d.spruch);
   const hatGeburtstag = anlassZu(anlass).braucht === 'geburtstag';
+  const hatJahr = hatGeburtstag || anlassZu(anlass).begruesst !== undefined;
   return {
     anlass,
     absender: leseAbsender(d.absender),
@@ -313,7 +318,7 @@ export function leseEinstellung(roh: unknown, imEntwurf = false): Einstellung {
     ort: anlassZu(anlass).braucht === 'ort' ? leseOrt(d.ort) : null,
     wohnort: anlassZu(anlass).braucht === 'ort' ? leseWohnort(d.wohnort) : null,
     bild: leseBild(d.bild, imEntwurf),
-    fuerJahr: (hatGeburtstag && leseJahr(d.fuerJahr)) || null,
+    fuerJahr: (hatJahr && leseJahr(d.fuerJahr)) || null,
     alterZeigen: hatGeburtstag && d.alterZeigen === true,
     sternzeichen: hatGeburtstag ? leseSternzeichen(d.sternzeichen) : '',
     freitext: leseFreitext(d.freitext),
@@ -494,13 +499,20 @@ export function ohneBild(stand: Kartenstand): Kartenstand {
   return { ...stand, einstellung: { ...stand.einstellung, bild: null } };
 }
 
+/** Welches Jahr die Karte begrüßt: „Neujahr 2027“ das eigene, „Weihnachten 2026“ das danach. `undefined` heißt unbekannt. */
+function begruesstesJahr({ jahr, einstellung: { anlass, fuerJahr } }: Kartenstand): number | undefined {
+  if (anlassZu(anlass).begruesst) return jahr ?? fuerJahr ?? undefined;
+  return jahr === undefined ? undefined : jahr + 1;
+}
+
 /** Der eigene Gruß der Karte, sonst der aus ihrem Stoff, sonst der des Anlasses. */
 function grusswortFuer(stand: Kartenstand): Grusswort {
   const { anlass, grusswort: eigenes } = stand.einstellung;
   const vorlage = grusswort(anlass, stand.sprache);
-  // Nach Weihnachten 2026 kommt 2027, egal wann jemand die Karte öffnet. Ohne `jahr` bleibt der Platzhalter stehen, und
-  // der Kreis setzt das Jahr beim Zeichnen ein.
-  const vomAnlass = stand.jahr === undefined ? vorlage : { ...vorlage, jahr: fuelle(vorlage.jahr, { jahr: stand.jahr + 1 }) };
+  // Nach Weihnachten 2026 kommt 2027, egal wann jemand die Karte öffnet. Ist das Jahr unbekannt, bleibt der Platzhalter
+  // stehen, und der Kreis setzt es beim Zeichnen ein.
+  const jahr = begruesstesJahr(stand);
+  const vomAnlass = jahr === undefined ? vorlage : { ...vorlage, jahr: fuelle(vorlage.jahr, { jahr }) };
   if (eigenes) return { ...vomAnlass, ganz: eigenes, zeilen: eigenes.split(' ') };
   const ganz = anlassZu(anlass).stoff?.gruss?.(stand);
   return ganz ? { ...vomAnlass, ganz, zeilen: inZweiZeilen(ganz) } : vomAnlass;
@@ -579,19 +591,20 @@ export function allgemeineKarte(sprache: Sprache): Kartenstand {
  */
 export function neutralerStand(stand: Kartenstand): Kartenstand | null {
   const { typ, sprache, jahr, einstellung: alt } = stand;
-  const { anlass, absender, eigenschaften, farben, schrift, kursiv, schnee, ort } = alt;
+  const { anlass, absender, eigenschaften, farben, schrift, kursiv, schnee, ort, fuerJahr } = alt;
   if (anlassZu(anlass).braucht === 'geburtstag' || fehltNoch(stand)) return null;
   const hoehe = ort?.hoehe;
   const zahlen = hoehe === undefined ? [] : alt.zahlen.filter((wahl) => 'id' in wahl && wahl.id === 'hoehe');
-  const vorgabe = standardFuer(anlass);
   const szenen = alt.szenen.filter((id) => !istFreitext(id) && id !== 'fenster' && (id !== 'zahlen' || zahlen.length > 0));
   return {
     name: WOERTERBUCH[sprache].allgemeinName[anspracheVon(typ)],
     typ, sprache, anschreiben: '', gruss: '', geburtstag: '',
     einstellung: {
-      ...vorgabe,
+      ...standardFuer(anlass),
       absender, eigenschaften, farben, schrift, kursiv, schnee, zahlen,
-      szenen: szenen.length ? szenen : vorgabe.szenen,
+      // Das begrüßte Jahr verrät nichts. Das eines Geburtstags kommt hier nie an, siehe oben.
+      fuerJahr,
+      szenen: szenen.length ? szenen : [...szenenOhneAngabe(anlass)],
       spruch: Object.fromEntries(Object.entries(alt.spruch).filter(([id, wahl]) => szenen.includes(id) && !('text' in wahl))),
       // Datum und Koordinaten verrieten Fremden, wann jemand wo war. Auch die Entfernung nach Hause fehlt: Sie träte sonst
       // an die Stelle der Entfernung zum Empfänger.
