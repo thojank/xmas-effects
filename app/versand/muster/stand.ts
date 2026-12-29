@@ -160,9 +160,10 @@ export type Musterbild = Pick<Kartenbild, 'punkt' | 'art'> & { adresse: string }
 
 const LANDSCHAFT: Musterbild = { adresse: '/labor/fenster/landschaft.jpg', punkt: { x: 0.52, y: 0.5 }, art: 'raster' };
 
-/** Das Bild für „Fenster“. Je Anlass eine andere Behandlung, so zeigen die drei Bögen alle. */
+/** Das Bild für „Fenster“. Weihnachten, Geburtstag und Urlaub haben je eine andere Behandlung, so zeigen ihre Bögen alle. */
 export const MUSTERBILDER: Readonly<Record<Anlass, Musterbild>> = {
   weihnachten: LANDSCHAFT,
+  neujahr: LANDSCHAFT,
   geburtstag: { adresse: '/labor/fenster/stillleben.jpg', punkt: { x: 0.5, y: 0.5 }, art: 'duoton' },
   urlaub: { adresse: '/labor/fenster/bauwerk.jpg', punkt: { x: 0.5, y: 0.35 }, art: 'schwelle' },
   probe: LANDSCHAFT,
