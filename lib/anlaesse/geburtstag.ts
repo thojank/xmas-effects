@@ -8,6 +8,7 @@ import { geburtstagszahlen } from '../geburtstag';
 const SPRUCH_IDS = [
   'g-runde', 'g-zaehlt', 'g-nachhall', 'g-konfetti', 'g-findet-sich', 'g-dazu',
   'g-kerzen', 'g-kuchen', 'g-geschenk', 'g-laut-leise', 'g-datum', 'g-gesellschaft',
+  'g-ringe', 'g-spirale', 'g-linie', 'g-charakter',
 ] as const;
 
 type Texte = Anlasstexte<(typeof SPRUCH_IDS)[number]>;
@@ -41,6 +42,10 @@ const de: Texte = {
     'g-laut-leise': 'Laut gratuliert, leise gewünscht.',
     'g-datum': 'Ein gutes Datum. Schon immer.',
     'g-gesellschaft': 'In bester Gesellschaft.',
+    'g-ringe': 'Für jedes Jahr ein Ring. Schön gewachsen.',
+    'g-spirale': 'Jedes Jahr zählt. Und weiter geht’s.',
+    'g-linie': 'Eine klare Linie. Von Anfang an.',
+    'g-charakter': 'Jahr für Jahr mehr Charakter.',
   },
 };
 
@@ -73,6 +78,10 @@ const en: Texte = {
     'g-laut-leise': 'Loud cheers. Quiet wishes.',
     'g-datum': 'A good date. Always was.',
     'g-gesellschaft': 'In excellent company.',
+    'g-ringe': 'A ring for every year. Beautifully grown.',
+    'g-spirale': 'Every year counts. And on it goes.',
+    'g-linie': 'A clear line. Right from the start.',
+    'g-charakter': 'More character, year after year.',
   },
 };
 
@@ -105,6 +114,10 @@ const es: Texte = {
     'g-laut-leise': 'Felicitado en voz alta, deseado en voz baja.',
     'g-datum': 'Una buena fecha. Desde siempre.',
     'g-gesellschaft': 'En muy buena compañía.',
+    'g-ringe': 'Un anillo por cada año. Buena madera.',
+    'g-spirale': 'Cada año cuenta. Y esto sigue.',
+    'g-linie': 'Una línea clara. Desde el principio.',
+    'g-charakter': 'Cada año, con más carácter.',
   },
 };
 
@@ -113,10 +126,15 @@ export const geburtstag: AnlassEintrag = {
   name: 'Geburtstag',
   schnee: false,
   // Der Textbaum ist wählbar, steht aber für Weihnachten und fehlt deshalb in neuen Karten.
-  szenen: ['kranz', 'echo', 'worte', 'kugel', 'finden'],
+  // Ebenso fehlen die vier Plakate zum Alter: Die wählt immer ein Mensch.
+  szenen: ['kerzen', 'kranz', 'echo', 'worte', 'kugel', 'finden'],
   szenenOhneAngabe: ['kranz', 'echo', 'worte', 'kugel', 'finden'],
+  eigene: ['kerzen', 'ringe', 'spirale', 'linien', 'zaehlwerk'],
   spruchIds: SPRUCH_IDS,
-  standardSpruch: { kranz: 'g-runde', worte: 'g-zaehlt', echo: 'g-nachhall', kugel: 'g-konfetti', finden: 'g-findet-sich', baum: 'g-dazu', fenster: 'g-geschenk' },
+  standardSpruch: {
+    kranz: 'g-runde', worte: 'g-zaehlt', echo: 'g-nachhall', kugel: 'g-konfetti', finden: 'g-findet-sich', baum: 'g-dazu', fenster: 'g-geschenk',
+    kerzen: 'g-kerzen', ringe: 'g-ringe', spirale: 'g-spirale', linien: 'g-linie', zaehlwerk: 'g-charakter',
+  },
   braucht: 'geburtstag',
   ki: { karte: 'Geburtstagskarte' },
   stoff: { zahlen: geburtstagszahlen },

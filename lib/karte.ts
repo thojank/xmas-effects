@@ -6,7 +6,7 @@ import { STANDARD_ANLASS, anlassZu, grusswort, istFremd, leseAnlass, szenenOhneA
 import { leseBild, type Kartenbild } from './bild';
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { FREITEXT_IDS, istFreitext, leseFreitext, type Freitext } from './freitext';
-import { leseGeburtstag, leseSternzeichen, moeglicheSternzeichen, naechsterGeburtstag, ordneGeburtstag, zeigbarerGeburtstag, type Sternzeichen } from './geburtstag';
+import { gezeigtesAlter, leseGeburtstag, leseSternzeichen, moeglicheSternzeichen, naechsterGeburtstag, ordneGeburtstag, zeigbarerGeburtstag, type Sternzeichen } from './geburtstag';
 import { leseOrt, leseWohnort, mitWohnort, type Ort, type Wohnort } from './ort';
 import { SCHRIFTEN, STANDARD_SCHRIFT, hatKursive, schriftZu } from './schriften';
 import { SPRACHEN, STANDARD_SPRACHE, anspracheVon, type Ansprache, type Sprache } from './sprache';
@@ -132,6 +132,8 @@ export type KartenDaten = {
   jahr?: number;
   /** Die zwölf Monatsnamen in der Sprache der Karte. Fehlt ganz, wenn die Karte „Zwölf Monate“ nicht zeigt. */
   monate?: readonly string[];
+  /** Alter und gefeiertes Jahr. Fehlt ganz, wenn die Karte das Alter nicht zeigen darf oder kein Plakat dazu zeigt. */
+  alter?: { alter: number; jahr: number };
 };
 
 export const FAMILIEN = [
@@ -165,6 +167,11 @@ export const BAUSTEINE = [
   { id: 'funken', name: 'Funkenflug', familie: 'layout', text: 'Explosionen schreiben den Namen' },
   { id: 'feuerwerk', name: 'Feuerwerk', familie: 'bahnen', text: 'der Name platzt in Strahlen auseinander' },
   { id: 'countdown', name: 'Countdown', familie: 'layout', text: 'fünf Ziffern, dann Gruß und Name' },
+  { id: 'kerzen', name: 'Kerzen', familie: 'layout', text: 'der Name brennt ab und wächst nach' },
+  { id: 'ringe', name: 'Jahresringe', familie: 'bahnen', text: 'je Jahr ein Ring um das Alter' },
+  { id: 'spirale', name: 'Lebensspirale', familie: 'bahnen', text: 'alle Jahre seit der Geburt' },
+  { id: 'linien', name: 'Linienstich', familie: 'layout', text: 'feine Linien formen das Alter' },
+  { id: 'zaehlwerk', name: 'Zählwerk', familie: 'layout', text: 'zählt von eins bis zum Alter' },
 ] as const;
 
 export type BausteinId = (typeof BAUSTEINE)[number]['id'];
@@ -174,6 +181,9 @@ export const UMSPRINGER: readonly string[] = ['jahr', 'jahr-fein', 'jahr-gegensa
 
 /** Plakate, die das begrüßte Jahr zeigen. */
 const MIT_JAHR: readonly string[] = [...UMSPRINGER, 'zwischen' satisfies BausteinId];
+
+/** Plakate, aus denen sich das Alter ablesen lässt. Es gibt sie nur, wenn `gezeigtesAlter` eines nennt. */
+export const ALTERSPLAKATE: readonly string[] = ['ringe', 'spirale', 'linien', 'zaehlwerk'] satisfies BausteinId[];
 
 export const EIGENSCHAFTEN = [
   { id: 'ruhig', name: 'ruhig', text: 'langsamer, weniger Bewegung' },
@@ -243,13 +253,14 @@ export function neueKarte(anlass: Anlass, geburtstag: string, heute: Required<Ta
 /**
  * Inhalt des Felds „Karte“ für die Geburtstagskarte eines neuen Jahres. Die Gestaltung ist der Ausgangspunkt: Absender,
  * Schrift, Farben, Seiten und Sprüche aus der Liste. Der Stoff vom letzten Mal bleibt zurück, auch eigene Texte, und
- * „Alter zeigen“ ist wieder aus. Auch das Bild und seine Seite bleiben zurück: Es gehört zu dem einen Jahr.
+ * „Alter zeigen“ ist wieder aus, die Plakate dazu fehlen also. Auch das Bild und seine Seite bleiben zurück: Es gehört
+ * zu dem einen Jahr.
  */
 export function folgekarte(alt: Einstellung, fuerJahr: number): string {
   const { anlass, absender, farben, schrift, kursiv, eigenschaften, saat, notiz, sternzeichen } = alt;
-  const ohneFenster = alt.szenen.filter((id) => id !== 'fenster');
+  const uebrig = alt.szenen.filter((id) => id !== 'fenster' && !ALTERSPLAKATE.includes(id));
   // Zahlen und freie Seiten sind ohne Stoff leer. Blieben nur sie übrig, hätte die Karte nichts zu zeigen.
-  const szenen = ohneFenster.some((id) => id !== 'zahlen' && !istFreitext(id)) ? ohneFenster : [...anlassZu(anlass).szenen];
+  const szenen = uebrig.some((id) => id !== 'zahlen' && !istFreitext(id)) ? uebrig : [...anlassZu(anlass).szenen];
   const spruch = Object.fromEntries(Object.entries(alt.spruch).filter(([, wahl]) => !('text' in wahl)));
   return JSON.stringify({ anlass, fuerJahr, absender, farben, schrift, kursiv, eigenschaften, szenen, spruch, saat, notiz, sternzeichen });
 }
@@ -514,14 +525,20 @@ export function gerechneteZahlen(stand: Kartenstand): Zahl[] {
 
 const zahlenVon = (stand: Kartenstand) => zahltexte(stand.einstellung.zahlen, gerechneteZahlen(stand));
 
-/** Die Bausteine, die diese Karte zeigen kann, ohne die eigenen anderer Anlässe. „Zahlen“ und „Freitext“ gibt es erst, wenn etwas darin steht, „Fenster“ nur mit Bild. */
+/**
+ * Die Bausteine, die diese Karte zeigen kann, ohne die eigenen anderer Anlässe. „Zahlen“ und „Freitext“ gibt es erst, wenn
+ * etwas darin steht, „Fenster“ nur mit Bild und die Plakate zum Alter nur mit „Alter zeigen“. Gespeichert bleiben sie auch
+ * dann, wenn sie hier fehlen: In einer Grundgestaltung gibt jede Person ihr Alter anders frei.
+ */
 export function bausteineFuer(stand: Kartenstand): readonly (typeof BAUSTEINE)[number][] {
   const mitZahlen = zahlenVon(stand).length > 0;
+  const mitAlter = gezeigtesAlter(stand) !== null;
   const freitext = leseFreitext(stand.einstellung.freitext);
   return BAUSTEINE.filter(({ id }) => {
     if (istFremd(stand.einstellung.anlass, id)) return false;
     if (istFreitext(id)) return freitext[id] !== undefined;
     if (id === 'fenster') return stand.einstellung.bild !== null;
+    if (ALTERSPLAKATE.includes(id)) return mitAlter;
     return id !== 'zahlen' || mitZahlen;
   });
 }
@@ -565,17 +582,30 @@ export function fehltNoch({ geburtstag, einstellung: { anlass, ort } }: Pick<Kar
   return braucht === 'geburtstag' && !leseGeburtstag(geburtstag) ? 'der Geburtstag' : '';
 }
 
+/**
+ * Die Szenen, die wirklich auf der Karte stehen. Bestand sie nur aus Plakaten zum Alter und darf sie es nicht mehr zeigen,
+ * etwa weil das Geburtsjahr gelöscht ist, gelten die Szenen ohne Angabe. Sonst bliebe sie zwischen Anschreiben und Schluss leer.
+ */
+function gezeigteSzenen(stand: Kartenstand): SzeneMitSpruch[] {
+  const { einstellung, sprache } = stand;
+  const zeigbar = new Set<string>(bausteineFuer(stand).map(({ id }) => id));
+  const szenen = szenenMitSpruch(einstellung, sprache).filter(({ effekt }) => zeigbar.has(effekt));
+  if (szenen.length || !einstellung.szenen.some((id) => ALTERSPLAKATE.includes(id))) return szenen;
+  return szenenMitSpruch({ ...einstellung, szenen: [...szenenOhneAngabe(einstellung.anlass)] }, sprache);
+}
+
 /** Baut das Objekt für die öffentliche Karte, Feld für Feld, damit nichts Privates mitrutscht. */
 export function fuerKarte(stand: Kartenstand): KartenDaten {
   const { sprache, typ } = stand;
   const { anlass, absender } = stand.einstellung;
   const { hinweis } = WOERTERBUCH[sprache];
-  const zeigbar = new Set<string>(bausteineFuer(stand).map(({ id }) => id));
-  const szenen = szenenMitSpruch(stand.einstellung, sprache).filter(({ effekt }) => zeigbar.has(effekt));
+  const szenen = gezeigteSzenen(stand);
   // Was auf keiner Seite steht, soll auch nicht im Quelltext stehen.
   const zeigt = (id: string) => szenen.some(({ effekt }) => effekt === id);
   const freitext = leseFreitext(stand.einstellung.freitext);
   const bild = gezeigtesBild(stand.einstellung);
+  const { fuerJahr } = stand.einstellung;
+  const alter = ALTERSPLAKATE.some(zeigt) ? gezeigtesAlter(stand) : null;
   return {
     name: stand.name,
     auftakt: auftaktVon(stand),
@@ -601,6 +631,7 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
     // Ist das Jahr unbekannt, etwa im Musterbogen, gilt das nächste Neujahr.
     ...(MIT_JAHR.some(zeigt) && { jahr: begruesstesJahr(stand) ?? naechstesNeujahr(heuteInBerlin()) }),
     ...(zeigt('monate') && { monate: MONATE[sprache] }),
+    ...(alter !== null && fuerJahr !== null && { alter: { alter, jahr: fuerJahr } }),
   };
 }
 

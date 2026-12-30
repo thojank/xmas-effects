@@ -4,7 +4,7 @@
 // Name, Stichworten und Schrift) → je Bild `zeichneBild`. Neue Farben brauchen kein neues Plakat.
 
 import { istFreitext, type Freitext } from '@/lib/freitext';
-import { UMSPRINGER, type BausteinId, type KartenDaten } from '@/lib/karte';
+import { ALTERSPLAKATE, UMSPRINGER, type BausteinId, type KartenDaten } from '@/lib/karte';
 import { countdown } from './effekte/countdown';
 import { baueErsatz } from './effekte/ersatz';
 import { echo } from './effekte/echo';
@@ -13,16 +13,21 @@ import { feuerwerk } from './effekte/feuerwerk';
 import { freitext } from './effekte/freitext';
 import { funken } from './effekte/funken';
 import { goldregen } from './effekte/goldregen';
+import { kerzen } from './effekte/kerzen';
 import { kreis } from './effekte/kreis';
 import { kugel } from './effekte/kugel';
+import { linien } from './effekte/linien';
 import { monate } from './effekte/monate';
 import { auftakt, schluss } from './effekte/quergelesen';
+import { ringe } from './effekte/ringe';
 import type { Schnee } from './effekte/schnee';
 import { schwerkraft } from './effekte/schwerkraft';
+import { spirale } from './effekte/spirale';
 import { sterne } from './effekte/sterne';
 import { textbaum } from './effekte/textbaum';
 import { jahr, jahrFein, jahrGegensatz } from './effekte/umspringer';
 import { nurZeichenbares, zweistellig, type Augenblick, type Ctx, type Effekt, type Vorgabe, type Zeichner } from './effekte/vertrag';
+import { zaehlwerk } from './effekte/zaehlwerk';
 import { zahlen } from './effekte/zahlen';
 import { zusammenfinden } from './effekte/zusammenfinden';
 import { zwischen } from './effekte/zwischen';
@@ -66,6 +71,12 @@ const REGISTER: Readonly<Record<'auftakt' | 'schluss' | Exclude<BausteinId, 'fen
   funken,
   feuerwerk,
   countdown,
+  kerzen,
+  ringe,
+  spirale,
+  linien,
+  // Der Effekt lädt mit jeder Karte, nur seine Umrisse kommen bei Bedarf, siehe `ziffernplatz.ts`.
+  zaehlwerk,
 };
 
 /** Alle Stationen mit Plakat außer „Fenster“, siehe `effektZu`. `anschreiben` hat keines. */
@@ -128,26 +139,30 @@ function weicheImGanzen(z: Zeichner, feld: Feld): Zeichner {
 }
 
 /** Alles, was die Plakate einer Karte an Text zeigen können. `auftakt` steht groß im Auftakt und im Fenster, sonst überall `name`. */
-export type Plakattexte = Omit<Vorgabe, 'feld' | 'umriss' | 'zeilen'> & { auftakt: string; freitext: Freitext };
-export type PlakatVorgabe = Plakattexte & { feld: Feld; umriss: Umriss | null };
+export type Plakattexte = Omit<Vorgabe, 'feld' | 'umriss' | 'zeilen' | 'fremdziffern'> & { auftakt: string; freitext: Freitext };
+/** `fremdziffern` zählt nur an der Station „Zählwerk“. Fehlen sie dort, entsteht das Ersatzplakat. */
+export type PlakatVorgabe = Plakattexte & Pick<Vorgabe, 'fremdziffern'> & { feld: Feld; umriss: Umriss | null };
 /** Was nur „Fenster“ braucht. Ohne `kern` oder `foto` stehen die Buchstaben voll. */
 export type Fenstervorgabe = { kern: Fensterkern | null; wahl: Bildwahl; foto: Foto | null };
 
-export function plakattexte({ name, auftakt, worte, absender, sprache, grusswort, ersatzworte, zahlen: ziffern, freitext: seiten, jahr: begruesst, monate: monatsnamen }: KartenDaten): Plakattexte {
+export function plakattexte({ name, auftakt, worte, absender, sprache, grusswort, ersatzworte, zahlen: ziffern, freitext: seiten, jahr: begruesst, monate: monatsnamen, alter }: KartenDaten): Plakattexte {
   return {
     // Vom Mac kopierte Namen tragen Akzente oft als eigenes Zeichen.
     name: name.normalize('NFC'), auftakt: auftakt.normalize('NFC'),
     worte, absender: absender.gross, sprache, grusswort, ersatzworte, zahlen: ziffern, freitext: seiten,
     ...(begruesst !== undefined && { jahr: begruesst }),
     ...(monatsnamen && { monate: monatsnamen }),
+    ...(alter && { alter }),
   };
 }
 
 /** Die Texte, deren Zeichen `ladeUmriss` kennen muss. Fehlt eines im Grundsatz, lädt es den erweiterten Satz nach. */
-export function texteZumLaden({ name, auftakt, absender, worte, grusswort, zahlen: ziffern, freitext: seiten, jahr: begruesst, monate: monatsnamen = [] }: Plakattexte): string[] {
+export function texteZumLaden({ name, auftakt, absender, worte, grusswort, zahlen: ziffern, freitext: seiten, jahr: begruesst, monate: monatsnamen = [], alter }: Plakattexte): string[] {
   // Beim Wechsel ist auch das Jahr davor zu sehen.
   const jahre = begruesst === undefined ? [] : [String(begruesst - 1), String(begruesst)];
-  return [name, auftakt, absender, ...worte, grusswort.ganz, ...ziffern, ...Object.values(seiten).flat(), ...jahre, ...monatsnamen];
+  // Auf dem Weg von eins bis zum Alter und durch alle Jahre kann jede Ziffer vorkommen.
+  const alleZiffern = alter ? ['0123456789'] : [];
+  return [name, auftakt, absender, ...worte, grusswort.ganz, ...ziffern, ...Object.values(seiten).flat(), ...jahre, ...monatsnamen, ...alleZiffern];
 }
 
 /** Im Fenster steht dasselbe wie im Auftakt, beim Urlaub also der Ort. */
@@ -162,6 +177,7 @@ function haupttext(station: string, v: Plakattexte): string {
   if (UMSPRINGER.includes(station)) return String(v.jahr ?? '');
   if (station === 'zwischen') return v.jahr === undefined ? '' : [v.jahr - 1, v.jahr].map(zweistellig).join(' ');
   if (station === 'monate') return v.monate?.[0] ?? '';
+  if (ALTERSPLAKATE.includes(station)) return String(v.alter?.alter ?? '');
   if (station === 'sterne') return v.grusswort.zeilen.join(' ');
   return station === 'zahlen' ? v.zahlen[0] ?? '' : v.name;
 }
@@ -183,7 +199,8 @@ function effektZu(station: string, fenster: Fenstervorgabe | null): Effekt | nul
 
 /**
  * Baut das Plakat einer Station, `null` für `anschreiben` und Unbekanntes. Ohne Umrisse, oder wenn die Schrift kein
- * Zeichen des Textes kennt, entsteht das Ersatzplakat. Es bleibt leer, bis seine Schrift da ist, siehe `ladeErsatzschrift`.
+ * Zeichen des Textes kennt, entsteht das Ersatzplakat, ebenso beim Zählwerk ohne seine Ziffern. Es bleibt leer, bis seine
+ * Schrift da ist, siehe `ladeErsatzschrift`.
  * `fenster` zählt nur an der Station „Fenster“.
  */
 export function bauePlakat(station: string, v: PlakatVorgabe, fenster: Fenstervorgabe | null = null): Plakat | null {
@@ -193,7 +210,7 @@ export function bauePlakat(station: string, v: PlakatVorgabe, fenster: Fenstervo
   const { feld, umriss, auftakt: gross, freitext: seiten, ...texte } = v;
   const text = haupttext(station, v);
   const sichtbar = umriss ? nurZeichenbares(umriss, text) : '';
-  if (!umriss || !sichtbar) {
+  if (!umriss || !sichtbar || (station === 'zaehlwerk' && !v.fremdziffern)) {
     const ersatz = baueErsatz(text, feld);
     return { feld, ...zeiten, ...(station === 'schluss' ? weicheImGanzen(ersatz, feld) : ersatz) };
   }
