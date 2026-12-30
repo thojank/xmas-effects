@@ -199,8 +199,11 @@ export const funken: Effekt = {
     // Der Himmel ist überall gleich, ein Kästchen als Muster genügt.
     const kaestchen = leinwand(q * DICHTE, q * DICHTE);
     kaestchen.scale(DICHTE, DICHTE);
-    /** Zwei Blätter reichen: Vor und hinter dem Ring liegen immer aufeinanderfolgende Stände. Ringsum ist ein Kästchen Rand. */
-    const blaetter = [0, 1].map(() => ({ ctx: leinwand((spalten + 2) * q * DICHTE, (zeilen + 2) * q * DICHTE), stand: -1 }));
+    /**
+     * Drei Blätter: zwei für die Stände vor und hinter dem Ring, die immer aufeinanderfolgen, und eines für den leeren
+     * Himmel darunter. Ringsum ist ein Kästchen Rand.
+     */
+    const blaetter = [0, 1, 2].map(() => ({ ctx: leinwand((spalten + 2) * q * DICHTE, (zeilen + 2) * q * DICHTE), stand: -1 }));
 
     /** Stempelt den Namen, soweit er geschrieben ist. `x/y` ist die Ecke des Rasters. */
     const stempleNamen = (ctx: Ctx, x: number, y: number, anteil: number) => {
@@ -213,7 +216,7 @@ export const funken: Effekt = {
 
     /** Das ruhende Raster nach so vielen Explosionen. */
     const blattNach = (explosionen: number): HTMLCanvasElement => {
-      const blatt = blaetter[explosionen % 2];
+      const blatt = blaetter[explosionen ? explosionen % 2 : 2];
       const { ctx } = blatt;
       if (blatt.stand !== explosionen) {
         blatt.stand = explosionen;
@@ -236,6 +239,7 @@ export const funken: Effekt = {
     const legeGanz = (ctx: Ctx, blatt: HTMLCanvasElement) => lege(ctx, blatt, 0, spalten + 2, 0, zeilen + 2);
 
     const zeichneRing = (ctx: Ctx, nummer: number, seit: number, radius: number) => {
+      const himmelblatt = blattNach(0);
       const vorher = blattNach(nummer);
       const innen = radius - STREIFEN;
       const nachher = innen > 0 ? blattNach(nummer + 1) : vorher;
@@ -254,14 +258,19 @@ export const funken: Effekt = {
       lege(ctx, vorher, 0, spalten + 2, 0, 1);
       lege(ctx, vorher, 0, spalten + 2, zeilen + 1, zeilen + 2);
       for (let j = 0; j < zeilen; j++) {
-        const [von, bis] = spanne(j - my, innen);
-        if (von === bis) {
+        const [aussenVon, aussenBis] = spanne(j - my, radius + STREIFEN);
+        if (aussenVon === aussenBis) {
           lege(ctx, vorher, 0, spalten + 2, j + 1, j + 2);
           continue;
         }
-        lege(ctx, vorher, 0, von + 1, j + 1, j + 2);
+        // Im Streifen liegt nur Himmel. Mit dem Namen darunter wären seine weichen Kanten doppelt gemalt, und der Streifen
+        // stünde als helles Band darin.
+        const [von, bis] = spanne(j - my, innen);
+        lege(ctx, vorher, 0, aussenVon + 1, j + 1, j + 2);
+        lege(ctx, himmelblatt, aussenVon + 1, von + 1, j + 1, j + 2);
         lege(ctx, nachher, von + 1, bis + 1, j + 1, j + 2);
-        lege(ctx, vorher, bis + 1, spalten + 2, j + 1, j + 2);
+        lege(ctx, himmelblatt, bis + 1, aussenBis + 1, j + 1, j + 2);
+        lege(ctx, vorher, aussenBis + 1, spalten + 2, j + 1, j + 2);
       }
       for (let j = 0; j < zeilen; j++) {
         const dy = j - my;
