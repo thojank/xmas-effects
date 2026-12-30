@@ -51,7 +51,7 @@ Die zehn Vorgaben für den Urlaub. Sie gelten, solange die Karte keine eigenen u
 
 ## 4 Sprüche
 
-Zwölf Sprüche für den Urlaub, mit eigenen IDs. Kein Spruch spricht den Empfänger an, und keiner sagt „wir“ oder „ich“. So passt jeder zu jedem Absender und jeder Ansprache.
+Vierzehn Sprüche für den Urlaub, mit eigenen IDs. Die letzten zwei kamen am 29.12.2026 mit den Plakaten „Horizont“ und „Brandung“ dazu, auch sie hat kein Muttersprachler geprüft. Kein Spruch spricht den Empfänger an, und keiner sagt „wir“ oder „ich“. So passt jeder zu jedem Absender und jeder Ansprache.
 
 | ID | Deutsch | English | Español |
 |---|---|---|---|
@@ -67,6 +67,8 @@ Zwölf Sprüche für den Urlaub, mit eigenen IDs. Kein Spruch spricht den Empfä
 | `u-fernweh` | Fernweh, frisch gestillt. | Itchy feet, scratched. | Las ganas de viajar, por fin saciadas. |
 | `u-bald` | Bald wieder da. Noch nicht. | Back soon. Not yet, though. | De vuelta pronto. Todavía no. |
 | `u-wetter` | Wetter: egal. Laune: bestens. | Weather: who cares. Mood: excellent. | El tiempo, da igual. El ánimo, inmejorable. |
+| `u-horizont` | Hier ist es schön. Morgen auch. | Lovely here. Tomorrow too. | Aquí se está bien. Mañana también. |
+| `u-rauschen` | Rauschen an. Rest aus. | Waves on. Everything else off. | Olas, sí. Todo lo demás, apagado. |
 
 ### Vorgabe je Baustein
 
@@ -78,6 +80,11 @@ Zwölf Sprüche für den Urlaub, mit eigenen IDs. Kein Spruch spricht den Empfä
 | `kugel` | `u-schneekugel` |
 | `finden` | `u-angekommen` |
 | `baum` | `u-hoch-hinaus` |
+| `fenster` | `u-postkarte` |
+| `horizont` | `u-horizont` |
+| `brandung` | `u-rauschen` |
+
+`horizont` und `brandung` gibt es nur beim Urlaub. Beide zeigen den Ort oder die Region, wie der Auftakt. Neue Karten beginnen mit `horizont`.
 
 ## 5 Zahlen
 
