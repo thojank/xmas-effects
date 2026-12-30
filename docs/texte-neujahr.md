@@ -99,8 +99,18 @@ Achtzehn Sprüche für Neujahr, mit eigenen IDs. Keiner sagt „wir“ oder „i
 | `finden` | `n-findet-sich` |
 | `baum` | `n-stufen` |
 | `fenster` | `n-ausblick` |
+| `jahr`, `jahr-fein`, `jahr-gegensatz` | `n-weiter` |
+| `sterne` | `n-montags` |
+| `zwischen` | `n-zwischen` |
+| `monate` | `n-runde` |
+| `goldregen` | `n-gold` |
+| `funken` | `n-knall` |
+| `feuerwerk` | `n-wumms` |
+| `countdown` | `n-countdown` |
 
 `kranz` behält `n-runde` für immer. Eine Vorgabe steht nicht in der Karte, ein anderer Spruch änderte deshalb auch verschickte Karten.
+
+Neue Karten und Aussendungen bekommen für `kranz` den Spruch `n-januar` als ausdrückliche Wahl mit (`startSpruch` in `lib/anlaesse/neujahr.ts`). Sonst stünde `n-runde` zweimal darin, denn auch „Zwölf Monate“ trägt ihn.
 
 ## 6 Zum Gegenlesen
 
