@@ -3,7 +3,7 @@
 
 import { mischeZeichen, setzeText, versalien, type Form, type Umriss } from '../umriss';
 import { breitenVon, zeichneZeichen } from './satz';
-import { ragtHinaus, teileName, weich, type Effekt } from './vertrag';
+import { ragtHinaus, teileName, weich, type Ctx, type Effekt } from './vertrag';
 
 const PERIODE = 8;
 
@@ -61,7 +61,9 @@ const LUFT = 4;
 
 type Glied = {
   form: Form;
-  /** Ursprung des Zeichens im Strahl, der nach rechts zeigt, in px. `s` sind px je Einheit des Gevierts. */
+  /** Das Zeichen an seinem Platz im Strahl, der nach rechts zeigt. Hepta Slab hat so viele Punkte, dass der Weg durch sie je Bild zu lange dauerte. */
+  weg: Path2D;
+  /** Sein Ursprung im selben Strahl in px. `s` sind px je Einheit des Gevierts. */
   x: number;
   y: number;
   s: number;
@@ -109,7 +111,11 @@ function strahlensetzer(u: Umriss, name: string) {
       const s = r * steigung * (1 + (fett.b * steigung) / 2);
       const staerke = u.normal.staerke * (1 - weich((s * 1000) / KLEIN - 1));
       const form = fein ? mischeZeichen(z, breite, staerke) : fett;
-      strahl.push({ form, x: r + ((fett.b - form.b) / 2) * s, y: ((oben + unten) / 2) * s, s });
+      const [x, y] = [r + ((fett.b - form.b) / 2) * s, ((oben + unten) / 2) * s];
+      const weg = new Path2D();
+      // `zeichneZeichen` ruft nur Befehle auf, die auch Path2D kennt.
+      zeichneZeichen(weg as unknown as Ctx, form, s, x, y);
+      strahl.push({ form, weg, x, y, s });
       r += fett.b * s * ABSTAND;
     }
     return strahl;
@@ -197,17 +203,19 @@ export const feuerwerk: Effekt = {
           if (offen <= 0 || glut <= 0) continue;
           for (const { strahl, richtung } of strahlen) {
             const winkel = richtung + nach(t);
-            const [cos, sin] = [Math.cos(winkel) * offen, Math.sin(winkel) * offen];
+            ctx.save();
+            ctx.translate(mitte.x, y);
+            ctx.rotate(winkel);
+            ctx.scale(offen, offen);
             for (const glied of strahl) {
               messe(glied, winkel, kasten);
               const unten = y + kasten.unten * offen;
               // Je ganzes Zeichen, nie halb. Oben und seitlich schneidet der Bildrand.
               if (unten >= kante || y + kasten.unten * offen < 0 || mitte.x + kasten.rechts * offen < 0 || mitte.x + kasten.links * offen > breite) continue;
               ctx.globalAlpha = glut * weich((kante - unten) / auslauf);
-              ctx.beginPath();
-              zeichneZeichen(ctx, glied.form, glied.s * offen, mitte.x + cos * glied.x - sin * glied.y, y + sin * glied.x + cos * glied.y, winkel);
-              ctx.fill();
+              ctx.fill(glied.weg);
             }
+            ctx.restore();
           }
         }
         ctx.globalAlpha = 1;
