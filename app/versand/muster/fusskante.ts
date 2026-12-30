@@ -13,8 +13,8 @@ const SCHRITT = 1 / 60;
 
 /** Stationen, deren Plakat in der Bewegung über die Fußkante laufen darf. Im Ruhefenster gilt die Regel auch für sie. */
 const ERLAUBT: readonly string[] = [...UMSPRINGER, 'zwischen' satisfies BausteinId];
-/** Stationen, deren Ringe oder Linien zu jeder Zeit an der Fußkante enden dürfen. Ob die Zahl darüber bleibt, sagt nur das Bild. */
-const IMMER: readonly string[] = ['ringe', 'linien'] satisfies BausteinId[];
+/** Stationen, deren Ringe, Linien oder Wasser zu jeder Zeit an der Fußkante enden dürfen. Ob Zahl und Ort darüber bleiben, sagt nur das Bild. */
+const IMMER: readonly string[] = ['ringe', 'linien', 'horizont'] satisfies BausteinId[];
 
 /** Ob und wann ein Plakat unter die Fußkante zeichnen darf. */
 export function erlaubnis(station: string): 'nie' | 'bewegung' | 'immer' {
