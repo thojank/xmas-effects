@@ -79,14 +79,16 @@
 // - Zwölf Monate (`monate.ts`):
 //   - Statt des Namens stehen die Monate da. „Steht ganz“ gilt für alle, im Ruhefenster ist der Januar groß.
 //   - Die Periode ist 12.
-//   - Die kleinen Monate dürfen unter 24 px feiner als normal sein. `Schrift.feinste` gilt weiter.
+//   - Die kleinen Monate dürfen unter 24 px feiner als normal sein. `Schrift.feinste` gilt weiter, und dünner als 1 px
+//     wird ihr Stamm nur, wenn er es in der normalen Stärke auch ist.
 // - Goldregen (`goldregen.ts`):
 //   - Der Name steht nicht aufrecht, sondern vollständig in den Leuchtspuren. Im Ruhefenster fällt nichts, die Zeichen
 //     dürfen funkeln und deshalb unter Deckkraft 1 bleiben.
 //   - Zeichen unter 24 px dürfen feiner als normal sein. `Schrift.feinste` gilt weiter, unter 11 px steht keines.
 // - Funkenflug (`funken.ts`):
 //   - Der Name steht nicht in Buchstaben da, sondern in einem Raster aus Sternchen.
-//   - Das Sternchen ist vorgerendert und wird neu gemalt, sobald `a.farben` sich ändert. Das ist sein einziger Zustand.
+//   - Die Sternchen und zwei Blätter mit dem stehenden Raster sind vorgerendert und entstehen neu, sobald `a.farben`
+//     sich ändert. Das ist sein einziger Zustand, das Bild hängt weiter allein von `a.t` und `a.farben` ab.
 // - Feuerwerk (`feuerwerk.ts`):
 //   - Der Name steht nicht aufrecht, sondern vollständig in den Strahlen. Die große Rakete dreht sich im Ruhefenster kaum
 //     merklich weiter, und nur für sie gilt dort „mit Deckkraft 1 und unverdeckt“.
