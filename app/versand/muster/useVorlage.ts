@@ -1,16 +1,21 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { Foto } from '@/components/effekte/fenster';
+import type { Fremdziffern } from '@/components/effekte/vertrag';
 import { holeBild, ladeFensterkern } from '@/components/fensterplatz';
 import { ladeErsatzschrift, plakattexte, texteZumLaden, type Fenstervorgabe, type Plakattexte } from '@/components/szenen';
 import { ladeUmriss, type Umriss } from '@/components/umriss';
+import { ladeZiffern } from '@/components/ziffernplatz';
 import type { KartenDaten } from '@/lib/karte';
 import type { Musterbild } from './stand';
 
 /**
  * Womit alle Kacheln zeichnen. `umriss: null` ergibt das Ersatzplakat. Texte und Umrisse wechseln gemeinsam, sonst stünden
- * neue Zeichen kurz ohne Form da. Code und Foto des Fensters gehören dazu, denn die Kacheln bauen in einem Zug.
+ * neue Zeichen kurz ohne Form da. Code und Foto des Fensters gehören dazu, denn die Kacheln bauen in einem Zug. Ebenso die
+ * Ziffern des Zählwerks, `null` heißt: nicht da oder nicht gebraucht.
  */
-export type Vorlage = { texte: Plakattexte; schrift: string; umriss: Umriss | null; bild: Musterbild; fenster: Fenstervorgabe };
+export type Vorlage = {
+  texte: Plakattexte; schrift: string; umriss: Umriss | null; bild: Musterbild; fenster: Fenstervorgabe; fremdziffern: Fremdziffern | null;
+};
 
 /** Gelesene Testbilder je Adresse. */
 const FOTOS = new Map<string, Foto | null>();
@@ -33,9 +38,12 @@ export function useVorlage(karte: KartenDaten, bild: Musterbild): { vorlage: Vor
   useEffect(() => {
     let gilt = true;
     const lade = async () => {
-      const [umriss, fenster] = await Promise.all([ladeUmriss(schrift, texteZumLaden(texte)), ladeFenster(bild)]);
-      if (!umriss) await ladeErsatzschrift(texteZumLaden(texte).join(''));
-      if (gilt) setVorlage({ texte, schrift, umriss, bild, fenster });
+      // Der Bogen zeigt entweder alle Plakate zum Alter oder keines. Mit dem Alter ist also auch das Zählwerk dabei.
+      const [umriss, fenster, fremdziffern] = await Promise.all([
+        ladeUmriss(schrift, texteZumLaden(texte)), ladeFenster(bild), texte.alter ? ladeZiffern() : null,
+      ]);
+      if (!umriss || (texte.alter && !fremdziffern)) await ladeErsatzschrift(texteZumLaden(texte).join(''));
+      if (gilt) setVorlage({ texte, schrift, umriss, bild, fenster, fremdziffern });
     };
     void lade();
     return () => {
