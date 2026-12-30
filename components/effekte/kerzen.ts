@@ -6,7 +6,7 @@
 import { versalien, type Feld, type Umriss } from '../umriss';
 import { KOMMA, zeichneFlamme } from './komma';
 import { formAuf, setzeBlock, zeichneSatz, type Block } from './satz';
-import { PERIODE, namenszeilen, nurZeichenbares, phase, verbindeTeile, weich, zufall, type Effekt } from './vertrag';
+import { PERIODE, fasseKurze, namenszeilen, nurZeichenbares, phase, verbindeTeile, weich, zufall, type Effekt } from './vertrag';
 
 /** Feldhöhe der Vorlage `docs/entwuerfe-je-anlass.html`. Alle Maße in px gelten für sie und wachsen mit. */
 const VORLAGE = 678;
@@ -42,23 +42,12 @@ const WINDWINKEL = 0.9;
 const MANTEL = 0.45;
 const KERN = { groesse: 0.56, hebt: 0.05 };
 
-/** Zusammen höchstens so viele Zeichen, dann rücken zwei Namensteile in eine Zeile. */
-const KURZ = 7;
 /** Füllt eine andere Aufteilung mindestens so viel vom besten Block, gewinnt die frühere in der Liste. */
 const FAST_GLEICH = 0.98;
 /** Ohne Gruß steht der Name an der Fußkante. Feine Formen reichen etwas tiefer als die fette. */
 const FUELLT_OHNE_GRUSS = 0.985;
 
 const zwischen = (t: number, [von, bis]: readonly [number, number]) => weich((t - von) / (bis - von));
-
-/** Kurze Teile teilen sich eine Zeile, wie in der Vorlage. Ein „J.“ allein wäre sonst der größte Buchstabe des Plakats. */
-function fasseKurze(teile: readonly string[]): string[] {
-  return teile.reduce<string[]>((zeilen, teil) => {
-    const vorige = zeilen[zeilen.length - 1];
-    const zusammen = vorige && !vorige.endsWith('-') ? `${vorige} ${teil}` : '';
-    return zusammen && zusammen.length <= KURZ ? [...zeilen.slice(0, -1), zusammen] : [...zeilen, teil];
-  }, []);
-}
 
 /** Der Name in seinen Zeilen, dann schrittweise in weniger: Die beiden kürzesten Nachbarn rücken zusammen. */
 function namensstufen(name: string): string[][] {

@@ -8,6 +8,7 @@ import { ortsname, ortszahlen, ortszeile } from '../ort';
 const SPRUCH_IDS = [
   'u-rundherum', 'u-zaehlt', 'u-von-weit', 'u-schneekugel', 'u-angekommen', 'u-hoch-hinaus',
   'u-postkarte', 'u-himmel', 'u-langsam', 'u-fernweh', 'u-bald', 'u-wetter',
+  'u-horizont', 'u-rauschen',
 ] as const;
 
 type Texte = Anlasstexte<(typeof SPRUCH_IDS)[number]>;
@@ -44,6 +45,8 @@ const de: Texte = {
     'u-fernweh': 'Fernweh, frisch gestillt.',
     'u-bald': 'Bald wieder da. Noch nicht.',
     'u-wetter': 'Wetter: egal. Laune: bestens.',
+    'u-horizont': 'Hier ist es schön. Morgen auch.',
+    'u-rauschen': 'Rauschen an. Rest aus.',
   },
 };
 
@@ -76,6 +79,8 @@ const en: Texte = {
     'u-fernweh': 'Itchy feet, scratched.',
     'u-bald': 'Back soon. Not yet, though.',
     'u-wetter': 'Weather: who cares. Mood: excellent.',
+    'u-horizont': 'Lovely here. Tomorrow too.',
+    'u-rauschen': 'Waves on. Everything else off.',
   },
 };
 
@@ -108,6 +113,8 @@ const es: Texte = {
     'u-fernweh': 'Las ganas de viajar, por fin saciadas.',
     'u-bald': 'De vuelta pronto. Todavía no.',
     'u-wetter': 'El tiempo, da igual. El ánimo, inmejorable.',
+    'u-horizont': 'Aquí se está bien. Mañana también.',
+    'u-rauschen': 'Olas, sí. Todo lo demás, apagado.',
   },
 };
 
@@ -116,10 +123,14 @@ export const urlaub: AnlassEintrag = {
   name: 'Urlaub',
   schnee: false,
   // Der Textbaum ist wählbar, aber eine Tanne gehört nicht in jeden Urlaub.
-  szenen: ['kranz', 'echo', 'worte', 'kugel', 'finden'],
+  szenen: ['horizont', 'kranz', 'echo', 'worte', 'kugel', 'finden'],
   szenenOhneAngabe: ['kranz', 'echo', 'worte', 'kugel', 'finden'],
+  eigene: ['horizont', 'brandung'],
   spruchIds: SPRUCH_IDS,
-  standardSpruch: { kranz: 'u-rundherum', worte: 'u-zaehlt', echo: 'u-von-weit', kugel: 'u-schneekugel', finden: 'u-angekommen', baum: 'u-hoch-hinaus', fenster: 'u-postkarte' },
+  standardSpruch: {
+    kranz: 'u-rundherum', worte: 'u-zaehlt', echo: 'u-von-weit', kugel: 'u-schneekugel', finden: 'u-angekommen', baum: 'u-hoch-hinaus', fenster: 'u-postkarte',
+    horizont: 'u-horizont', brandung: 'u-rauschen',
+  },
   braucht: 'ort',
   fotoZuerst: true,
   ki: { karte: 'Urlaubskarte' },

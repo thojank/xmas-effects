@@ -172,6 +172,8 @@ export const BAUSTEINE = [
   { id: 'spirale', name: 'Lebensspirale', familie: 'bahnen', text: 'alle Jahre seit der Geburt' },
   { id: 'linien', name: 'Linienstich', familie: 'layout', text: 'feine Linien formen das Alter' },
   { id: 'zaehlwerk', name: 'Zählwerk', familie: 'layout', text: 'zählt von eins bis zum Alter' },
+  { id: 'horizont', name: 'Horizont', familie: 'layout', text: 'der Ort geht auf und spiegelt sich im Wasser' },
+  { id: 'brandung', name: 'Brandung', familie: 'bahnen', text: 'der Ort rollt in Zeilen an den Strand' },
 ] as const;
 
 export type BausteinId = (typeof BAUSTEINE)[number]['id'];

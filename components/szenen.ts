@@ -5,6 +5,7 @@
 
 import { istFreitext, type Freitext } from '@/lib/freitext';
 import { ALTERSPLAKATE, UMSPRINGER, type BausteinId, type KartenDaten } from '@/lib/karte';
+import { brandung } from './effekte/brandung';
 import { countdown } from './effekte/countdown';
 import { baueErsatz } from './effekte/ersatz';
 import { echo } from './effekte/echo';
@@ -13,6 +14,7 @@ import { feuerwerk } from './effekte/feuerwerk';
 import { freitext } from './effekte/freitext';
 import { funken } from './effekte/funken';
 import { goldregen } from './effekte/goldregen';
+import { horizont } from './effekte/horizont';
 import { kerzen } from './effekte/kerzen';
 import { kreis } from './effekte/kreis';
 import { kugel } from './effekte/kugel';
@@ -77,6 +79,8 @@ const REGISTER: Readonly<Record<'auftakt' | 'schluss' | Exclude<BausteinId, 'fen
   linien,
   // Der Effekt lädt mit jeder Karte, nur seine Umrisse kommen bei Bedarf, siehe `ziffernplatz.ts`.
   zaehlwerk,
+  horizont,
+  brandung,
 };
 
 /** Alle Stationen mit Plakat außer „Fenster“, siehe `effektZu`. `anschreiben` hat keines. */
@@ -138,7 +142,7 @@ function weicheImGanzen(z: Zeichner, feld: Feld): Zeichner {
   };
 }
 
-/** Alles, was die Plakate einer Karte an Text zeigen können. `auftakt` steht groß im Auftakt und im Fenster, sonst überall `name`. */
+/** Alles, was die Plakate einer Karte an Text zeigen können. Welche Stationen `auftakt` statt `name` zeigen, steht in `MIT_AUFTAKT`. */
 export type Plakattexte = Omit<Vorgabe, 'feld' | 'umriss' | 'zeilen' | 'fremdziffern'> & { auftakt: string; freitext: Freitext };
 /** `fremdziffern` zählt nur an der Station „Zählwerk“. Fehlen sie dort, entsteht das Ersatzplakat. */
 export type PlakatVorgabe = Plakattexte & Pick<Vorgabe, 'fremdziffern'> & { feld: Feld; umriss: Umriss | null };
@@ -165,8 +169,9 @@ export function texteZumLaden({ name, auftakt, absender, worte, grusswort, zahle
   return [name, auftakt, absender, ...worte, grusswort.ganz, ...ziffern, ...Object.values(seiten).flat(), ...jahre, ...monatsnamen, ...alleZiffern];
 }
 
-/** Im Fenster steht dasselbe wie im Auftakt, beim Urlaub also der Ort. */
-const zeigtAuftakt = (station: string) => station === 'auftakt' || station === 'fenster';
+/** Stationen, in denen dasselbe steht wie groß im Auftakt, beim Urlaub also der Ort oder die Region. */
+const MIT_AUFTAKT: readonly string[] = ['auftakt', 'fenster', 'horizont', 'brandung'] satisfies ('auftakt' | BausteinId)[];
+const zeigtAuftakt = (station: string) => MIT_AUFTAKT.includes(station);
 
 /** Der Text, ohne den eine Station nichts zu zeigen hat. */
 function haupttext(station: string, v: Plakattexte): string {

@@ -127,6 +127,26 @@
 //   - Statt des Namens steht das Alter da, in der Schrift der Karte. „Steht ganz“ gilt für die Zahl.
 //   - Davor zählen Ziffern aus fremden Schriften hoch. Sie sind zu groß, um bei jeder Karte mitzuladen, und kommen über
 //     `ziffernplatz.ts` als `v.fremdziffern`. Der Effekt importiert sie nie selbst.
+// - Horizont (`horizont.ts`):
+//   - Statt des Namens steht der Text des Auftakts da, also der Ort oder die Region. „Steht ganz“ gilt für den Ort über
+//     dem Wasser. Spiegelung und Wasser bewegen sich im Ruhefenster weiter.
+//   - Beim Auf- und Untergehen schneidet die Wasserlinie die Buchstaben an, im Ruhefenster nie.
+//   - Die Spiegelung ist der Ort, senkrecht gespiegelt und in waagerechten Streifen seitlich verschoben, nie gestaucht.
+//     Lücken entstehen, indem Zeilen fehlen. Sie steht in der Grundfarbe auf dem Wasser und deckt es deshalb zu.
+//     Hebt sich der Akzent kaum vom Grund ab, nimmt sie die Schriftfarbe.
+//   - Das Wasser ist eine Fläche. Es endet zu jeder Zeit genau an der Fußkante und darf die Spiegelung dort anschneiden.
+//   - Nur die Spiegelung ist vorgerendert und entsteht neu, sobald ihre Farbe sich ändert. Das ist sein einziger
+//     Zustand, das Bild hängt weiter allein von `a.t` und `a.farben` ab.
+//   - Die Periode ist 10.
+//   - `akzent` trägt das Wasser.
+// - Brandung (`brandung.ts`):
+//   - Statt des Namens steht der Text des Auftakts da, also der Ort oder die Region, in jeder Zeile fortlaufend wiederholt.
+//   - Im Ruhefenster steht nichts ganz still. Die größte Zeile steht fast: Sie bewegt sich dort um höchstens 3 Prozent der
+//     Länge einer Wiederholung. Die anderen Zeilen laufen weiter, und die Welle geht weiter durch die Stärke.
+//   - „Steht ganz“ gilt nur für das Standbild: Dort ist der Ort in mindestens einer Zeile ganz zu lesen.
+//   - Zeichen unter 24 px dürfen feiner als normal sein. `Schrift.feinste` gilt weiter.
+//   - Die Periode ist 10.
+//   - `akzent` trägt jede zweite Zeile, darunter die größte.
 
 import type { Grusswort } from '@/lib/anlass';
 import type { Farben } from '@/lib/farben';
@@ -143,7 +163,8 @@ export type Fremdziffern = readonly { id: string; ziffern: readonly Umrisszeiche
 
 /**
  * Was `baue` bekommt. `name` hat mindestens ein sichtbares Zeichen, und jeder Teil aus `teileName(name)` ist mit
- * `umriss` zeichenbar. Nur bei Plakaten ohne Namen (siehe „Ausnahmen“) kann er leer sein. `worte` sind die Stichworte der Karte und dürfen fehlen, dann stehen in `ersatzworte` die des
+ * `umriss` zeichenbar. Nur bei Plakaten ohne Namen (siehe „Ausnahmen“) kann er leer sein. In Auftakt, Fenster, Horizont
+ * und Brandung steht dort der Text des Auftakts, beim Urlaub also der Ort oder die Region. `worte` sind die Stichworte der Karte und dürfen fehlen, dann stehen in `ersatzworte` die des
  * Anlasses. Auch `grusswort` kommt vom Anlass oder vom Stoff der Karte, in ein oder zwei Zeilen. Kein Effekt trägt einen eigenen Text, der zum Empfänger geht.
  * `sprache` ist die Sprache der Karte, `versalien()` braucht sie für das ẞ.
  */
@@ -274,6 +295,18 @@ export function namenszeilen(name: string): string[] {
     teile.splice(stelle, 2, verbindeTeile(teile.slice(stelle, stelle + 2)));
   }
   return teile;
+}
+
+/** Zusammen höchstens so viele Zeichen, dann teilen sich zwei Namensteile eine Zeile. */
+const KURZ = 7;
+
+/** Kurze Teile teilen sich eine Zeile. Ein „J.“ oder „DEL“ allein wäre sonst das größte Wort des Plakats. */
+export function fasseKurze(teile: readonly string[]): string[] {
+  return teile.reduce<string[]>((zeilen, teil) => {
+    const vorige = zeilen[zeilen.length - 1];
+    const zusammen = vorige && !vorige.endsWith('-') ? verbindeTeile([vorige, teil]) : '';
+    return zusammen && zusammen.length <= KURZ ? [...zeilen.slice(0, -1), zusammen] : [...zeilen, teil];
+  }, []);
 }
 
 /** Anteil der Zeilenhöhe für alles über der Versalhöhe und unter der Grundlinie. */

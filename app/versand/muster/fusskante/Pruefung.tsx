@@ -20,7 +20,7 @@ type Melde = (schluessel: string, befund: Befund) => void;
 /**
  * Jede Station der Karte in den vier Größen der Abnahme. Unter jedem Bild steht, wie viele Pixel das Plakat über
  * eine ganze Runde unter die Fußkante gezeichnet hätte. Verlangt ist überall 0, bei den Ausnahmen für die Bewegung nur im
- * Ruhefenster. Nur Ringe und Linien dürfen immer darunter.
+ * Ruhefenster. Nur Ringe, Linien und das Wasser im Horizont dürfen immer bis dorthin reichen.
  */
 export default function Pruefung({ stand }: { stand: Stand }) {
   const { schrift, sprache } = stand;
@@ -48,7 +48,7 @@ export default function Pruefung({ stand }: { stand: Stand }) {
           {name} in {schriftZu(schrift).name}, Karte auf {sprachName(sprache)}. Jedes Plakat läuft einmal ganz durch, ohne dass an der Fußkante
           abgeschnitten wird. Gezählt sind die Pixel, die darunter gefallen wären.
           {bewegung && ' „Erlaubt“ steht bei Plakaten, die in der Bewegung angeschnitten sein dürfen. Im Ruhefenster gilt auch für sie 0.'}
-          {immer && ' Ringe und Linien dürfen immer an der Fußkante enden. Ob die Zahl darüber bleibt, bitte am Bild ansehen.'}
+          {immer && ' Ringe, Linien und Wasser dürfen immer an der Fußkante enden. Ob die Zahl oder der Ort darüber bleibt, bitte am Bild ansehen.'}
         </p>
         {/* Der Gruß ist je Sprache verschieden lang, deshalb gilt ein Ergebnis nur für eine Sprache. */}
         <div className="chips" role="group" aria-label="Sprache der Karte">
@@ -86,7 +86,7 @@ const mitZeit = ({ pixel, t }: Pick<Befund, 'pixel' | 't'>) => `${pixel} Pixel${
 function befundtext(station: string, befund: Befund): string {
   const darf = erlaubnis(station);
   if (darf === 'nie') return mitZeit(befund);
-  if (darf === 'immer') return `erlaubt: ${mitZeit(befund)}, Ringe oder Linien`;
+  if (darf === 'immer') return `erlaubt: ${mitZeit(befund)}, Ringe, Linien oder Wasser`;
   return `erlaubt: ${befund.pixel} Pixel in der Bewegung, im Ruhefenster ${mitZeit(befund.ruhe)}`;
 }
 

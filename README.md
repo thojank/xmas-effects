@@ -117,9 +117,9 @@ Jede Karte hat einen Anlass. Er bestimmt Gruß, Sprüche, Standard-Stichworte, S
 Wählbar sind Weihnachten, Neujahr, Geburtstag und Urlaub.
 
 - **Jahr bei Neujahr**: Das Jahr der Aussendung ist das begrüßte. „Neujahr 2027“ zeigt „Hallo 2027“, „Weihnachten 2026“ zeigt „2027 kann kommen“. Vorgeschlagen wird ab Juli das kommende Jahr, bis Juni das laufende.
-- **Eigene Plakate**: Umspringer, Sternchen, Zwischen den Jahren, Zwölf Monate, Goldregen, Funkenflug, Feuerwerk und Countdown gibt es nur bei Neujahr, Kerzen, Jahresringe, Lebensspirale, Linienstich und Zählwerk nur zum Geburtstag. Andere Anlässe kennen sie nicht, weder in der Auswahl noch bei der KI, bei „Zufällig“ oder im Musterbogen. Wechselt eine Aussendung den Anlass, fallen sie weg. Bleibt keine Szene übrig, gelten die des neuen Anlasses.
+- **Eigene Plakate**: Umspringer, Sternchen, Zwischen den Jahren, Zwölf Monate, Goldregen, Funkenflug, Feuerwerk und Countdown gibt es nur bei Neujahr, Kerzen, Jahresringe, Lebensspirale, Linienstich und Zählwerk nur zum Geburtstag, Horizont und Brandung nur im Urlaub. Andere Anlässe kennen sie nicht, weder in der Auswahl noch bei der KI, bei „Zufällig“ oder im Musterbogen. Wechselt eine Aussendung den Anlass, fallen sie weg. Bleibt keine Szene übrig, gelten die des neuen Anlasses.
 - **Spruch im Kreis**: Neue Neujahrskarten und Aussendungen beginnen dort mit „Der Januar darf langsam machen.“ Der Spruch steht als ausdrückliche Wahl in der Karte. Ältere behalten „Zwölf Monate. Alles wieder offen.“, denn das bleibt die Vorgabe des Kreises.
-- **Kerzen**: Neue Geburtstagskarten und Aussendungen beginnen mit diesem Plakat. Ältere bleiben, wie sie sind.
+- **Kerzen und Horizont**: Neue Geburtstagskarten und Aussendungen beginnen mit „Kerzen“, neue im Urlaub mit „Horizont“. Ältere bleiben, wie sie sind.
 - **Feste in Texten der KI**: Weihnachtskarten dürfen Weihnachten und den Jahreswechsel nennen, Neujahrskarten nur den Jahreswechsel, Geburtstags- und Urlaubskarten keines von beiden.
 
 In der Übersicht gibt es dafür:
@@ -504,6 +504,8 @@ Ohne Bildspeicher lässt sich kein Foto auf eine Karte setzen, und Karten mit Fo
 | Lebensspirale | Bahnen | Nur zum Geburtstag mit „Alter zeigen“. Alle Jahre von der Geburt bis zum gefeierten Jahr, von fein bis fett. |
 | Linienstich | Layout | Nur zum Geburtstag mit „Alter zeigen“. Feine Linien, nur ihre Stärke formt das Alter. |
 | Zählwerk | Layout | Nur zum Geburtstag mit „Alter zeigen“. Zählt von eins bis zum Alter, jeder Schritt in einer anderen Schrift. |
+| Horizont | Layout | Nur im Urlaub. Der Ort geht über dem Wasser auf und spiegelt sich darin, nach oben wird jede Wiederholung feiner. |
+| Brandung | Bahnen | Nur im Urlaub. Der Ort läuft in Zeilen, hinten klein, vorn groß, und eine Welle geht durch die Stärke der Buchstaben. |
 
 Eine Karte zeigt höchstens einen Umspringer. Wählst du einen zweiten, nimmt er im Ablauf den Platz des ersten ein.
 
@@ -513,7 +515,7 @@ Eine Karte zeigt höchstens einen Umspringer. Wählst du einen zweiten, nimmt er
 
 `/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. „Fenster“ zeigt dort je Anlass ein gemeinfreies Testbild: Weihnachten und Neujahr die Landschaft im Raster, Geburtstag das Stillleben in Duoton, Urlaub das Bauwerk mit Schwelle. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`, den Tag einer Geburtstagskarte `geburtstag=28.12.1970`, `fuerjahr=2026` und `alter=1`. Nur mit `alter=1` erscheinen die vier Plakate zum Alter. Das begrüßte Jahr einer Neujahrskarte nennt `jahr=2030`, ohne Angabe ist es das nächste Neujahr.
 
-`/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist. Die Umspringer und „Zwischen den Jahren“ dürfen in der Bewegung unter die Kante, dort steht „erlaubt“ mit der Zahl der Pixel. Im Ruhefenster gilt auch für sie 0. Ringe und Linien der Plakate „Jahresringe“ und „Linienstich“ dürfen dort immer enden. Ob ihre Zahl darüber bleibt, zeigt nur das Bild.
+`/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist. Die Umspringer und „Zwischen den Jahren“ dürfen in der Bewegung unter die Kante, dort steht „erlaubt“ mit der Zahl der Pixel. Im Ruhefenster gilt auch für sie 0. Ringe und Linien der Plakate „Jahresringe“ und „Linienstich“ dürfen dort immer enden. Dasselbe gilt für das Wasser in „Horizont“. Ob Zahl und Ort darüber bleiben, zeigt nur das Bild.
 
 
 ### Typo-Labor
