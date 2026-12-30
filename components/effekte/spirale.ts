@@ -1,8 +1,8 @@
 // Lebensspirale (Baustein `spirale`): Alle Jahre von der Geburt bis zum gefeierten Jahr, von innen nach außen und von fein
 // bis fett. Die Bahn ist ein Kreis, der in die längere Richtung des Feldes gestreckt ist.
 
-import { mischeZeichen, setzeText, type Form, type Umriss } from '../umriss';
-import { zeichneZeichen } from './satz';
+import { mischeZeichen, setzeText } from '../umriss';
+import { feinsteLesbare, zeichneZeichen } from './satz';
 import { weich, type Ctx, type Effekt } from './vertrag';
 
 const PERIODE = 14;
@@ -47,8 +47,6 @@ const LEISE = { fein: 0.9, fett: 0.72 };
 /** Dünner als so viele px wird kein Stamm, außer er ist es auch in der normalen Stärke. */
 const DUENNSTER_STAMM = 0.9;
 
-const PUNKTE_JE_BEFEHL: Readonly<Record<string, number>> = { M: 1, L: 1, Q: 2, C: 3 };
-
 type Ziffer = {
   /** Die Ziffer in px, mittig um 0/0. Ein fertiger Pfad, weil es über 500 sind und Hepta Slab sehr viele Punkte hat. */
   weg: Path2D;
@@ -61,32 +59,6 @@ type Ziffer = {
   letztes: boolean;
 };
 type Ort = { x: number; y: number; winkel: number };
-
-/** Dicke des Stamms auf halber Höhe in Einheiten des Gevierts. Gedacht für das I, dort trifft die Höhe nur ihn. */
-function stammVon({ p, k, y0, y1 }: Form): number {
-  const hoehe = (y0 + y1) / 2;
-  const kreuzt: number[] = [];
-  let n = 0;
-  for (const kontur of p.split('Z')) {
-    const punkte = Array.from(kontur).reduce((summe, befehl) => summe + (PUNKTE_JE_BEFEHL[befehl] ?? 0), 0);
-    for (let i = 0; i < punkte; i++) {
-      const a = 2 * (n + i);
-      const b = 2 * (n + ((i + 1) % punkte));
-      if (k[a + 1] < hoehe === k[b + 1] < hoehe) continue;
-      kreuzt.push(k[a] + ((hoehe - k[a + 1]) / (k[b + 1] - k[a + 1])) * (k[b] - k[a]));
-    }
-    n += punkte;
-  }
-  return kreuzt.length ? Math.max(...kreuzt) - Math.min(...kreuzt) : 0;
-}
-
-/** Die feinste Stärke, deren Stamm bei `s` px je Einheit noch klar steht, höchstens die normale der Schrift. */
-function feinsteLesbare(u: Umriss, s: number): number {
-  const [stamm] = setzeText(u, 'I').zeichen;
-  let staerke = 0;
-  while (stamm && staerke < u.normal.staerke && stammVon(mischeZeichen(stamm, BREITE, staerke)) * s < DUENNSTER_STAMM) staerke += 0.02;
-  return Math.min(staerke, u.normal.staerke);
-}
 
 /**
  * Ort auf der gestreckten Bahn um 0/0, im Uhrzeigersinn ab der linken oberen Ecke der Geraden. `gerade` ist die halbe Länge
@@ -159,7 +131,7 @@ export const spirale: Effekt = {
     if (!bahn) return { zeichne: () => {} };
 
     const { s, orte } = bahn;
-    const feinste = feinsteLesbare(umriss, s);
+    const feinste = feinsteLesbare(umriss, BREITE, s, DUENNSTER_STAMM);
     const wege: Path2D[][] = ziffern.map(() => []);
     const wegVon = (ziffer: number, staerke: number): Path2D => {
       const stufe = Math.round(staerke * STUFEN);

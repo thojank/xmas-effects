@@ -4,9 +4,9 @@
 // Die Spalte ist in jedem Bild gleich hoch: Wächst ein Monat, rücken die anderen zusammen. So läuft unten nichts hinaus.
 
 import {
-  kantenVon, mischeZeichen, setzeText, versalien, zeichneQuer, type Bahnlage, type Feld, type Form, type Satz, type Umriss,
+  kantenVon, setzeText, versalien, zeichneQuer, type Bahnlage, type Feld, type Satz, type Umriss,
 } from '../umriss';
-import { breitenVon } from './satz';
+import { breitenVon, feinsteLesbare } from './satz';
 import { weich, type Effekt } from './vertrag';
 
 const RUNDE = 12;
@@ -143,38 +143,6 @@ function kleinste({ verteile, lagen }: Verteilung, versal: number): number {
   return kleinster;
 }
 
-const PUNKTE_JE_BEFEHL: Readonly<Record<string, number>> = { M: 1, L: 1, Q: 2, C: 3 };
-
-/** Dicke des Stamms auf halber Höhe. Gedacht für das I, dort trifft die Höhe nur ihn und nicht die Serifen. */
-function stammVon({ p, k, y0, y1 }: Form): number {
-  const hoehe = (y0 + y1) / 2;
-  let [links, rechts] = [Infinity, -Infinity];
-  let n = 0;
-  for (const kontur of p.split('Z')) {
-    const punkte = [...kontur].reduce((summe, befehl) => summe + (PUNKTE_JE_BEFEHL[befehl] ?? 0), 0);
-    for (let i = 0; i < punkte; i++) {
-      const a = n + 2 * i;
-      const b = n + 2 * ((i + 1) % punkte);
-      if (k[a + 1] < hoehe === k[b + 1] < hoehe) continue;
-      const x = k[a] + ((hoehe - k[a + 1]) / (k[b + 1] - k[a + 1])) * (k[b] - k[a]);
-      links = Math.min(links, x);
-      rechts = Math.max(rechts, x);
-    }
-    n += 2 * punkte;
-  }
-  return Math.max(0, rechts - links);
-}
-
-/** Die feinste Stärke, deren Stamm in dieser Versalhöhe noch klar steht, höchstens die normale der Schrift. */
-function feinsteLesbare(u: Umriss, breite: number, versal: number, hoehe: number): number {
-  const [i] = setzeText(u, 'I').zeichen;
-  const { staerke: normal } = u.normal;
-  for (let staerke = FEIN; i && staerke < normal; staerke += 0.02) {
-    if ((stammVon(mischeZeichen(i, breite, staerke)) * hoehe) / versal >= DUENNSTER_STAMM) return staerke;
-  }
-  return normal;
-}
-
 export const monate: Effekt = {
   periode: RUNDE,
   standbild: 0.8,
@@ -191,7 +159,7 @@ export const monate: Effekt = {
     const { verteile, lagen, spalten } = gewaehlt;
     const fein = Math.max(
       spalten.length > 1 ? FEIN_IN_SPALTEN * umriss.normal.staerke : FEIN,
-      feinsteLesbare(umriss, breite, versal, kleinste(gewaehlt, versal)),
+      feinsteLesbare(umriss, breite, kleinste(gewaehlt, versal) / versal, DUENNSTER_STAMM),
     );
     const saetze = spalten.flatMap((spalte) => spalte.monate.map(({ satz }) => satz));
     const ausdehnung = saetze.map(() => 0);
