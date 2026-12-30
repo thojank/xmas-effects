@@ -3,7 +3,9 @@
 //
 // Die Spalte ist in jedem Bild gleich hoch: Wächst ein Monat, rücken die anderen zusammen. So läuft unten nichts hinaus.
 
-import { kantenVon, setzeText, versalien, zeichneQuer, type Bahnlage, type Feld, type Satz, type Umriss } from '../umriss';
+import {
+  kantenVon, mischeZeichen, setzeText, versalien, zeichneQuer, type Bahnlage, type Feld, type Form, type Satz, type Umriss,
+} from '../umriss';
 import { breitenVon } from './satz';
 import { weich, type Effekt } from './vertrag';
 
@@ -29,6 +31,8 @@ const MINDESTENS = 9;
 const ZWISCHENRAUM = 0.06;
 /** In zwei Spalten sind die kleinen nur 10 bis 20 px hoch, haarfein verschwänden sie. Anteil an der normalen Stärke der Schrift. */
 const FEIN_IN_SPALTEN = 0.5;
+/** Dünner wird der Stamm der kleinen Monate nicht, in px. Anybody und Hepta Slab beginnen so fein, dass sie bei wenig Kontrast verblassen. */
+const DUENNSTER_STAMM = 1;
 
 const FEIN = 0;
 const FETT = 1;
@@ -139,6 +143,38 @@ function kleinste({ verteile, lagen }: Verteilung, versal: number): number {
   return kleinster;
 }
 
+const PUNKTE_JE_BEFEHL: Readonly<Record<string, number>> = { M: 1, L: 1, Q: 2, C: 3 };
+
+/** Dicke des Stamms auf halber Höhe. Gedacht für das I, dort trifft die Höhe nur ihn und nicht die Serifen. */
+function stammVon({ p, k, y0, y1 }: Form): number {
+  const hoehe = (y0 + y1) / 2;
+  let [links, rechts] = [Infinity, -Infinity];
+  let n = 0;
+  for (const kontur of p.split('Z')) {
+    const punkte = [...kontur].reduce((summe, befehl) => summe + (PUNKTE_JE_BEFEHL[befehl] ?? 0), 0);
+    for (let i = 0; i < punkte; i++) {
+      const a = n + 2 * i;
+      const b = n + 2 * ((i + 1) % punkte);
+      if (k[a + 1] < hoehe === k[b + 1] < hoehe) continue;
+      const x = k[a] + ((hoehe - k[a + 1]) / (k[b + 1] - k[a + 1])) * (k[b] - k[a]);
+      links = Math.min(links, x);
+      rechts = Math.max(rechts, x);
+    }
+    n += 2 * punkte;
+  }
+  return Math.max(0, rechts - links);
+}
+
+/** Die feinste Stärke, deren Stamm in dieser Versalhöhe noch klar steht, höchstens die normale der Schrift. */
+function feinsteLesbare(u: Umriss, breite: number, versal: number, hoehe: number): number {
+  const [i] = setzeText(u, 'I').zeichen;
+  const { staerke: normal } = u.normal;
+  for (let staerke = FEIN; i && staerke < normal; staerke += 0.02) {
+    if ((stammVon(mischeZeichen(i, breite, staerke)) * hoehe) / versal >= DUENNSTER_STAMM) return staerke;
+  }
+  return normal;
+}
+
 export const monate: Effekt = {
   periode: RUNDE,
   standbild: 0.8,
@@ -151,8 +187,12 @@ export const monate: Effekt = {
     const versal = kantenVon(setzeText(umriss, 'H'), () => breite, () => FETT).oben;
     const ordne = (anzahl: number) => baueVerteilung(setzeSpalten(texte, umriss, feld, breite, versal, anzahl), feld, versal);
     const eine = ordne(1);
-    const { verteile, lagen, spalten } = kleinste(eine, versal) < MINDESTENS ? ordne(2) : eine;
-    const fein = spalten.length > 1 ? FEIN_IN_SPALTEN * umriss.normal.staerke : FEIN;
+    const gewaehlt = kleinste(eine, versal) < MINDESTENS ? ordne(2) : eine;
+    const { verteile, lagen, spalten } = gewaehlt;
+    const fein = Math.max(
+      spalten.length > 1 ? FEIN_IN_SPALTEN * umriss.normal.staerke : FEIN,
+      feinsteLesbare(umriss, breite, versal, kleinste(gewaehlt, versal)),
+    );
     const saetze = spalten.flatMap((spalte) => spalte.monate.map(({ satz }) => satz));
     const ausdehnung = saetze.map(() => 0);
 
