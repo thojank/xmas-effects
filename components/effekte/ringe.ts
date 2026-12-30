@@ -3,7 +3,7 @@
 //
 // Laufzeit
 // - Naheliegend wäre, die Zahl von außen nach innen immer schmaler zu umranden. Bei 130 Jahren sind das 261 breite
-//   Konturen, und die brauchen siebenmal so lang wie das langsamste andere Plakat.
+//   Konturen, und die brauchen mindestens siebenmal so lang wie das langsamste andere Plakat.
 // - Ein Ring ist aber nichts anderes als alle Stellen mit demselben Abstand zur Zahl. `baue` misst deshalb einmal für
 //   jeden Pixel diesen Abstand. Je Bild wird nur noch nachgeschlagen, ob an einem Abstand gerade ein Ring liegt. Das
 //   dauert bei jedem Alter und in jeder Schrift gleich lang.
