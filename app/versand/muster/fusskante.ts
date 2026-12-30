@@ -13,7 +13,14 @@ const SCHRITT = 1 / 60;
 
 /** Stationen, deren Plakat in der Bewegung über die Fußkante laufen darf. Im Ruhefenster gilt die Regel auch für sie. */
 const ERLAUBT: readonly string[] = [...UMSPRINGER, 'zwischen' satisfies BausteinId];
-export const istErlaubt = (station: string) => ERLAUBT.includes(station);
+/** Stationen, deren Ringe oder Linien zu jeder Zeit an der Fußkante enden dürfen. Ob die Zahl darüber bleibt, sagt nur das Bild. */
+const IMMER: readonly string[] = ['ringe', 'linien'] satisfies BausteinId[];
+
+/** Ob und wann ein Plakat unter die Fußkante zeichnen darf. */
+export function erlaubnis(station: string): 'nie' | 'bewegung' | 'immer' {
+  if (IMMER.includes(station)) return 'immer';
+  return ERLAUBT.includes(station) ? 'bewegung' : 'nie';
+}
 
 export type Befund = {
   /** Größte Zahl sichtbarer Pixel unter der Fußkante in einem Bild, in logischen Pixeln. */
@@ -25,7 +32,10 @@ export type Befund = {
   bilder: number;
 };
 
-export const istSchlecht = (station: string, { pixel, ruhe }: Befund) => (istErlaubt(station) ? ruhe.pixel : pixel) > 0;
+export function istSchlecht(station: string, { pixel, ruhe }: Befund): boolean {
+  const darf = erlaubnis(station);
+  return darf !== 'immer' && (darf === 'bewegung' ? ruhe.pixel : pixel) > 0;
+}
 
 /**
  * Zeichnet eine ganze Runde ohne den Schnitt aus `szenen.ts` auf eine eigene Fläche und zählt je Bild die Pixel
