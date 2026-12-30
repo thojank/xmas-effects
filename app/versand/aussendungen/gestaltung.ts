@@ -1,6 +1,6 @@
 // Was die Seiten der Aussendungen über eine Grundgestaltung wissen müssen, ohne sie zu bearbeiten.
 
-import { szenenOhneAngabe } from '@/lib/anlass';
+import { anlassZu, fruehereVorgaben } from '@/lib/anlass';
 import { eigeneTexte } from '@/lib/eigentexte';
 import { fehltNoch, leseEinstellung, standardFuer } from '@/lib/karte';
 import type { Aussendung, Versandkarte } from '@/lib/modell';
@@ -18,11 +18,10 @@ export const brauchtOrt = (aussendung: Aussendung, karten: readonly Versandkarte
   ohneOrt(aussendung) && (!karten.length || karten.some(({ fest, abweichung }) => !fest && !abweichung.ort));
 
 /**
- * Ob noch die Vorgaben des Anlasses gelten. Auch die Szenen von früher zählen: Eine Neujahrs-Aussendung aus der Zeit vor
- * den eigenen Plakaten hat niemand gestaltet. Alle Seiten gehen durch denselben Leser, damit nur Inhalte zählen.
+ * Ob noch die Vorgaben des Anlasses gelten, die heutigen oder frühere: Eine unveränderte Aussendung aus der Zeit vor neuen
+ * Plakaten hat niemand gestaltet. Alle Seiten gehen durch denselben Leser, damit nur Inhalte zählen.
  */
 export function istUngestaltet({ anlass, anschreiben, gruss, gestaltung }: Aussendung): boolean {
-  const vorgabe = standardFuer(anlass);
   const inhalt = JSON.stringify(leseEinstellung({ ...gestaltung }));
-  return !anschreiben && !gruss && [vorgabe.szenen, szenenOhneAngabe(anlass)].some((szenen) => JSON.stringify(leseEinstellung({ ...vorgabe, szenen })) === inhalt);
+  return !anschreiben && !gruss && [anlassZu(anlass), ...fruehereVorgaben(anlass)].some((vorgabe) => JSON.stringify(leseEinstellung(standardFuer(anlass, vorgabe))) === inhalt);
 }

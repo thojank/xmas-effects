@@ -53,6 +53,16 @@ export type AnlassEintrag = {
   schnee: boolean;
   /** Die Szenen neuer Karten, in dieser Reihenfolge. */
   szenen: readonly BausteinId[];
+  /**
+   * Sprüche, die eine neue Karte als ausdrückliche Wahl mitbekommt, je Baustein eine ID aus `spruchIds`. Gilt nur beim
+   * Anlegen und nie beim Lesen: So bekommt ein Baustein einen neuen Spruch, ohne dass sich verschickte Karten ändern.
+   */
+  startSpruch?: Readonly<Partial<Record<BausteinId, string>>>;
+  /**
+   * Womit neue Karten früher begannen. Wer `szenen` oder `startSpruch` ändert, trägt den alten Stand hier ein, sonst gilt
+   * eine unveränderte Aussendung von damals als gestaltet. `szenenOhneAngabe` zählt von selbst, siehe `fruehereVorgaben`.
+   */
+  fruehere?: readonly Startvorgabe[];
   /** Die Szenen gespeicherter Karten, die keine nennen. Ändert sich nie, auch wenn `szenen` sich ändert. Ohne Angabe gilt `szenen`. */
   szenenOhneAngabe?: readonly BausteinId[];
   /** Bausteine, die es nur bei diesem Anlass gibt. Alle anderen Anlässe kennen sie nicht, siehe `istFremd`. */
@@ -75,6 +85,9 @@ export type AnlassEintrag = {
   stoff?: Stoffregeln;
   texte: Readonly<Record<Sprache, Anlasstexte>>;
 };
+
+/** Womit eine neue Karte beginnt. */
+export type Startvorgabe = Pick<AnlassEintrag, 'szenen' | 'startSpruch'>;
 
 /** Der Gruß, wie ihn die Plakate setzen: `zeilen` sind ein oder zwei Wörter. `jahr` kann den Platzhalter `{jahr}` tragen. */
 export type Grusswort = { ganz: string; zeilen: readonly string[]; jahr: string };
@@ -100,6 +113,11 @@ export function anlassZu(id: Anlass): AnlassEintrag {
 export function szenenOhneAngabe(id: Anlass): readonly BausteinId[] {
   const eintrag = anlassZu(id);
   return eintrag.szenenOhneAngabe ?? eintrag.szenen;
+}
+
+/** Alle früheren Vorgaben neuer Karten. Damit begann einmal jede Aussendung, die seither niemand gestaltet hat. */
+export function fruehereVorgaben(id: Anlass): readonly Startvorgabe[] {
+  return [...(anlassZu(id).fruehere ?? []), { szenen: szenenOhneAngabe(id) }];
 }
 
 /**

@@ -2,7 +2,7 @@
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete und ohne Serverzugriff.
 
 import { STANDARD_ABSENDER, absenderIn, leseAbsender, schreiberVon, type Absender, type AbsenderId } from './absender';
-import { STANDARD_ANLASS, anlassZu, grusswort, istFremd, leseAnlass, szenenOhneAngabe, texteZu, type Anlass, type Grusswort } from './anlass';
+import { STANDARD_ANLASS, anlassZu, grusswort, istFremd, leseAnlass, szenenOhneAngabe, texteZu, type Anlass, type Grusswort, type Startvorgabe } from './anlass';
 import { leseBild, type Kartenbild } from './bild';
 import { FARBVORLAGEN, leseHex, type Farben } from './farben';
 import { FREITEXT_IDS, istFreitext, leseFreitext, type Freitext } from './freitext';
@@ -15,7 +15,7 @@ import { dankOhneAntwort, heuteInBerlin, rueckfrage, standardAnschreiben } from 
 import { inZweiZeilen, leseGrusswort, leseSaetze, leseZahlen, zahltexte, type Zahl, type Zahlwahl } from './stoff';
 import type { Empfaenger, Typ } from './typen';
 import { WOERTERBUCH, fuelle, type Woerterbuch } from './woerterbuch';
-import { naechstesNeujahr, type Tag } from './zahlform';
+import { MONATE, naechstesNeujahr, type Tag } from './zahlform';
 
 /** Höchstlängen der freien Texte. Formulare und Prüfung nutzen dieselben Werte. */
 export const LAENGEN = { name: 80, anschreiben: 400, gruss: 400, notiz: 800, link: 300, telefon: 40, spruch: 90 } as const;
@@ -130,6 +130,8 @@ export type KartenDaten = {
   bild?: Pick<Kartenbild, 'punkt' | 'art'>;
   /** Das begrüßte Jahr. Fehlt ganz, wenn die Karte kein Plakat zeigt, das es braucht. */
   jahr?: number;
+  /** Die zwölf Monatsnamen in der Sprache der Karte. Fehlt ganz, wenn die Karte „Zwölf Monate“ nicht zeigt. */
+  monate?: readonly string[];
 };
 
 export const FAMILIEN = [
@@ -157,6 +159,12 @@ export const BAUSTEINE = [
   { id: 'jahr-fein', name: 'Umspringer, haarfein', familie: 'bahnen', text: 'der Jahreswechsel in feinen Ziffern' },
   { id: 'jahr-gegensatz', name: 'Umspringer, Gegensatz', familie: 'bahnen', text: 'der Jahreswechsel, fein und fett gemischt' },
   { id: 'sterne', name: 'Sternchen', familie: 'layout', text: 'Sternchen platzen über dem Gruß' },
+  { id: 'zwischen', name: 'Zwischen den Jahren', familie: 'bahnen', text: 'altes und neues Jahr überlappen sich' },
+  { id: 'monate', name: 'Zwölf Monate', familie: 'layout', text: 'ein Monat nach dem anderen wird groß' },
+  { id: 'goldregen', name: 'Goldregen', familie: 'bahnen', text: 'der Name rieselt als Leuchtspur herab' },
+  { id: 'funken', name: 'Funkenflug', familie: 'layout', text: 'Explosionen schreiben den Namen' },
+  { id: 'feuerwerk', name: 'Feuerwerk', familie: 'bahnen', text: 'der Name platzt in Strahlen auseinander' },
+  { id: 'countdown', name: 'Countdown', familie: 'layout', text: 'fünf Ziffern, dann Gruß und Name' },
 ] as const;
 
 export type BausteinId = (typeof BAUSTEINE)[number]['id'];
@@ -165,7 +173,7 @@ export type BausteinId = (typeof BAUSTEINE)[number]['id'];
 export const UMSPRINGER: readonly string[] = ['jahr', 'jahr-fein', 'jahr-gegensatz'] satisfies BausteinId[];
 
 /** Plakate, die das begrüßte Jahr zeigen. */
-const MIT_JAHR: readonly string[] = UMSPRINGER;
+const MIT_JAHR: readonly string[] = [...UMSPRINGER, 'zwischen' satisfies BausteinId];
 
 export const EIGENSCHAFTEN = [
   { id: 'ruhig', name: 'ruhig', text: 'langsamer, weniger Bewegung' },
@@ -214,17 +222,22 @@ export const STANDARD: Einstellung = {
   notiz: '',
 };
 
-export function standardFuer(anlass: Anlass): Einstellung {
-  return { ...STANDARD, anlass, szenen: [...anlassZu(anlass).szenen] };
+/** Vorgabe einer neuen Karte. Nur hier kommt `startSpruch` hinein, denn gespeicherte Karten sollen ihn nie nachträglich bekommen. */
+export function standardFuer(anlass: Anlass, { szenen, startSpruch = {} }: Startvorgabe = anlassZu(anlass)): Einstellung {
+  const spruch = Object.fromEntries(Object.entries(startSpruch).map(([effekt, id]) => [effekt, { id }]));
+  return { ...STANDARD, anlass, szenen: [...szenen], spruch };
 }
 
 /** Inhalt des Felds „Karte“ für eine neue Zeile. Leer heißt wie bisher: Weihnachten, noch nicht gestaltet. */
 export function neueKarte(anlass: Anlass, geburtstag: string, heute: Required<Tag>, wohnort: Wohnort | null = null): string {
   if (anlass === STANDARD_ANLASS) return '';
   const einstellung = standardFuer(anlass);
+  const { szenen, spruch } = einstellung;
   const fuerJahr = jahrDerKarte({ geburtstag, einstellung }, heute);
-  // Die Szenen stehen von Anfang an in der Karte, damit eine spätere Vorgabe sie nicht ändert.
-  return JSON.stringify({ anlass, ...(fuerJahr !== null && { fuerJahr }), szenen: einstellung.szenen, ...(wohnort && { wohnort }) });
+  // Szenen und Startsprüche stehen von Anfang an in der Karte, damit eine spätere Vorgabe sie nicht ändert.
+  return JSON.stringify({
+    anlass, ...(fuerJahr !== null && { fuerJahr }), szenen, ...(anlassZu(anlass).startSpruch && { spruch }), ...(wohnort && { wohnort }),
+  });
 }
 
 /**
@@ -587,6 +600,7 @@ export function fuerKarte(stand: Kartenstand): KartenDaten {
     ...(bild && { bild: { punkt: bild.punkt, art: bild.art } }),
     // Ist das Jahr unbekannt, etwa im Musterbogen, gilt das nächste Neujahr.
     ...(MIT_JAHR.some(zeigt) && { jahr: begruesstesJahr(stand) ?? naechstesNeujahr(heuteInBerlin()) }),
+    ...(zeigt('monate') && { monate: MONATE[sprache] }),
   };
 }
 

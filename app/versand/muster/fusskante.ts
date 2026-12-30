@@ -3,7 +3,7 @@
 
 import type { Augenblick, Plakat } from '@/components/szenen';
 import type { Farben } from '@/lib/farben';
-import { UMSPRINGER } from '@/lib/karte';
+import { UMSPRINGER, type BausteinId } from '@/lib/karte';
 
 /** So viele Bilder einer Runde werden geprüft. */
 export const PRUEFBILDER = 72;
@@ -12,7 +12,7 @@ const SICHTBAR = 48;
 const SCHRITT = 1 / 60;
 
 /** Stationen, deren Plakat in der Bewegung über die Fußkante laufen darf. Im Ruhefenster gilt die Regel auch für sie. */
-const ERLAUBT: readonly string[] = UMSPRINGER;
+const ERLAUBT: readonly string[] = [...UMSPRINGER, 'zwischen' satisfies BausteinId];
 export const istErlaubt = (station: string) => ERLAUBT.includes(station);
 
 export type Befund = {

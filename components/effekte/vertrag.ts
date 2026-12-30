@@ -59,7 +59,8 @@
 //   teilt Namen auf, `foto.ts` macht aus einem Bild Helligkeit.
 //
 // Ausnahmen
-// - Plakate, die nur ein Anlass kennt, dürfen von diesen Regeln abweichen, aber nur, wo es hier steht.
+// - Plakate, die nur ein Anlass kennt, dürfen von diesen Regeln abweichen, aber nur, wo es hier steht. Das gilt auch für
+//   `akzent`: Wer hier keinen nennt, steht ganz in der Schriftfarbe.
 // - Umspringer (`umspringer.ts`):
 //   - Statt des Namens steht das begrüßte Jahr da. „Steht ganz“ gilt für die Zahl.
 //   - Die Periode ist 10,6.
@@ -69,6 +70,34 @@
 // - Sternchen (`sterne.ts`):
 //   - Statt des Namens steht der Gruß da. „Steht ganz“ gilt für ihn, die Sternchen drehen sich im Ruhefenster weiter.
 //   - `akzent` tragen einzelne Sternchen.
+// - Zwischen den Jahren (`zwischen.ts`):
+//   - Statt des Namens stehen das alte und das neue Jahr da, je zweistellig. „Steht ganz“ gilt für beide Zahlen. Dass sie
+//     sich im Ruhefenster überlappen, gehört zum Bild.
+//   - In der Bewegung schneidet die Fußkante die Ziffern an, im Ruhefenster nie.
+//   - Wo sich beide Zahlen decken, steht eine Farbe, die aus `a.farben` gemischt ist.
+//   - `akzent` trägt das neue Jahr.
+// - Zwölf Monate (`monate.ts`):
+//   - Statt des Namens stehen die Monate da. „Steht ganz“ gilt für alle, im Ruhefenster ist der Januar groß.
+//   - Die Periode ist 12.
+//   - Die kleinen Monate dürfen unter 24 px feiner als normal sein. `Schrift.feinste` gilt weiter, und dünner als 1 px
+//     wird ihr Stamm nur, wenn er es in der normalen Stärke auch ist.
+// - Goldregen (`goldregen.ts`):
+//   - Der Name steht nicht aufrecht, sondern vollständig in den Leuchtspuren. Im Ruhefenster fällt nichts, die Zeichen
+//     dürfen funkeln und deshalb unter Deckkraft 1 bleiben.
+//   - Zeichen unter 24 px dürfen feiner als normal sein. `Schrift.feinste` gilt weiter, unter 11 px steht keines.
+// - Funkenflug (`funken.ts`):
+//   - Der Name steht nicht in Buchstaben da, sondern in einem Raster aus Sternchen.
+//   - Die Sternchen und zwei Blätter mit dem stehenden Raster sind vorgerendert und entstehen neu, sobald `a.farben`
+//     sich ändert. Das ist sein einziger Zustand, das Bild hängt weiter allein von `a.t` und `a.farben` ab.
+// - Feuerwerk (`feuerwerk.ts`):
+//   - Der Name steht nicht aufrecht, sondern vollständig in den Strahlen. Die große Rakete dreht sich im Ruhefenster kaum
+//     merklich weiter, und nur für sie gilt dort „mit Deckkraft 1 und unverdeckt“.
+//   - Die Periode ist 8.
+// - Countdown (`countdown.ts`):
+//   - Vor dem Namen zählen Ziffern von 5 bis 1. Sie stehen im Effekt selbst und kommen aus fünf fremden Schriften.
+//   - Im Ruhefenster steht der Gruß mit dem Namen.
+//   - Die Periode ist 9,5.
+//   - `akzent` trägt der Gruß.
 
 import type { Grusswort } from '@/lib/anlass';
 import type { Farben } from '@/lib/farben';
@@ -101,6 +130,8 @@ export type Vorgabe = {
   zeilen: readonly string[];
   /** Das begrüßte Jahr. Steht immer da, wenn ein Plakat es zeigt, und fehlt sonst ganz. */
   jahr?: number;
+  /** Die zwölf Monate ab Januar, geschrieben wie im Satz, auf Spanisch also klein. Steht nur da, wenn „Zwölf Monate“ gezeigt wird. */
+  monate?: readonly string[];
 };
 
 /** Was sich je Bild ändert. `stoss` kommt vom Schütteln. Nur lesen: `szenen.ts` setzt ihn nach `rechne` zurück. */
@@ -133,6 +164,9 @@ export type Effekt = {
 
 /** Länge einer Runde. Bei Tempo 1 sind das Sekunden. */
 export const PERIODE = 9;
+
+/** Die letzten zwei Ziffern eines Jahres. 2100 wird „00“. */
+export const zweistellig = (jahr: number): string => String(jahr % 100).padStart(2, '0');
 
 /** Winkel 0 bis 2π innerhalb der Schleife. Erst der Rest, dann die Division: So ist t = 9 genau t = 0. */
 export function phase(t: number, periode: number = PERIODE): number {

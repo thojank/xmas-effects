@@ -5,21 +5,27 @@
 
 import { istFreitext, type Freitext } from '@/lib/freitext';
 import { UMSPRINGER, type BausteinId, type KartenDaten } from '@/lib/karte';
+import { countdown } from './effekte/countdown';
 import { baueErsatz } from './effekte/ersatz';
 import { echo } from './effekte/echo';
 import type { Bildwahl, FensterZeichner, Foto } from './effekte/fenster';
+import { feuerwerk } from './effekte/feuerwerk';
 import { freitext } from './effekte/freitext';
+import { funken } from './effekte/funken';
+import { goldregen } from './effekte/goldregen';
 import { kreis } from './effekte/kreis';
 import { kugel } from './effekte/kugel';
+import { monate } from './effekte/monate';
 import { auftakt, schluss } from './effekte/quergelesen';
 import type { Schnee } from './effekte/schnee';
 import { schwerkraft } from './effekte/schwerkraft';
 import { sterne } from './effekte/sterne';
 import { textbaum } from './effekte/textbaum';
 import { jahr, jahrFein, jahrGegensatz } from './effekte/umspringer';
-import { nurZeichenbares, type Augenblick, type Ctx, type Effekt, type Vorgabe, type Zeichner } from './effekte/vertrag';
+import { nurZeichenbares, zweistellig, type Augenblick, type Ctx, type Effekt, type Vorgabe, type Zeichner } from './effekte/vertrag';
 import { zahlen } from './effekte/zahlen';
 import { zusammenfinden } from './effekte/zusammenfinden';
+import { zwischen } from './effekte/zwischen';
 import type { Fensterkern } from './fensterplatz';
 import type { Feld, Umriss } from './umriss';
 
@@ -54,6 +60,12 @@ const REGISTER: Readonly<Record<'auftakt' | 'schluss' | Exclude<BausteinId, 'fen
   'jahr-fein': jahrFein,
   'jahr-gegensatz': jahrGegensatz,
   sterne,
+  zwischen,
+  monate,
+  goldregen,
+  funken,
+  feuerwerk,
+  countdown,
 };
 
 /** Alle Stationen mit Plakat außer „Fenster“, siehe `effektZu`. `anschreiben` hat keines. */
@@ -121,20 +133,21 @@ export type PlakatVorgabe = Plakattexte & { feld: Feld; umriss: Umriss | null };
 /** Was nur „Fenster“ braucht. Ohne `kern` oder `foto` stehen die Buchstaben voll. */
 export type Fenstervorgabe = { kern: Fensterkern | null; wahl: Bildwahl; foto: Foto | null };
 
-export function plakattexte({ name, auftakt, worte, absender, sprache, grusswort, ersatzworte, zahlen: ziffern, freitext: seiten, jahr: begruesst }: KartenDaten): Plakattexte {
+export function plakattexte({ name, auftakt, worte, absender, sprache, grusswort, ersatzworte, zahlen: ziffern, freitext: seiten, jahr: begruesst, monate: monatsnamen }: KartenDaten): Plakattexte {
   return {
     // Vom Mac kopierte Namen tragen Akzente oft als eigenes Zeichen.
     name: name.normalize('NFC'), auftakt: auftakt.normalize('NFC'),
     worte, absender: absender.gross, sprache, grusswort, ersatzworte, zahlen: ziffern, freitext: seiten,
     ...(begruesst !== undefined && { jahr: begruesst }),
+    ...(monatsnamen && { monate: monatsnamen }),
   };
 }
 
 /** Die Texte, deren Zeichen `ladeUmriss` kennen muss. Fehlt eines im Grundsatz, lädt es den erweiterten Satz nach. */
-export function texteZumLaden({ name, auftakt, absender, worte, grusswort, zahlen: ziffern, freitext: seiten, jahr: begruesst }: Plakattexte): string[] {
+export function texteZumLaden({ name, auftakt, absender, worte, grusswort, zahlen: ziffern, freitext: seiten, jahr: begruesst, monate: monatsnamen = [] }: Plakattexte): string[] {
   // Beim Wechsel ist auch das Jahr davor zu sehen.
   const jahre = begruesst === undefined ? [] : [String(begruesst - 1), String(begruesst)];
-  return [name, auftakt, absender, ...worte, grusswort.ganz, ...ziffern, ...Object.values(seiten).flat(), ...jahre];
+  return [name, auftakt, absender, ...worte, grusswort.ganz, ...ziffern, ...Object.values(seiten).flat(), ...jahre, ...monatsnamen];
 }
 
 /** Im Fenster steht dasselbe wie im Auftakt, beim Urlaub also der Ort. */
@@ -147,6 +160,8 @@ function haupttext(station: string, v: Plakattexte): string {
   if (istFreitext(station)) return v.freitext[station]?.join(' ') ?? '';
   // Plakate ohne Namen. Sie erscheinen auch dann, wenn die Schrift vom Namen kein Zeichen kennt.
   if (UMSPRINGER.includes(station)) return String(v.jahr ?? '');
+  if (station === 'zwischen') return v.jahr === undefined ? '' : [v.jahr - 1, v.jahr].map(zweistellig).join(' ');
+  if (station === 'monate') return v.monate?.[0] ?? '';
   if (station === 'sterne') return v.grusswort.zeilen.join(' ');
   return station === 'zahlen' ? v.zahlen[0] ?? '' : v.name;
 }
