@@ -71,6 +71,8 @@
   transform-origin: 0 0; transform: scale(tan(atan2(100cqw, var(--muster-b) * 1px))); text-align: left;
 }
 .muster-brief .ansage-text, .muster-brief .leiste { animation: none; }
+/* Wie `.weg` in `globals.css`, aber mit der Breite der Kachel statt der des Fensters. Sonst stoßen viele Striche an „Weiter“. */
+.muster-brief .weg { width: min(var(--stationen) * 21px - 5px, var(--muster-b) * 1px - 2 * var(--rand) - 8.75rem); }
 .muster-knopf { display: inline-flex; align-items: center; cursor: default; }
 .muster-laengen { margin-top: 0.35rem; }
 .muster-laengen .chip { min-height: 2.75rem; }
