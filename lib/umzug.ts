@@ -16,7 +16,7 @@ import {
 import { leseDatum } from './ort';
 import { STANDARD_SPRACHE, leseSprache } from './sprache';
 import type { Empfaenger, Typ } from './typen';
-import type { Tag } from './zahlform';
+import { naechstesNeujahr, type Tag } from './zahlform';
 
 /* ---------- Typen ---------- */
 
@@ -369,7 +369,7 @@ function rechnePersonen(karten: readonly Altkarte[], gruppen: readonly Gruppenen
 
 /* ---------- Aussendungen ---------- */
 
-/** Bisher gab es nur diese eine Saison. */
+/** Von Weihnachten gab es bisher nur diese eine Saison. */
 const WEIHNACHTSJAHR = 2026;
 
 type Ziel = { schluessel: string; titel: string; anlass: Anlass; jahr: number };
@@ -405,10 +405,14 @@ function rechneGeburtstagsjahr({ geburtstag, angeschrieben, geoeffnet }: Altzeil
   return tag && naechsterGeburtstag(tag, heute).jahr;
 }
 
+/** Welches Neujahr eine Karte ohne eigene Angabe begrüßt, gerechnet ab dem Tag, an dem sie verschickt oder geöffnet wurde. */
+const rechneNeujahr = ({ angeschrieben, geoeffnet }: Altzeile, heute: Required<Tag>): number =>
+  naechstesNeujahr(leseDatum(angeschrieben) ?? leseDatum(geoeffnet) ?? heute);
+
 type Zuordnung = { ziel: Ziel; gemerktesJahr?: number } | { fehlt: 'jahr' | 'aussendung' };
 
 function ordneZu({ alt, einstellung: { anlass, fuerJahr, ort } }: Altkarte, jahre: Entscheidungen['jahre'], heute: Required<Tag>): Zuordnung {
-  const { braucht } = anlassZu(anlass);
+  const { braucht, begruesst } = anlassZu(anlass);
   if (braucht === 'geburtstag') {
     if (fuerJahr !== null) return { ziel: zielFuer(anlass, fuerJahr) };
     const jahr = jahre[alt.id] ?? rechneGeburtstagsjahr(alt, heute);
@@ -418,6 +422,11 @@ function ordneZu({ alt, einstellung: { anlass, fuerJahr, ort } }: Altkarte, jahr
     if (!ort) return { fehlt: 'aussendung' };
     const jahr = leseDatum(ort.datum)?.jahr ?? jahre[alt.id];
     return jahr === undefined ? { fehlt: 'jahr' } : { ziel: zielFuer(anlass, jahr, ort.name) };
+  }
+  if (begruesst) {
+    if (fuerJahr !== null) return { ziel: zielFuer(anlass, fuerJahr) };
+    const jahr = jahre[alt.id] ?? rechneNeujahr(alt, heute);
+    return { ziel: zielFuer(anlass, jahr), gemerktesJahr: jahr };
   }
   return { ziel: zielFuer(anlass, WEIHNACHTSJAHR) };
 }
@@ -520,7 +529,7 @@ export function mitBezug({ felder }: Sollkarte, personId: number, aussendungId: 
 
 /**
  * Rechnet den ganzen Sollstand. Dieselben Zeilen und Entscheidungen ergeben immer dasselbe, `heute` zählt nur für
- * Geburtstagskarten, deren Jahr noch nirgends steht.
+ * Geburtstags- und Neujahrskarten, deren Jahr noch nirgends steht.
  */
 export function rechneUmzug(zeilen: readonly Altzeile[], e: Entscheidungen, heute: Required<Tag>): Sollstand {
   const alle = [...zeilen].sort((a, b) => a.id - b.id);

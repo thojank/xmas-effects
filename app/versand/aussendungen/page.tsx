@@ -38,6 +38,7 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
   }
   const liste = bestand ? ordne(bestand) : [];
   const titelZu = aussendungstitel(liste);
+  const heute = heuteInBerlin();
 
   return (
     <div className="versand aussendungen">
@@ -47,9 +48,9 @@ export default async function Seite({ searchParams }: { searchParams: Promise<Re
       </header>
       {(hinweis === 'unbekannt' || hinweis === 'geloescht') && <Listenhinweis key={hinweis} art={hinweis} />}
       <div className="aus-kopfzeile">
-        <p>Eine Aussendung bündelt Karten zu einem Anlass, etwa „Weihnachten {heuteInBerlin().jahr}“. Alle beginnen mit derselben Grundgestaltung.</p>
+        <p>Eine Aussendung bündelt Karten zu einem Anlass, etwa „Weihnachten {heute.jahr}“. Alle beginnen mit derselben Grundgestaltung.</p>
         {/* Steht auch bei einem Ausfall da: Sonst verschwände mit dem Neuladen die Meldung im offenen Formular. */}
-        <NeueAussendung vorhandene={liste.map(({ id, anlass, jahr, titel }) => ({ anlass, jahr, titel: titelZu.get(id) ?? titel }))} heute={heuteInBerlin().jahr} />
+        <NeueAussendung vorhandene={liste.map(({ id, anlass, jahr, titel }) => ({ anlass, jahr, titel: titelZu.get(id) ?? titel }))} heute={heute} />
       </div>
       {fehler && <p className="meldung" role="alert">Baserow antwortet nicht wie erwartet: {fehler}</p>}
       {bestand && <Feldwarnung felder={bestand.fehlendeFelder} />}

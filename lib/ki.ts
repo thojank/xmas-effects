@@ -1,6 +1,6 @@
 import 'server-only';
 import { STANDARD_ABSENDER, absenderIn, schreiberVon, type AbsenderId, type Schreiber } from './absender';
-import { STANDARD_ANLASS, anlassZu, type Anlass } from './anlass';
+import { anlassZu, type Anlass, type Festregel } from './anlass';
 import { eigeneTexte, type EigenerText, type Uebersetzung } from './eigentexte';
 import { KONTRAST_MINDEST, leseHex, type Farben } from './farben';
 import {
@@ -70,10 +70,32 @@ const herkunft = (stand: Pick<Kartenstand, 'geburtstag' | 'einstellung'>): Herku
   return { anlass, absender, alter: gezeigtesAlter(stand) };
 };
 
+const WEIHNACHTEN = /weihnacht|\badvent(?!ur)|christmas|xmas|navid/i;
+const JAHRESWECHSEL = /silvester|neujahr|new year[’']?s?|nochevieja|año nuevo/i;
+/** Ein einziges Muster: Sprach der alte Text schon von einem der Feste, darf der neue auch das andere nennen. */
+const FESTE = new RegExp(`${WEIHNACHTEN.source}|${JAHRESWECHSEL.source}`, 'i');
+
+/** Was je Festregel verboten ist: im Auftrag, in der Prüfung danach und in der Meldung. `null` heißt: nichts. */
+const FESTVERBOTE: Readonly<Record<Festregel | 'keines', { auftrag: string; muster: RegExp; meldung: string } | null>> = {
+  alles: null,
+  jahreswechsel: {
+    auftrag: 'Es ist keine Weihnachtskarte. Silvester, Neujahr und der Jahreswechsel dürfen vorkommen. Erwähne weder Weihnachten noch Advent, auch nicht, wenn das Datum nahe liegt.',
+    muster: WEIHNACHTEN,
+    meldung: 'Der Vorschlag sprach von Weihnachten oder dem Advent.',
+  },
+  keines: {
+    auftrag: 'Es ist keine Weihnachtskarte. Erwähne weder Weihnachten noch Advent, Silvester oder Neujahr, auch nicht, wenn das Datum nahe liegt.',
+    muster: FESTE,
+    meldung: 'Der Vorschlag sprach von Weihnachten oder dem Jahreswechsel.',
+  },
+};
+
+const festverbot = (anlass: Anlass) => FESTVERBOTE[anlassZu(anlass).ki.fest ?? 'keines'];
+
 /** Was nur für diesen Anlass gilt. Bei Weihnachten leer. */
 function anlassregeln({ anlass, alter }: Herkunft): string {
-  if (anlass === STANDARD_ANLASS) return '';
-  const fest = '\n- Es ist keine Weihnachtskarte. Erwähne weder Weihnachten noch Advent, Silvester oder Neujahr, auch nicht, wenn das Datum nahe liegt.';
+  const verbot = festverbot(anlass);
+  const fest = verbot ? `\n- ${verbot.auftrag}` : '';
   if (anlassZu(anlass).braucht !== 'geburtstag') return fest;
   return fest + (alter === null
     ? '\n- Nenne nie Alter, Geburtsjahr oder eine Zahl an Jahren und spiele nicht darauf an, auch nicht auf einen runden Geburtstag. Das gilt auch, wenn Notizen oder Wunsch davon sprechen.'
@@ -271,8 +293,6 @@ function sprichtFuerMehrere(neu: string, bisher: string, absender: AbsenderId, s
   return schreiberVon(absender) === 'einer' && WIR_FORM[sprache].test(neu) && !WIR_FORM[sprache].test(bisher);
 }
 
-const FEST = /weihnacht|\badvent(?!ur)|silvester|neujahr|christmas|xmas|new year[’']?s?|navid|nochevieja|año nuevo/i;
-
 const ZEHNER: Readonly<Record<Sprache, RegExp>> = {
   de: /zwanzig|dreißig|vierzig|fünfzig|sechzig|siebzig|achtzig|neunzig/i,
   en: /twent(y|ie)|thirt(y|ie)|fort(y|ie)|fift(y|ie)|sixt(y|ie)|sevent(y|ie)|eight(y|ie)|ninet(y|ie)/i,
@@ -285,9 +305,10 @@ function verraetAlter(neu: string, bisher: string, { anlass, alter }: Herkunft, 
   return [/\d/, ZEHNER[sprache]].some((muster) => muster.test(neu) && !muster.test(bisher));
 }
 
-/** Zu einem anderen Anlass kommt kein Text durch, der neu von Weihnachten oder dem Jahreswechsel spricht. */
-function sprichtVomFest(neu: string, bisher: string, anlass: Anlass): boolean {
-  return anlass !== STANDARD_ANLASS && FEST.test(neu) && !FEST.test(bisher);
+/** Es kommt kein Text durch, der neu von einem Fest spricht, das beim Anlass der Karte verboten ist. Sonst die Meldung dazu. */
+function verbotenesFest(neu: string, bisher: string, anlass: Anlass): string | null {
+  const verbot = festverbot(anlass);
+  return verbot?.muster.test(neu) && !verbot.muster.test(bisher) ? verbot.meldung : null;
 }
 
 /** Erkennt eine Unterschrift am Ende, in der Namenszeile dieser Sprache. Sie stünde sonst doppelt auf der Karte. */
@@ -347,7 +368,7 @@ export async function kiAnweisung(e: { stand: Kartenstand; link: string; anweisu
   const felder = brauchbareEinstellung(roh, einstellung, sprache, bausteine.map(({ id }) => id));
   const texte: Partial<Pick<Kartenstand, 'anschreiben' | 'gruss'>> = {};
   const taugt = (neu: string, bisher: string) =>
-    !wechseltAnsprache(neu, bisher, stand.typ, sprache) && !sprichtFuerMehrere(neu, bisher, absender, sprache) && !verraetAlter(neu, bisher, woher, sprache) && !sprichtVomFest(neu, bisher, anlass) && !endetMitAbsender(neu, absender, sprache);
+    !wechseltAnsprache(neu, bisher, stand.typ, sprache) && !sprichtFuerMehrere(neu, bisher, absender, sprache) && !verraetAlter(neu, bisher, woher, sprache) && !verbotenesFest(neu, bisher, anlass) && !endetMitAbsender(neu, absender, sprache);
   const neuesAnschreiben = alsText(roh.anschreiben);
   if (neuesAnschreiben && neuesAnschreiben.length <= LAENGEN.anschreiben && taugt(neuesAnschreiben, anschreiben)) {
     texte.anschreiben = neuesAnschreiben;
@@ -401,15 +422,15 @@ function mitVerschwiegener(neu: readonly string[], bisher: readonly string[]): s
 /** Nimmt aus der Antwort nur Felder mit, in denen etwas Gültiges steht. `leseEinstellung` wirft Unbekanntes hinaus. */
 function brauchbareEinstellung(roh: Record<string, unknown>, bisher: Einstellung, sprache: Sprache, zeigbar: readonly string[]): Partial<Einstellung> {
   // Eine leere Liste heißt „keine“. Eine Liste nur aus Unbrauchbarem zählt nicht.
-  const liste = (wert: unknown) => {
+  const liste = (wert: unknown, taugt: (text: string) => boolean = () => true) => {
     if (!Array.isArray(wert)) return null;
-    const texte = wert.filter((w): w is string => typeof w === 'string' && w.trim() !== '');
+    const texte = wert.filter((w): w is string => typeof w === 'string' && w.trim() !== '' && taugt(w));
     return texte.length || !wert.length ? texte : null;
   };
   // Einen Stil, für den der Inhalt fehlt, schaltet die KI nie ein.
   const szenen = liste(roh.szenen)?.filter((id) => zeigbar.includes(id));
   const eigenschaften = liste(roh.eigenschaften);
-  const worte = anlassZu(bisher.anlass).stoff ? null : liste(roh.worte);
+  const worte = anlassZu(bisher.anlass).stoff ? null : liste(roh.worte, (wort) => !verbotenesFest(wort, bisher.worte.join(' '), bisher.anlass));
   const gelesen = leseEinstellung({ szenen, eigenschaften, worte });
   const farben = brauchbareFarben(roh.farben, bisher.farben);
   const spruch = brauchbareSprueche(roh.sprueche, bisher, sprache);
@@ -441,7 +462,8 @@ export async function kiAnschreiben(e: Pick<Kartenstand, 'anschreiben' | 'typ' |
   if (neu.length > bisher.length) throw new Error('Der Vorschlag war länger als das Original.');
   if (sprichtFuerMehrere(neu, bisher, absender, sprache)) throw new Error('Der Vorschlag sprach für mehrere, die Karte kommt aber von einer Person.');
   if (verraetAlter(neu, bisher, woher, sprache)) throw new Error('Der Vorschlag nannte eine Zahl, die Karte zeigt das Alter aber nicht.');
-  if (sprichtVomFest(neu, bisher, woher.anlass)) throw new Error('Der Vorschlag sprach von Weihnachten oder dem Jahreswechsel.');
+  const fest = verbotenesFest(neu, bisher, woher.anlass);
+  if (fest) throw new Error(fest);
   if (endetMitAbsender(neu, absender, sprache)) throw new Error('Der Vorschlag enthielt eine Absenderzeile.');
   if (wechseltAnsprache(neu, bisher, typ, sprache)) throw new Error(`Der Vorschlag sprach nicht mit „${ANREDEN[sprache][anspracheVon(typ)]}“ an.`);
   return neu;
@@ -500,7 +522,7 @@ export async function kiUebersetzung(stand: Kartenstand, stellen: readonly strin
     !neuDazu(neu, alt, (id) => FALSCHE_ANSPRACHE[id][anspracheVon(typ)])
     && !(schreiberVon(absender) === 'einer' && neuDazu(neu, alt, (id) => WIR_FORM[id]))
     && !(anlassZu(anlass).braucht === 'geburtstag' && woher.alter === null && (neuDazu(neu, alt, () => /\d/) || neuDazu(neu, alt, (id) => ZEHNER[id])))
-    && !sprichtVomFest(neu, alt, anlass)
+    && !verbotenesFest(neu, alt, anlass)
     && (!endetMitAbsender(neu, absender, sprache) || SPRACHEN.some(({ id }) => endetMitAbsender(alt, absender, id)))
     && namenIn(alt, stand).every((name) => neu.includes(name));
 
@@ -522,7 +544,7 @@ export async function kiOrt({ typ, sprache, einstellung: { ort, absender } }: Ka
   if (!ort) throw new Error('Es fehlt noch der Ort.');
   const roh = await frage(auftragOrt(absender, sprache), nurNamen(ort), 0.4);
   const liste = (wert: unknown, lies: (text: string) => string, hoechstens: number) => {
-    const texte = (Array.isArray(wert) ? wert : []).map((text) => (typeof text === 'string' && !/\d/.test(text) && !FEST.test(text) ? lies(text) : ''));
+    const texte = (Array.isArray(wert) ? wert : []).map((text) => (typeof text === 'string' && !/\d/.test(text) && !FESTE.test(text) ? lies(text) : ''));
     return [...new Set(texte.filter(Boolean))].slice(0, hoechstens).map((text) => ({ text }));
   };
   const vorschlaege: Vorschlaege = {
@@ -592,7 +614,7 @@ export function leseTagesvorschlaege(
   const satz = (eintrag: Record<string, unknown>, { zeile }: Tageszeile): Vorschlag | null => {
     const text = typeof eintrag.satz === 'string' ? leseSatz(gleich(eintrag.satz), LAENGEN.spruch) : '';
     const fremdeZahl = zahlenIn(text).some((zahl) => !zahlenIn(zeile).includes(zahl));
-    const taugt = text && !fremdeZahl && !sprichtVomFest(text, '', anlass) && !wechseltAnsprache(text, '', typ, sprache) && !sprichtFuerMehrere(text, '', absender, sprache);
+    const taugt = text && !fremdeZahl && !verbotenesFest(text, '', anlass) && !wechseltAnsprache(text, '', typ, sprache) && !sprichtFuerMehrere(text, '', absender, sprache);
     return taugt ? { text, dazu: zeile } : null;
   };
   return {

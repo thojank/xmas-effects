@@ -3,6 +3,7 @@
 
 import { anlassZu, type Anlass } from '@/lib/anlass';
 import type { Aussendung } from '@/lib/modell';
+import { naechstesNeujahr, type Tag } from '@/lib/zahlform';
 
 /** Länger wird kein Titel. Er steht auch in schmalen Spalten. */
 export const TITEL_LAENGE = 80;
@@ -28,12 +29,14 @@ export function folgetitel(titel: string, bisher: { anlass: Anlass; jahr: string
 
 /**
  * Das erste Jahr ab heute, für das es zu diesem Anlass noch keine Aussendung gibt. Kurz nach Weihnachten 2026 ist das 2027.
+ * Neujahr beginnt mit dem nächsten Jahreswechsel: Ab Juli 2026 ist 2027 das erste mögliche Jahr.
  * Urlaube gibt es mehrere im Jahr, da gilt immer das laufende.
  */
-export function jahrvorschlag(anlass: Anlass, vorhandene: readonly Pick<Aussendung, 'anlass' | 'jahr'>[], heute: number): number {
-  if (anlassZu(anlass).braucht === 'ort') return heute;
+export function jahrvorschlag(anlass: Anlass, vorhandene: readonly Pick<Aussendung, 'anlass' | 'jahr'>[], heute: Required<Tag>): number {
+  const { braucht, begruesst } = anlassZu(anlass);
+  if (braucht === 'ort') return heute.jahr;
   const vergeben = new Set(vorhandene.filter((a) => a.anlass === anlass).map(({ jahr }) => jahr));
-  let jahr = heute;
+  let jahr = begruesst ? naechstesNeujahr(heute) : heute.jahr;
   while (vergeben.has(jahr)) jahr += 1;
   return jahr;
 }

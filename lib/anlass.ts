@@ -6,6 +6,7 @@
 // Läuft im Browser und auf dem Server, deshalb ohne Pakete.
 
 import { geburtstag } from './anlaesse/geburtstag';
+import { neujahr } from './anlaesse/neujahr';
 import { probe } from './anlaesse/probe';
 import { urlaub } from './anlaesse/urlaub';
 import { weihnachten } from './anlaesse/weihnachten';
@@ -14,7 +15,10 @@ import type { Sprache } from './sprache';
 import type { Stoffregeln } from './stoff';
 import type { JeAbsender } from './woerterbuch';
 
-export type Anlass = 'weihnachten' | 'geburtstag' | 'urlaub' | 'probe';
+export type Anlass = 'weihnachten' | 'neujahr' | 'geburtstag' | 'urlaub' | 'probe';
+
+/** Welche Feste ein Text der KI nennen darf: `alles` ist Weihnachten samt Jahreswechsel. */
+export type Festregel = 'alles' | 'jahreswechsel';
 
 /** Alle Texte eines Anlasses in einer Sprache. */
 export type Anlasstexte<SpruchId extends string = string> = {
@@ -49,18 +53,22 @@ export type AnlassEintrag = {
   schnee: boolean;
   /** Die Szenen neuer Karten, in dieser Reihenfolge. */
   szenen: readonly BausteinId[];
+  /** Die Szenen gespeicherter Karten, die keine nennen. Ändert sich nie, auch wenn `szenen` sich ändert. Ohne Angabe gilt `szenen`. */
+  szenenOhneAngabe?: readonly BausteinId[];
   /** Reihenfolge der Sprüche in der Auswahl. */
   spruchIds: readonly string[];
   /** Sprüche mit „wir“. Schreibt nur eine Person, stehen sie nicht zur Wahl. */
   nurMehrere?: readonly string[];
   /** Vorgabe je Baustein, eine ID aus `spruchIds`. Ohne Eintrag steht die Szene ohne Spruch da. */
   standardSpruch: Readonly<Partial<Record<BausteinId, string>>>;
+  /** Das Jahr der Aussendung ist das begrüßte: „Neujahr 2027“ grüßt 2027. Ohne Angabe ist es das Jahr danach. */
+  begruesst?: 'aussendungsjahr';
   /** Ohne diese Angabe hat die Karte nichts zu sagen und lässt sich nicht speichern. */
   braucht?: 'ort' | 'geburtstag';
   /** Ein neues Foto steht gleich nach dem Anschreiben statt vor dem Schluss, und sein Abschnitt im Auftakt ganz oben. */
   fotoZuerst?: true;
-  /** Wie die Karte im Auftrag an die KI heißt. */
-  ki: { karte: string };
+  /** Wie die Karte im Auftrag an die KI heißt und welche Feste ein Text nennen darf. Ohne `fest` keines. */
+  ki: { karte: string; fest?: Festregel };
   /** Fehlt bei Anlässen, deren Inhalte alle im Code stehen, wie bei Weihnachten. */
   stoff?: Stoffregeln;
   texte: Readonly<Record<Sprache, Anlasstexte>>;
@@ -70,7 +78,7 @@ export type AnlassEintrag = {
 export type Grusswort = { ganz: string; zeilen: readonly string[]; jahr: string };
 
 /** Alle Anlässe in der Reihenfolge der Auswahl. */
-export const ANLAESSE: readonly AnlassEintrag[] = [weihnachten, geburtstag, urlaub, probe];
+export const ANLAESSE: readonly AnlassEintrag[] = [weihnachten, neujahr, geburtstag, urlaub, probe];
 
 /** Die Anlässe, die eine Karte haben kann. */
 export const KARTENANLAESSE: readonly AnlassEintrag[] = ANLAESSE.filter(({ nurMuster }) => !nurMuster);
@@ -84,6 +92,12 @@ export function leseAnlass(wert: unknown, liste: readonly AnlassEintrag[] = KART
 
 export function anlassZu(id: Anlass): AnlassEintrag {
   return ANLAESSE.find((a) => a.id === id) ?? weihnachten;
+}
+
+/** Die Szenen einer gespeicherten Karte, die keine nennt. Neue Karten beginnen mit `szenen`. */
+export function szenenOhneAngabe(id: Anlass): readonly BausteinId[] {
+  const eintrag = anlassZu(id);
+  return eintrag.szenenOhneAngabe ?? eintrag.szenen;
 }
 
 /** Die eine Stelle, die je Anlass und Sprache antwortet. */

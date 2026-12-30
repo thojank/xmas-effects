@@ -21,6 +21,11 @@ export function zahlForm(wert: number, sprache: Sprache, stellen = 0): string {
 /** Ein Tag im Kalender, ohne Uhrzeit und ohne Zeitzone. Der Monat zählt ab 1. */
 export type Tag = { tag: number; monat: number; jahr?: number };
 
+/** Welches Jahr ein Neujahrsgruß an diesem Tag begrüßt: ab Juli das kommende, bis Juni das laufende. */
+export function naechstesNeujahr({ jahr, monat }: Pick<Required<Tag>, 'jahr' | 'monat'>): number {
+  return monat >= 7 ? jahr + 1 : jahr;
+}
+
 /** „11.1.2026“, „11 January 2026“, „11 de enero de 2026“. Ohne Jahr „28.12.“, „28 December“, „28 de diciembre“. */
 export function datumForm({ tag, monat, jahr }: Tag, sprache: Sprache): string {
   if (sprache === 'de') return `${tag}.${monat}.${jahr ?? ''}`;

@@ -3,7 +3,7 @@
 //
 // Rein: kein Netz, keine Uhr, keine Umgebung. Läuft im Browser, auf dem Server und im Umzugsskript, siehe `lib/modell.ts`.
 
-import { anlassZu } from './anlass';
+import { anlassZu, szenenOhneAngabe } from './anlass';
 import { eigeneTexte, texteDerAbweichung } from './eigentexte';
 import { FREITEXT_IDS } from './freitext';
 import { ordneGeburtstag } from './geburtstag';
@@ -57,7 +57,7 @@ function geerbterStand(p: Person, a: Aussendung, sprache: Sprache): Kartenstand 
     : { anschreiben: '', gruss: '', einstellung: ohneEigeneTexte(a.gestaltung, sprache) });
   if (hatSeite(stand)) return stand;
   // Etwa eine Grundgestaltung nur aus freien Seiten, die in dieser Sprache leer sind.
-  return { ...stand, einstellung: { ...stand.einstellung, szenen: [...anlassZu(a.anlass).szenen] } };
+  return { ...stand, einstellung: { ...stand.einstellung, szenen: [...szenenOhneAngabe(a.anlass)] } };
 }
 
 /** Ein Eintrag `null` heißt: der Standardspruch des Bausteins. Der steht nie in der Einstellung. */
