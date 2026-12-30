@@ -31,23 +31,25 @@ const WELLE = { hoch: 9, laenge: 0.016, versatz: 0.09 };
 const RASTER = 3;
 const WEICH = 2;
 /**
- * Um so viele px der Vorlage dicker liest das Raster Schriften mit hohem Strichkontrast. Ihre Haarstriche sind dünner als
- * der Abstand zweier Linien und fielen sonst dazwischen durch: Aus der 0 würden zwei Bögen.
+ * Schriften mit hohem Strichkontrast. Ihre Haarstriche sind dünner als der Abstand zweier Linien und fielen dazwischen
+ * durch: Aus der 0 würden zwei Bögen, und die 3 in Fraunces, oben flach, läse sich als 5. Wie bei einem Schnitt für kleine
+ * Größen stehen die Ziffern deshalb leichter da und sind ringsum gleich viel dicker, um `dicker` px der Vorlage.
  */
-const HAARSTRICH = 5;
+const KONTRAST = { staerke: 0.5, dicker: 11 };
 /** Außerhalb der Zahl genügt jede vierte Spalte: Die Welle ist so flach, dass man die geraden Stücke nicht sieht. */
 const GROB = 4;
 
 type Gesetzt = { zeile: Zeile; x: number; y: number };
 
-/** Hochkant jede Ziffer in ihrem eigenen Kasten untereinander, quer die Zahl in einer Zeile. */
-function setzeZahl(u: Umriss, zahl: string, breite: number, hoehe: number, m: number): Gesetzt[] {
+/** Hochkant jede Ziffer in ihrem eigenen Kasten untereinander, quer die Zahl in einer Zeile. `dicker` ist der Zuschlag in px. */
+function setzeZahl(u: Umriss, zahl: string, breite: number, hoehe: number, m: number, dicker: number): Gesetzt[] {
   const teile = breite > hoehe ? [zahl] : [...zahl];
-  const w = breite - 2 * FREI.seite * m;
+  const w = breite - 2 * FREI.seite * m - dicker;
   const schritt = (hoehe - (FREI.oben + FREI.unten - FREI.zwischen) * m) / teile.length;
   const h = schritt - FREI.zwischen * m;
+  const staerke = dicker ? KONTRAST.staerke : 1;
   return teile.map((teil, i) => {
-    const zeile = setzeKasten(u, teil, w, h);
+    const zeile = setzeKasten(u, teil, w, h - dicker, { staerke });
     return { zeile, x: (breite - zeile.w) / 2, y: FREI.oben * m + i * schritt + (h - zeile.h) / 2 };
   });
 }
@@ -95,12 +97,12 @@ export const linien: Effekt = {
   baue: ({ feld, umriss, alter }) => {
     const breite = feld.w + 2 * feld.x;
     const hoehe = feld.y + feld.h;
-    const gesetzt = setzeZahl(umriss, String(alter?.alter ?? 1), breite, hoehe, hoehe / VORLAGE);
     const anzahl = Math.max(1, Math.min(LINIEN.anzahl, Math.floor(hoehe / LINIEN.eng)));
     const abstand = hoehe / anzahl;
     /** Maßstab der Linien gegenüber der Vorlage. */
     const m = abstand / (VORLAGE / LINIEN.anzahl);
-    const dicker = schriftZu(umriss.schrift).kontrast ? HAARSTRICH * m : 0;
+    const dicker = schriftZu(umriss.schrift).kontrast ? KONTRAST.dicker * m : 0;
+    const gesetzt = setzeZahl(umriss, String(alter?.alter ?? 1), breite, hoehe, hoehe / VORLAGE, dicker);
     const { spalten, zeilen, q, deckt } = rastere(gesetzt, breite, hoehe, RASTER * m, dicker);
 
     /** Deckung in Spalte `i` auf der Höhe `y` px. */
