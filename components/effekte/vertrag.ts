@@ -134,8 +134,8 @@
 //   - Die Spiegelung ist der Ort, senkrecht gespiegelt und in waagerechten Streifen seitlich verschoben, nie gestaucht.
 //     Lücken entstehen, indem Zeilen fehlen. Sie steht in der Grundfarbe auf dem Wasser und deckt es deshalb zu.
 //   - Das Wasser ist eine Fläche. Es endet zu jeder Zeit genau an der Fußkante und darf die Spiegelung dort anschneiden.
-//   - Ort und Spiegelung dürfen vorgerendert sein und entstehen dann neu, sobald `a.farben` sich ändert. Das wäre sein
-//     einziger Zustand, das Bild hängt weiter allein von `a.t` und `a.farben` ab.
+//   - Nur die Spiegelung ist vorgerendert und entsteht neu, sobald `a.farben.grund` sich ändert. Das ist sein einziger
+//     Zustand, das Bild hängt weiter allein von `a.t` und `a.farben` ab.
 //   - Die Periode ist 10.
 //   - `akzent` trägt das Wasser.
 // - Brandung (`brandung.ts`):
@@ -294,6 +294,18 @@ export function namenszeilen(name: string): string[] {
     teile.splice(stelle, 2, verbindeTeile(teile.slice(stelle, stelle + 2)));
   }
   return teile;
+}
+
+/** Zusammen höchstens so viele Zeichen, dann teilen sich zwei Namensteile eine Zeile. */
+const KURZ = 7;
+
+/** Kurze Teile teilen sich eine Zeile. Ein „J.“ oder „DEL“ allein wäre sonst das größte Wort des Plakats. */
+export function fasseKurze(teile: readonly string[]): string[] {
+  return teile.reduce<string[]>((zeilen, teil) => {
+    const vorige = zeilen[zeilen.length - 1];
+    const zusammen = vorige && !vorige.endsWith('-') ? verbindeTeile([vorige, teil]) : '';
+    return zusammen && zusammen.length <= KURZ ? [...zeilen.slice(0, -1), zusammen] : [...zeilen, teil];
+  }, []);
 }
 
 /** Anteil der Zeilenhöhe für alles über der Versalhöhe und unter der Grundlinie. */

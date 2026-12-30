@@ -10,7 +10,7 @@
 
 import { versalien, type Feld, type Umriss } from '../umriss';
 import { feinsteLesbare, satzpfad, setzeBlock, setzeBreit, type Block, type Zeile } from './satz';
-import { namenszeilen, phase, verbindeTeile, weich, type Ctx, type Effekt } from './vertrag';
+import { fasseKurze, namenszeilen, phase, verbindeTeile, weich, type Ctx, type Effekt } from './vertrag';
 
 const PERIODE = 10;
 /** Kürzere Seite des Bildes in der Vorlage `docs/entwuerfe-je-anlass.html`. Maße in px gelten für sie und wachsen mit. */
@@ -34,8 +34,6 @@ const KLEIN = 24;
 /** Dünner wird ein Stamm auch darüber nicht, in px. */
 const STAMM = 1;
 
-/** Zusammen höchstens so viele Zeichen, dann teilen sich zwei Namensteile eine Zeile. */
-const KURZ = 7;
 /** So viel der Breite muss der Ort füllen, damit eine Aufteilung in mehr Zeilen in Frage kommt. */
 const FAST_BREIT = 0.9;
 
@@ -51,15 +49,6 @@ const WELLEN = [{ runden: 5, neigt: 0.16, weit: 1.5, dazu: 13 }, { runden: 3, ne
 const DICHTE = 2;
 /** So viele Pixel hat das Blatt höchstens. Auf dem Wasser fällt weniger Schärfe nicht auf. */
 const HOECHSTENS_PIXEL = 5_500_000;
-
-/** Kurze Teile teilen sich eine Zeile, wie in der Vorlage. Ein „DEL“ allein wäre sonst das größte Wort des Plakats. */
-function fasseKurze(teile: readonly string[]): string[] {
-  return teile.reduce<string[]>((zeilen, teil) => {
-    const zusammen = verbindeTeile([...zeilen.slice(-1), teil]);
-    const passt = zeilen.length > 0 && zusammen.length <= KURZ && !zeilen[zeilen.length - 1].endsWith('-');
-    return passt ? [...zeilen.slice(0, -1), zusammen] : [...zeilen, teil];
-  }, []);
-}
 
 /**
  * Der Ort groß in Zeilen. Es gewinnt die höchste Aufteilung, die noch von Rand zu Rand reicht: Quer stehen die Teile
