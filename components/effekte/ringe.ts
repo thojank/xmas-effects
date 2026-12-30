@@ -32,9 +32,13 @@ const RING = { schmal: 4.6, breit: 20, alle: 560 };
 /** In so vielen Sekunden rücken die Ringe um eine halbe Ringbreite weiter. Erst stehen sie, ab `ab` bewegen sie sich. */
 const SCHRITT = { dauer: 2, ab: 0.35 };
 
-/** Gerätepixel je px, wie höchstens in `richteLeinwand`, und wie viele Pixel das Blatt höchstens hat. */
+/** Gerätepixel je px, wie höchstens in `richteLeinwand`. */
 const DICHTE = 2;
-const HOECHSTENS_PIXEL = 3_000_000;
+/**
+ * So viele Pixel hat das Blatt höchstens. Das reicht bis zum großen Tablet, denn erst ein Blatt, das nicht mehr genau auf
+ * die Leinwand passt und vergrößert werden muss, wird teuer.
+ */
+const HOECHSTENS_PIXEL = 5_500_000;
 /** So viele Gitterpunkte bekommen einen genau gemessenen Abstand. Dazwischen ist er fast linear, da genügt der Mittelwert. */
 const GITTERPUNKTE = 280_000;
 /** Stufen je px, in denen der Abstand gespeichert ist. */
@@ -156,7 +160,7 @@ type Blatt = { ctx: Ctx; bild: ImageData; pixel: Uint32Array; abstand: Uint16Arr
 
 /** Ein leeres Blatt in der Größe des Bildes, dazu je Pixel der Abstand seiner Mitte zur Zahl in `FEINHEIT` Stufen je px. */
 function legeBlatt(zahl: Zahl, breite: number, hoehe: number): Blatt {
-  const dichte = Math.min(DICHTE, Math.sqrt(HOECHSTENS_PIXEL / (breite * hoehe)));
+  const dichte = Math.min(window.devicePixelRatio || 1, DICHTE, Math.sqrt(HOECHSTENS_PIXEL / (breite * hoehe)));
   const cv = document.createElement('canvas');
   cv.width = Math.max(1, Math.round(breite * dichte));
   cv.height = Math.max(1, Math.round(hoehe * dichte));
