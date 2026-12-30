@@ -10,9 +10,10 @@ import { PERIODE, namenszeilen, nurZeichenbares, phase, verbindeTeile, weich, zu
 
 /** Feldhöhe der Vorlage `docs/entwuerfe-je-anlass.html`. Alle Maße in px gelten für sie und wachsen mit. */
 const VORLAGE = 678;
-/** Platz über der ersten Zeile, und der Abstand der Zeilen. */
+/** Platz über der ersten Zeile. */
 const FLAMMENPLATZ = 96;
-const LUFT = 9;
+/** Abstand der Zeilen. Quer klebten sie ohne die Untergrenze aneinander, sie gilt in echten px. */
+const LUFT = { px: 9, mindestens: 6 };
 
 const RUHE = { von: 0, bis: 2.2 };
 /** Zeiten in Sekunden, jeweils von und bis. */
@@ -75,7 +76,7 @@ const flammenmass = (feld: Feld) => (feld.h / VORLAGE) * (feld.w > feld.h ? QUER
 
 /** Name über Gruß. Wie viele Zeilen es werden, entscheidet die Fläche: Quer stehen Teile deshalb nebeneinander. */
 function setzeZeilen(u: Umriss, name: string, gruss: readonly string[], feld: Feld): { block: Block; namenszahl: number } {
-  const luft = LUFT * (feld.h / VORLAGE);
+  const luft = Math.max(LUFT.mindestens, LUFT.px * (feld.h / VORLAGE));
   const hoehe = (feld.h - FLAMMENPLATZ * flammenmass(feld)) * (gruss.length ? 1 : FUELLT_OHNE_GRUSS);
   const gruesse = gruss.length > 1 ? [[gruss.join(' ')], gruss] : [gruss];
   const saetze = namensstufen(name).flatMap((oben) => gruesse.map((unten) => ({
