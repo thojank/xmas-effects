@@ -133,8 +133,9 @@
 //   - Beim Auf- und Untergehen schneidet die Wasserlinie die Buchstaben an, im Ruhefenster nie.
 //   - Die Spiegelung ist der Ort, senkrecht gespiegelt und in waagerechten Streifen seitlich verschoben, nie gestaucht.
 //     Lücken entstehen, indem Zeilen fehlen. Sie steht in der Grundfarbe auf dem Wasser und deckt es deshalb zu.
+//     Hebt sich der Akzent kaum vom Grund ab, nimmt sie die Schriftfarbe.
 //   - Das Wasser ist eine Fläche. Es endet zu jeder Zeit genau an der Fußkante und darf die Spiegelung dort anschneiden.
-//   - Nur die Spiegelung ist vorgerendert und entsteht neu, sobald `a.farben.grund` sich ändert. Das ist sein einziger
+//   - Nur die Spiegelung ist vorgerendert und entsteht neu, sobald ihre Farbe sich ändert. Das ist sein einziger
 //     Zustand, das Bild hängt weiter allein von `a.t` und `a.farben` ab.
 //   - Die Periode ist 10.
 //   - `akzent` trägt das Wasser.

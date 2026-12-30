@@ -6,8 +6,9 @@
 //   sind die Lücken. Gestaucht wird nichts.
 // - Als Pfade wäre dasselbe zu langsam: Jeder der rund fünfzig Streifen müsste den ganzen Text füllen.
 //
-// Zustand: das Blatt entsteht neu, wenn die Grundfarbe wechselt. Das Bild hängt trotzdem allein von `a.t` und `a.farben` ab.
+// Zustand: das Blatt entsteht neu, wenn die Farbe der Spiegelung wechselt. Das Bild hängt trotzdem allein von `a.t` und `a.farben` ab.
 
+import { kontrast } from '@/lib/farben';
 import { versalien, type Feld, type Umriss } from '../umriss';
 import { feinsteLesbare, satzpfad, setzeBlock, setzeBreit, type Block, type Zeile } from './satz';
 import { fasseKurze, namenszeilen, phase, verbindeTeile, weich, type Ctx, type Effekt } from './vertrag';
@@ -44,6 +45,12 @@ const STREIFEN = { hoch: 3, dazu: 7, voll: 0.86, weniger: 0.2 };
  * je px Tiefe, `weit` und `dazu` in px wie bei den Streifen.
  */
 const WELLEN = [{ runden: 5, neigt: 0.16, weit: 1.5, dazu: 13 }, { runden: 3, neigt: -0.07, weit: 0, dazu: 7 }] as const;
+
+/**
+ * Die Spiegelung steht in der Grundfarbe. Hebt sich das Wasser weniger als so vom Grund ab, wäre sie nicht zu sehen und
+ * nimmt die Schriftfarbe. Das kommt vor, wenn jemand die Farbvorlage wechselt und den alten Akzent behält.
+ */
+const KAUM_ZU_SEHEN = 1.5;
 
 /** Gerätepixel je px, wie höchstens in `richteLeinwand`. */
 const DICHTE = 2;
@@ -155,7 +162,8 @@ export const horizont: Effekt = {
 
     return {
       zeichne: (ctx, { t: zeit, farben: { grund, schrift, akzent } }) => {
-        if (grund !== gemalt) maleBlatt(grund);
+        const spiegelung = kontrast(akzent, grund) < KAUM_ZU_SEHEN ? schrift : grund;
+        if (spiegelung !== gemalt) maleBlatt(spiegelung);
         const t = zeit % PERIODE;
         const auf = (1 - (1 - Math.min(1, t / RUHE.von)) ** 3) * (1 - weich((t - RUHE.bis) / (PERIODE - RUHE.bis)));
         // In der Farbe des Wassers wüchse der Ort mit ihm zusammen, ein E sähe aus wie ein F.
