@@ -2,8 +2,9 @@
 // und wo ein Ring vorbeigezogen ist, werden die Sternchen im Namen groß. Mit jeder Explosion steht er deutlicher da.
 //
 // Laufzeit
-// - Ein Bild besteht aus rund 7000 Sternchen. Einzeln gestempelt wäre das zu langsam. Gestempelt wird deshalb nur, was
-//   sich gerade ändert: der Streifen um den Ring. Davor und dahinter steht das Raster still und kommt fertig von einem Blatt.
+// - Ein Bild besteht aus rund 7000 Sternchen, bei sehr langen Wörtern auf dem Handy aus bis zu 27000. Einzeln gestempelt
+//   wäre das zu langsam. Gestempelt wird deshalb nur, was sich gerade ändert: der Streifen um den Ring. Davor und dahinter
+//   steht das Raster still und kommt fertig von einem Blatt.
 // - Dafür muss ein Ring das Feld verlassen haben, bevor der nächste beginnt. Darauf sind die Zeiten in `EXPLOSIONEN`
 //   abgestimmt.
 // - Jede Größe hat einen eigenen Stempel und wird 1:1 gesetzt, nie skaliert. So bleibt jedes Sternchen unverzerrt.
@@ -20,6 +21,12 @@ import { PERIODE, namenszeilen, weich, type Ctx, type Effekt, type Vorgabe } fro
 /** Abstand der Sternchen in px und wie viele es höchstens sind. Auf großen Bildschirmen wird das Raster gröber. */
 const ABSTAND = 6;
 const HOECHSTENS = 7500;
+/**
+ * Bleiben je Buchstabe der längsten Zeile weniger als `ab` Sternchen, ist sie nicht mehr zu lesen. Dann wird das Raster
+ * feiner, bis es mindestens `bis` sind, und darf mehr als `HOECHSTENS` haben. Unter `kleinster` px sind Sternchen nur noch
+ * Punkte. Der Abstand ist dann immer ganz: Bei halben px läge ihre Mitte zwischen zwei Gerätepixeln, und das Kleine verschwömme.
+ */
+const FEINER = { ab: 5, bis: 6, kleinster: 3 };
 /** Gerätepixel je px, wie höchstens in `richteLeinwand`. */
 const DICHTE = 2;
 
@@ -87,9 +94,14 @@ function leinwand(breite: number, hoehe: number, lesen = false): Ctx {
 
 type Raster = { spalten: number; zeilen: number; q: number; x: number; y: number };
 
-function legeRaster({ feld }: Vorgabe): Raster {
+const textzeilen = ({ umriss, name, sprache }: Vorgabe) => namenszeilen(name).map((zeile) => versalien(umriss, zeile, sprache));
+const laengste = (texte: readonly string[]) => Math.max(...texte.map((text) => text.length));
+
+function legeRaster({ feld }: Vorgabe, texte: readonly string[]): Raster {
   // In halben px: Dann liegt jedes Sternchen auf ganzen Gerätepixeln.
-  const q = Math.max(ABSTAND, Math.ceil(Math.sqrt((feld.w * feld.h) / HOECHSTENS) * DICHTE) / DICHTE);
+  let q = Math.max(ABSTAND, Math.ceil(Math.sqrt((feld.w * feld.h) / HOECHSTENS) * DICHTE) / DICHTE);
+  const breite = feld.w / laengste(texte);
+  if (breite / q < FEINER.ab) q = Math.max(FEINER.kleinster, Math.floor(breite / FEINER.bis));
   const spalten = Math.max(1, Math.floor(feld.w / q));
   // Im Ring ragt ein Sternchen aus seinem Kästchen, unten braucht es dafür Platz über der Fußkante.
   const zeilen = Math.max(1, Math.floor(feld.h / q - (HIMMEL + RING - 1) / 2));
@@ -97,8 +109,7 @@ function legeRaster({ feld }: Vorgabe): Raster {
 }
 
 /** Je Sternchen, zu welchem Anteil es im Namen liegt, 0 bis 1. */
-function liesNamen({ feld, umriss, name, sprache }: Vorgabe, { spalten, zeilen, q }: Raster): Float32Array {
-  const texte = namenszeilen(name).map((zeile) => versalien(umriss, zeile, sprache));
+function liesNamen({ feld, umriss }: Vorgabe, texte: readonly string[], { spalten, zeilen, q }: Raster): Float32Array {
   const dicker = schriftZu(umriss.schrift).kontrast ? HAARSTRICH * q : 0;
   const breite = spalten * FEINHEIT;
   const hoehe = zeilen * FEINHEIT;
@@ -127,7 +138,7 @@ function liesNamen({ feld, umriss, name, sprache }: Vorgabe, { spalten, zeilen, 
     return { anteile, dichte: summe / flaeche };
   };
 
-  const platz = spalten / Math.max(...texte.map((text) => text.length));
+  const platz = spalten / laengste(texte);
   const { eng, weit, engBis, weitAb } = DICHTGRENZE;
   const grenze = eng + (weit - eng) * begrenzt((platz - engBis) / (weitAb - engBis));
   let gelesen = lies(STAERKEN[0]);
@@ -175,9 +186,10 @@ export const funken: Effekt = {
   standbild: 5.6,
   ruhe: { von: 4.8, bis: 8 },
   baue: (v) => {
-    const raster = legeRaster(v);
+    const texte = textzeilen(v);
+    const raster = legeRaster(v, texte);
     const { spalten, zeilen, q } = raster;
-    const anteile = liesNamen(v, raster);
+    const anteile = liesNamen(v, texte, raster);
     const stempel = baueStempel((HIMMEL + RING) * q);
     const diagonale = Math.hypot(spalten, zeilen);
     /** Radius, ab dem auch die fernste Ecke hinter dem Ring liegt. */
@@ -290,6 +302,8 @@ export const funken: Effekt = {
           zeichneRing(ctx, nummer, seit, radius);
         } else {
           legeGanz(ctx, blattNach(nummer + 1));
+          // Das nächste Blatt schon jetzt, solange alles steht. Im ersten Bild der Explosion würde es im feinen Raster rucken.
+          if (nummer + 1 < EXPLOSIONEN.length) blattNach(nummer + 2);
         }
       },
     };
