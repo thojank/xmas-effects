@@ -55,6 +55,8 @@ export type AnlassEintrag = {
   szenen: readonly BausteinId[];
   /** Die Szenen gespeicherter Karten, die keine nennen. Ändert sich nie, auch wenn `szenen` sich ändert. Ohne Angabe gilt `szenen`. */
   szenenOhneAngabe?: readonly BausteinId[];
+  /** Bausteine, die es nur bei diesem Anlass gibt. Alle anderen Anlässe kennen sie nicht, siehe `istFremd`. */
+  eigene?: readonly BausteinId[];
   /** Reihenfolge der Sprüche in der Auswahl. */
   spruchIds: readonly string[];
   /** Sprüche mit „wir“. Schreibt nur eine Person, stehen sie nicht zur Wahl. */
@@ -98,6 +100,15 @@ export function anlassZu(id: Anlass): AnlassEintrag {
 export function szenenOhneAngabe(id: Anlass): readonly BausteinId[] {
   const eintrag = anlassZu(id);
   return eintrag.szenenOhneAngabe ?? eintrag.szenen;
+}
+
+/**
+ * Ob ein Baustein nur zu anderen Anlässen gehört. Gerechnet wird erst beim Aufruf: `karte.ts` lädt diese Datei im Kreis,
+ * beim Laden kann `ANLAESSE` noch leer sein.
+ */
+export function istFremd(anlass: Anlass, baustein: string): boolean {
+  const besitzer = ANLAESSE.filter(({ eigene }) => eigene?.some((id) => id === baustein));
+  return besitzer.length > 0 && !besitzer.some(({ id }) => id === anlass);
 }
 
 /** Die eine Stelle, die je Anlass und Sprache antwortet. */

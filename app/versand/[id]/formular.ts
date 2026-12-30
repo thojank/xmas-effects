@@ -4,7 +4,7 @@ import type { Kartenbild } from '@/lib/bild';
 import type { Uebersetzung } from '@/lib/eigentexte';
 import { ALTERSZAHLEN, ordneGeburtstag } from '@/lib/geburtstag';
 import { leseFreitext, leseZeilen } from '@/lib/freitext';
-import { leseWorte, ordneSpruch, ordneTag, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
+import { UMSPRINGER, leseWorte, ordneSpruch, ordneTag, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
 import { mitWohnort, type Ort, type Wohnort } from '@/lib/ort';
 import type { Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
@@ -141,6 +141,16 @@ function mitFenster({ anlass, szenen }: Pick<Einstellung, 'anlass' | 'szenen'>, 
   const ohne = szenen.filter((id) => id !== 'fenster');
   // War es die einzige Szene, gelten die Vorgaben des Anlasses. Ohne Szene gibt es keine Karte.
   return ohne.length ? ohne : [...anlassZu(anlass).szenen];
+}
+
+/**
+ * Eine Karte zeigt höchstens einen Umspringer. Ein zweiter tritt im Ablauf an die Stelle des ersten. `null` heißt: Hier
+ * gibt es nichts zu ersetzen.
+ */
+export function ersetzeUmspringer(szenen: readonly string[], neu: string): { szenen: string[]; ersetzt: string } | null {
+  if (!UMSPRINGER.includes(neu) || szenen.includes(neu)) return null;
+  const ersetzt = szenen.find((id) => UMSPRINGER.includes(id));
+  return ersetzt === undefined ? null : { szenen: szenen.map((id) => (id === ersetzt ? neu : id)), ersetzt };
 }
 
 /**

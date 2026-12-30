@@ -26,7 +26,7 @@ import Schriftwahl from '../Schriftwahl';
 import Stoffwahl from '../Stoffwahl';
 import Wohnortfeld from '../Wohnortfeld';
 import Zeichenpruefung from '../Zeichenpruefung';
-import { mitAlter, mitStoff, type Formular } from './formular';
+import { ersetzeUmspringer, mitAlter, mitStoff, type Formular } from './formular';
 
 /** Ändert die Einstellung und zeigt sie an der Station `ort`, ohne Angabe an der aktuellen. */
 type StelleEin = (teil: Partial<Einstellung>, ort?: string) => void;
@@ -391,6 +391,12 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, bilder, station, st
   const andereSzene = (text: string) => ablauf.findIndex((s) => s.effekt !== station && s.spruch === text && s.art !== 'eigen');
 
   const schalteStil = (id: string) => {
+    const tausch = ersetzeUmspringer(szenen, id);
+    if (tausch) {
+      stelleEin({ szenen: tausch.szenen }, id);
+      melde(`„${nameVon(id)}“ steht jetzt an der Stelle von „${nameVon(tausch.ersetzt)}“. Eine Karte zeigt nur einen Umspringer.`);
+      return;
+    }
     const neu = schalte(szenen, id);
     if (!neu.length) {
       melde('Eine Szene muss bleiben.');

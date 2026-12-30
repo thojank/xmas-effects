@@ -1,5 +1,6 @@
 // Was die Seiten der Aussendungen über eine Grundgestaltung wissen müssen, ohne sie zu bearbeiten.
 
+import { szenenOhneAngabe } from '@/lib/anlass';
 import { eigeneTexte } from '@/lib/eigentexte';
 import { fehltNoch, leseEinstellung, standardFuer } from '@/lib/karte';
 import type { Aussendung, Versandkarte } from '@/lib/modell';
@@ -16,8 +17,12 @@ export const ohneOrt = ({ gestaltung }: Aussendung): boolean => fehltNoch({ gebu
 export const brauchtOrt = (aussendung: Aussendung, karten: readonly Versandkarte[]): boolean =>
   ohneOrt(aussendung) && (!karten.length || karten.some(({ fest, abweichung }) => !fest && !abweichung.ort));
 
-/** Ob noch die Vorgaben des Anlasses gelten. Beide Seiten gehen durch denselben Leser, damit nur Inhalte zählen. */
+/**
+ * Ob noch die Vorgaben des Anlasses gelten. Auch die Szenen von früher zählen: Eine Neujahrs-Aussendung aus der Zeit vor
+ * den eigenen Plakaten hat niemand gestaltet. Alle Seiten gehen durch denselben Leser, damit nur Inhalte zählen.
+ */
 export function istUngestaltet({ anlass, anschreiben, gruss, gestaltung }: Aussendung): boolean {
-  const vorgabe = leseEinstellung({ ...standardFuer(anlass) });
-  return !anschreiben && !gruss && JSON.stringify(leseEinstellung({ ...gestaltung })) === JSON.stringify(vorgabe);
+  const vorgabe = standardFuer(anlass);
+  const inhalt = JSON.stringify(leseEinstellung({ ...gestaltung }));
+  return !anschreiben && !gruss && [vorgabe.szenen, szenenOhneAngabe(anlass)].some((szenen) => JSON.stringify(leseEinstellung({ ...vorgabe, szenen })) === inhalt);
 }

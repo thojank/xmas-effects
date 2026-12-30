@@ -1,8 +1,9 @@
 // Höhenprüfung: zählt, was ein Plakat unter die Fußkante zeichnen würde, wenn dort niemand abschnitte.
-// Die Regel steht in `components/effekte/vertrag.ts`: Zum Fuß hin ist nichts angeschnitten.
+// Die Regel steht in `components/effekte/vertrag.ts`: Zum Fuß hin ist nichts angeschnitten. Dort stehen auch die Ausnahmen.
 
 import type { Augenblick, Plakat } from '@/components/szenen';
 import type { Farben } from '@/lib/farben';
+import { UMSPRINGER } from '@/lib/karte';
 
 /** So viele Bilder einer Runde werden geprüft. */
 export const PRUEFBILDER = 72;
@@ -10,13 +11,21 @@ export const PRUEFBILDER = 72;
 const SICHTBAR = 48;
 const SCHRITT = 1 / 60;
 
+/** Stationen, deren Plakat in der Bewegung über die Fußkante laufen darf. Im Ruhefenster gilt die Regel auch für sie. */
+const ERLAUBT: readonly string[] = UMSPRINGER;
+export const istErlaubt = (station: string) => ERLAUBT.includes(station);
+
 export type Befund = {
   /** Größte Zahl sichtbarer Pixel unter der Fußkante in einem Bild, in logischen Pixeln. */
   pixel: number;
   /** Zeitpunkt dieses Bildes. */
   t: number;
+  /** Dasselbe nur aus dem Ruhefenster. */
+  ruhe: { pixel: number; t: number };
   bilder: number;
 };
+
+export const istSchlecht = (station: string, { pixel, ruhe }: Befund) => (istErlaubt(station) ? ruhe.pixel : pixel) > 0;
 
 /**
  * Zeichnet eine ganze Runde ohne den Schnitt aus `szenen.ts` auf eine eigene Fläche und zählt je Bild die Pixel
@@ -28,16 +37,20 @@ export function zaehleUnterFuss(baue: () => Plakat | null, W: number, H: number,
   flaeche.width = W;
   flaeche.height = H;
   const ctx = flaeche.getContext('2d', { willReadFrequently: true });
-  if (!plakat || !ctx) return { pixel: 0, t: 0, bilder: 0 };
+  if (!plakat || !ctx) return { pixel: 0, t: 0, ruhe: { pixel: 0, t: 0 }, bilder: 0 };
   const kante = Math.ceil(plakat.feld.y + plakat.feld.h);
   const runde = plakat.periode ?? 9;
   const augenblick = (t: number, dt: number): Augenblick => ({
     t, dt, ruhig: false, unruhe: 1, farben, zeiger: { x: 0, y: 0, vx: 0, vy: 0, aktiv: false }, stoss: { x: 0, y: 0 },
   });
-  const befund: Befund = { pixel: 0, t: 0, bilder };
+  const { ruhe } = plakat;
+  const zeiten = Array.from({ length: bilder }, (_, bild) => (runde * bild) / bilder);
+  // An den Rändern des Ruhefensters fiele ein Plakat zuerst auf, das zu spät ankommt oder zu früh losfährt.
+  if (ruhe) zeiten.push(ruhe.von, ruhe.bis);
+  zeiten.sort((a, b) => a - b);
+  const befund: Befund = { pixel: 0, t: 0, ruhe: { pixel: 0, t: 0 }, bilder: zeiten.length };
   let stand = 0;
-  for (let bild = 0; bild < bilder; bild++) {
-    const t = (runde * bild) / bilder;
+  for (const t of zeiten) {
     if (plakat.rechne) {
       // Physik in festen Schritten weiter bis zu diesem Bild.
       const schritte = Math.round((t - stand) / SCHRITT);
@@ -50,7 +63,9 @@ export function zaehleUnterFuss(baue: () => Plakat | null, W: number, H: number,
     const daten = ctx.getImageData(0, kante, W, H - kante).data;
     let pixel = 0;
     for (let i = 3; i < daten.length; i += 4) if (daten[i] >= SICHTBAR) pixel++;
-    if (pixel > befund.pixel) Object.assign(befund, { pixel, t: plakat.rechne ? stand : t });
+    const jetzt = { pixel, t: plakat.rechne ? stand : t };
+    if (pixel > befund.pixel) Object.assign(befund, jetzt);
+    if (ruhe && t >= ruhe.von && t <= ruhe.bis && pixel > befund.ruhe.pixel) befund.ruhe = jetzt;
   }
   return befund;
 }

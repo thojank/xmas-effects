@@ -17,8 +17,8 @@
 // Ruhepunkt
 // - Zwischen `ruhe.von` und `ruhe.bis` steht der Name ganz, aufrecht, unbewegt, mit Deckkraft 1 und unverdeckt.
 //   Beide Werte zählen ab Beginn jeder Runde. Das Fenster dauert mindestens 2,1.
-// - `standbild` ist die Mitte des Fensters. Bei reduzierter Bewegung (`a.ruhig`) setzt `szenen.ts` `a.t` auf diesen
-//   Wert, der Effekt braucht dafür keinen eigenen Zweig. Physik wird vorher mit `spuleVor` dorthin gerechnet.
+// - `standbild` liegt im Fenster, meist in seiner Mitte. Bei reduzierter Bewegung (`a.ruhig`) setzt `szenen.ts` `a.t`
+//   auf diesen Wert, der Effekt braucht dafür keinen eigenen Zweig. Physik wird vorher mit `spuleVor` dorthin gerechnet.
 //
 // Zeichnen
 // - Alles ergibt sich aus `v.feld` in logischen Pixeln, Pixeldichte und Verkleinerung sind schon eingerechnet.
@@ -29,6 +29,7 @@
 //   `szenen.ts` schneidet dort nur noch zur Sicherheit ab. `/versand/muster/fusskante` zählt, was darunter fiele.
 // - Farben kommen nur aus `a.farben`, jeder Effekt setzt `ctx.fillStyle` selbst. `akzent` ist nie leer: Ohne Akzent
 //   steht dort die Schriftfarbe. Nur Kreis, Kugel, Textbaum und Echo benutzen ihn, und nur für den Namen.
+//   Wer ihn sonst noch benutzt, steht unter „Ausnahmen“.
 // - Abstufungen entstehen nur über `ctx.globalAlpha`, das danach wieder 1 ist.
 // - Einpassen: `kantenVon` misst einen Satz in Einheiten des Gevierts (1000 je Schriftgröße). Auf die Breite w passt
 //   er mit der Schriftgröße `1000 * w / (rechts - links)`. Gemessen wird in `baue`.
@@ -56,6 +57,18 @@
 // Gemeinsamer Bestand
 // - Ein Effekt importiert nie einen anderen. Was mehrere brauchen, liegt in neutralen Dateien neben ihnen: `bahnen.ts`
 //   teilt Namen auf, `foto.ts` macht aus einem Bild Helligkeit.
+//
+// Ausnahmen
+// - Plakate, die nur ein Anlass kennt, dürfen von diesen Regeln abweichen, aber nur, wo es hier steht.
+// - Umspringer (`umspringer.ts`):
+//   - Statt des Namens steht das begrüßte Jahr da. „Steht ganz“ gilt für die Zahl.
+//   - Die Periode ist 10,6.
+//   - In der Bewegung schneidet die Fußkante die Ziffern an, im Ruhefenster nie.
+//   - Wo sich zwei Ziffern decken, steht eine Farbe, die aus `a.farben` gemischt ist.
+//   - `akzent` trägt die neue Ziffer.
+// - Sternchen (`sterne.ts`):
+//   - Statt des Namens steht der Gruß da. „Steht ganz“ gilt für ihn, die Sternchen drehen sich im Ruhefenster weiter.
+//   - `akzent` tragen einzelne Sternchen.
 
 import type { Grusswort } from '@/lib/anlass';
 import type { Farben } from '@/lib/farben';
@@ -69,7 +82,7 @@ export type Zeiger = { x: number; y: number; vx: number; vy: number; aktiv: bool
 
 /**
  * Was `baue` bekommt. `name` hat mindestens ein sichtbares Zeichen, und jeder Teil aus `teileName(name)` ist mit
- * `umriss` zeichenbar. `worte` sind die Stichworte der Karte und dürfen fehlen, dann stehen in `ersatzworte` die des
+ * `umriss` zeichenbar. Nur bei Plakaten ohne Namen (siehe „Ausnahmen“) kann er leer sein. `worte` sind die Stichworte der Karte und dürfen fehlen, dann stehen in `ersatzworte` die des
  * Anlasses. Auch `grusswort` kommt vom Anlass oder vom Stoff der Karte, in ein oder zwei Zeilen. Kein Effekt trägt einen eigenen Text, der zum Empfänger geht.
  * `sprache` ist die Sprache der Karte, `versalien()` braucht sie für das ẞ.
  */
@@ -86,6 +99,8 @@ export type Vorgabe = {
   zahlen: readonly string[];
   /** Zeilen der freien Seite, um die es geht. Nur „Freitext“ liest sie, dort steht mindestens eine. */
   zeilen: readonly string[];
+  /** Das begrüßte Jahr. Steht immer da, wenn ein Plakat es zeigt, und fehlt sonst ganz. */
+  jahr?: number;
 };
 
 /** Was sich je Bild ändert. `stoss` kommt vom Schütteln. Nur lesen: `szenen.ts` setzt ihn nach `rechne` zurück. */

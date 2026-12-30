@@ -395,7 +395,7 @@ export function pfad(ctx: Ctx, form: Form, ab: (x: number, y: number) => readonl
 }
 
 /** Wie `pfad`, aber als Matrix in der Reihenfolge von ctx.transform. Spart das Zahlenpaar je Punkt. */
-function pfadMitMatrix(ctx: Ctx, form: Form, a: number, b: number, c: number, d: number, e: number, f: number): void {
+export function pfadMitMatrix(ctx: Ctx, form: Form, a: number, b: number, c: number, d: number, e: number, f: number): void {
   const { p, k } = form;
   const x = (n: number) => a * k[n] + c * k[n + 1] + e;
   const y = (n: number) => b * k[n] + d * k[n + 1] + f;
