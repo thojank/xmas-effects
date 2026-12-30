@@ -101,12 +101,13 @@
 // - Kerzen (`kerzen.ts`):
 //   - Im Ruhefenster steht der Name mit dem Gruß darunter. Die Buchstaben stehen still, die Flammen flackern weiter.
 //   - Die Flammen sind Kommas aus einer fremden Schrift, ihr Umriss gehört zum Effekt.
-//   - `akzent` tragen die Flammen.
+//   - `akzent` tragen die Flammen. Ohne Akzent brennt jede als voller Kern in einem Mantel mit Deckkraft 0,45, sonst sähen
+//     sie wie Anführungszeichen aus.
 // - Jahresringe (`ringe.ts`):
 //   - Statt des Namens steht das Alter da. „Steht ganz“ gilt für die Zahl, die Ringe wandern auch im Ruhefenster.
-//   - Die Ringe sind Konturen der Zahl.
-//   - Jeder zweite Ring ist in der Grundfarbe gemalt und deckt damit zu, was darunter liegt. Schnee kann das nicht sein,
-//     der Geburtstag kennt keinen.
+//   - Die Ringe sind Stellen gleichen Abstands zur Zahl. Dazwischen bleibt das Blatt durchsichtig, es deckt nichts zu.
+//   - Ein vorgerendertes Blatt entsteht neu, wenn die Ringe wandern oder `a.farben` sich ändert. Das ist sein einziger
+//     Zustand, das Bild hängt weiter allein von `a.t` und `a.farben` ab.
 //   - Ringe dürfen zu jeder Zeit an der Fußkante enden, die Zahl nie.
 //   - Die Periode ist 8.
 //   - `akzent` trägt die Zahl.
