@@ -6,7 +6,7 @@ import { anlassZu, texteZu } from '@/lib/anlass';
 import { leseGeburtstag, moeglicheSternzeichen, naechsterGeburtstag, tagesadresse } from '@/lib/geburtstag';
 import { istFreitext, leseZeilen } from '@/lib/freitext';
 import {
-  BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, leseWorte, standardSpruch, szenenMitSpruch, type Einstellung, type Kartenstand,
+  ALTERSPLAKATE, BAUSTEINE, EIGENSCHAFTEN, FAMILIEN, LAENGEN, leseWorte, standardSpruch, szenenMitSpruch, type Einstellung, type Kartenstand,
   type Spruchwahl,
 } from '@/lib/karte';
 import type { Wohnort } from '@/lib/ort';
@@ -292,7 +292,7 @@ export function Geburtstagsblatt({ form, heute, aendereTag, aendere, tagUndJahr,
         <p className="unter" id="alter-hinweis">
           {tag?.jahr === undefined
             ? 'Gesperrt: Dafür fehlt das Geburtsjahr.'
-            : 'Aus: Alter, Wochentag der Geburt und gelebte Tage stehen nirgends, auch nicht im Quelltext der Karte. An: Sie stehen unter „Zahlen“ zur Auswahl.'}
+            : 'Aus: Alter, Wochentag der Geburt und gelebte Tage stehen nirgends, auch nicht im Quelltext der Karte. An: Sie stehen unter „Zahlen“ zur Auswahl, dazu bei jeder Szene unter „Stile“ die Plakate Jahresringe, Lebensspirale, Linienstich und Zählwerk. Beim Ausschalten fallen sie von der Karte.'}
         </p>
       </div>
       {hole && (
@@ -351,6 +351,7 @@ export function BlattAnschreiben({ text, nurLesen, aendere, verbessere, gesperrt
 
 /** Warum ein gewählter Stil auf der Karte fehlt. */
 function fehltWeil(id: string, bilder: boolean): string {
+  if (ALTERSPLAKATE.includes(id)) return 'fehlt auf der Karte, geht mit „Alter zeigen“';
   if (id !== 'fenster') return 'fehlt auf der Karte, bis Zahlen gewählt sind';
   return bilder ? 'fehlt auf der Karte, bis ein Foto gewählt ist' : 'fehlt auf der Karte, hier gibt es keinen Speicher für Bilder';
 }
@@ -359,7 +360,7 @@ export function BlattSzenen({ einstellung, sprache, zeigbar, bilder, station, st
   einstellung: Einstellung;
   /** Sprache der Karte. Zur Wahl stehen nur Sprüche, die es in ihr gibt. */
   sprache: Sprache;
-  /** IDs der Stile, die diese Karte zeigen kann. „Zahlen“ gibt es nur mit Zahlen, „Fenster“ nur mit Bild. */
+  /** IDs der Stile, die diese Karte zeigen kann. „Zahlen“ gibt es nur mit Zahlen, „Fenster“ nur mit Bild, die Plakate zum Alter nur mit „Alter zeigen“. */
   zeigbar: ReadonlySet<string>;
   /** Es gibt einen Speicher für Bilder. */
   bilder: boolean;

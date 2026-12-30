@@ -98,16 +98,48 @@
 //   - Im Ruhefenster steht der Gruß mit dem Namen.
 //   - Die Periode ist 9,5.
 //   - `akzent` trägt der Gruß.
+// - Kerzen (`kerzen.ts`):
+//   - Im Ruhefenster steht der Name mit dem Gruß darunter. Die Buchstaben stehen still, die Flammen flackern weiter.
+//   - Die Flammen sind Kommas aus einer fremden Schrift, ihr Umriss gehört zum Effekt.
+//   - `akzent` tragen die Flammen. Ohne Akzent brennt jede als voller Kern in einem Mantel mit Deckkraft 0,45, sonst sähen
+//     sie wie Anführungszeichen aus.
+// - Jahresringe (`ringe.ts`):
+//   - Statt des Namens steht das Alter da. „Steht ganz“ gilt für die Zahl, die Ringe wandern auch im Ruhefenster.
+//   - Die Ringe sind Stellen gleichen Abstands zur Zahl. Dazwischen bleibt das Blatt durchsichtig, es deckt nichts zu.
+//   - Ein vorgerendertes Blatt entsteht neu, wenn die Ringe wandern oder `a.farben` sich ändert. Das ist sein einziger
+//     Zustand, das Bild hängt weiter allein von `a.t` und `a.farben` ab.
+//   - Ringe dürfen zu jeder Zeit an der Fußkante enden, die Zahl nie.
+//   - Die Periode ist 8.
+//   - `akzent` trägt die Zahl.
+// - Lebensspirale (`spirale.ts`):
+//   - Statt des Namens stehen alle Jahre von der Geburt bis zum gefeierten Jahr da. „Steht ganz“ gilt für sie. Sie liegen
+//     auf der Bahn, also nicht aufrecht, und drehen sich im Ruhefenster langsam weiter.
+//   - Gewöhnliche Jahre dürfen unter Deckkraft 1 bleiben, damit die hervorgehobenen auch ohne Akzent auffallen.
+//   - Ziffern unter 24 px dürfen feiner als normal sein. `Schrift.feinste` gilt weiter.
+//   - Die Periode ist 14.
+//   - `akzent` trägt das letzte Jahr.
+// - Linienstich (`linien.ts`):
+//   - Statt des Namens steht das Alter da, nicht in Zeichen, sondern als dickere Stellen waagerechter Linien. „Steht ganz“
+//     gilt für die Zahl, die Linien atmen auch im Ruhefenster.
+//   - Linien dürfen zu jeder Zeit an der Fußkante enden, die Zahl nie.
+//   - Die Periode ist 8.
+// - Zählwerk (`zaehlwerk.ts`):
+//   - Statt des Namens steht das Alter da, in der Schrift der Karte. „Steht ganz“ gilt für die Zahl.
+//   - Davor zählen Ziffern aus fremden Schriften hoch. Sie sind zu groß, um bei jeder Karte mitzuladen, und kommen über
+//     `ziffernplatz.ts` als `v.fremdziffern`. Der Effekt importiert sie nie selbst.
 
 import type { Grusswort } from '@/lib/anlass';
 import type { Farben } from '@/lib/farben';
 import type { Sprache } from '@/lib/sprache';
-import { setzeText, type Feld, type Form, type Umriss } from '../umriss';
+import { setzeText, type Feld, type Form, type Umriss, type Umrisszeichen } from '../umriss';
 
 export type Ctx = CanvasRenderingContext2D;
 
 /** Finger oder Maus in logischen Pixeln der Zeichenfläche. `vx` und `vy` sind der Weg seit der letzten Bewegung. */
 export type Zeiger = { x: number; y: number; vx: number; vy: number; aktiv: boolean };
+
+/** Ziffern aus fremden Schriften, in der Reihenfolge, in der sie an der Reihe sind. `ziffern` geht von 0 bis 9. */
+export type Fremdziffern = readonly { id: string; ziffern: readonly Umrisszeichen[] }[];
 
 /**
  * Was `baue` bekommt. `name` hat mindestens ein sichtbares Zeichen, und jeder Teil aus `teileName(name)` ist mit
@@ -132,6 +164,10 @@ export type Vorgabe = {
   jahr?: number;
   /** Die zwölf Monate ab Januar, geschrieben wie im Satz, auf Spanisch also klein. Steht nur da, wenn „Zwölf Monate“ gezeigt wird. */
   monate?: readonly string[];
+  /** Das Alter, mindestens 1, und das gefeierte Jahr. Steht bei den vier Plakaten zum Alter immer da. Fehlt es, darf es niemand erfahren. */
+  alter?: { alter: number; jahr: number };
+  /** Beim Zählwerk immer da, denn ohne sie baut `szenen.ts` das Ersatzplakat. Alle anderen Effekte lassen sie liegen. */
+  fremdziffern?: Fremdziffern | null;
 };
 
 /** Was sich je Bild ändert. `stoss` kommt vom Schütteln. Nur lesen: `szenen.ts` setzt ihn nach `rechne` zurück. */

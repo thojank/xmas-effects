@@ -1,7 +1,7 @@
 import { anlassZu } from '@/lib/anlass';
 import { eigeneTexte, merkeHerkunft, texteDerAbweichung, type Altlast, type EigenerText } from '@/lib/eigentexte';
 import { geburtstagsfehler } from '@/lib/geburtstag';
-import { alsEntwurf, bausteineFuer, fehltNoch, type Kartenstand } from '@/lib/karte';
+import { ALTERSPLAKATE, alsEntwurf, bausteineFuer, fehltNoch, type Kartenstand } from '@/lib/karte';
 import type { Ort } from '@/lib/ort';
 import type { Sprache } from '@/lib/sprache';
 import type { Tag } from '@/lib/zahlform';
@@ -158,13 +158,15 @@ export function grundgestaltung(stand: Kartenstand): Fall {
     // Das Modell hielte die erfundene Person für eine echte und schriebe über sie.
     fuerKi: (e) => ({ ...e, name: '', geburtstag: '', link: '', telefon: '' }),
     ausKi: (vorschlag, gesendet) => {
-      // Ohne Geburtstag lässt sich keine Zahl rechnen. Dann kennt das Modell die Seite „Zahlen“ nicht und ließe sie weg.
+      // Ohne Geburtstag lässt sich nichts rechnen. Dann kennt das Modell weder die Seite „Zahlen“ noch die Plakate zum Alter
+      // und ließe sie weg. Von vorn eingesetzt steht jede wieder an ihrer alten Stelle.
       const { szenen: bisher } = gesendet.einstellung;
       const { szenen } = vorschlag.einstellung;
-      const verschwiegen = bisher.includes('zahlen') && !bausteineFuer(gesendet).some(({ id }) => id === 'zahlen');
-      if (!verschwiegen || szenen.includes('zahlen')) return vorschlag;
-      const stelle = bisher.indexOf('zahlen');
-      return { ...vorschlag, einstellung: { ...vorschlag.einstellung, szenen: [...szenen.slice(0, stelle), 'zahlen', ...szenen.slice(stelle)] } };
+      const bekannt = new Set<string>(bausteineFuer(gesendet).map(({ id }) => id));
+      const verschwiegen = bisher.filter((id) => (id === 'zahlen' || ALTERSPLAKATE.includes(id)) && !bekannt.has(id) && !szenen.includes(id));
+      if (!verschwiegen.length) return vorschlag;
+      const ergaenzt = verschwiegen.reduce((liste, id) => liste.toSpliced(bisher.indexOf(id), 0, id), szenen);
+      return { ...vorschlag, einstellung: { ...vorschlag.einstellung, szenen: ergaenzt } };
     },
     // Ein Ort darf fehlen. Nur halb eingetragen verschwände er beim Speichern wortlos.
     angefangen: ortOhneNamen,

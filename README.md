@@ -117,8 +117,9 @@ Jede Karte hat einen Anlass. Er bestimmt Gruß, Sprüche, Standard-Stichworte, S
 Wählbar sind Weihnachten, Neujahr, Geburtstag und Urlaub.
 
 - **Jahr bei Neujahr**: Das Jahr der Aussendung ist das begrüßte. „Neujahr 2027“ zeigt „Hallo 2027“, „Weihnachten 2026“ zeigt „2027 kann kommen“. Vorgeschlagen wird ab Juli das kommende Jahr, bis Juni das laufende.
-- **Eigene Plakate**: Umspringer, Sternchen, Zwischen den Jahren, Zwölf Monate, Goldregen, Funkenflug, Feuerwerk und Countdown gibt es nur bei Neujahr. Andere Anlässe kennen sie nicht, weder in der Auswahl noch bei der KI, bei „Zufällig“ oder im Musterbogen. Wechselt eine Aussendung den Anlass, fallen sie weg. Bleibt keine Szene übrig, gelten die des neuen Anlasses.
+- **Eigene Plakate**: Umspringer, Sternchen, Zwischen den Jahren, Zwölf Monate, Goldregen, Funkenflug, Feuerwerk und Countdown gibt es nur bei Neujahr, Kerzen, Jahresringe, Lebensspirale, Linienstich und Zählwerk nur zum Geburtstag. Andere Anlässe kennen sie nicht, weder in der Auswahl noch bei der KI, bei „Zufällig“ oder im Musterbogen. Wechselt eine Aussendung den Anlass, fallen sie weg. Bleibt keine Szene übrig, gelten die des neuen Anlasses.
 - **Spruch im Kreis**: Neue Neujahrskarten und Aussendungen beginnen dort mit „Der Januar darf langsam machen.“ Der Spruch steht als ausdrückliche Wahl in der Karte. Ältere behalten „Zwölf Monate. Alles wieder offen.“, denn das bleibt die Vorgabe des Kreises.
+- **Kerzen**: Neue Geburtstagskarten und Aussendungen beginnen mit diesem Plakat. Ältere bleiben, wie sie sind.
 - **Feste in Texten der KI**: Weihnachtskarten dürfen Weihnachten und den Jahreswechsel nennen, Neujahrskarten nur den Jahreswechsel, Geburtstags- und Urlaubskarten keines von beiden.
 
 In der Übersicht gibt es dafür:
@@ -394,6 +395,7 @@ Eine Geburtstagskarte braucht einen Geburtstag. Er steht im Feld `Geburtstag` de
 - **Karte für das Jahr** sagt, welcher Geburtstag gemeint ist. Beim Anlegen ist es der nächste. Der 29.2. zählt in Jahren ohne Schalttag als 28.2., auf der Karte steht der 29.2.
 - **Zahlen**: Datum und Sternzeichen rechnet der Code immer, dazu mit Geburtsjahr und „Alter zeigen“ das Alter, den Wochentag der Geburt und die gelebten Tage. Groß steht das Datum oder das Alter. Liegt der Tag an der Grenze zweier Sternzeichen, wählst du eines aus.
 - **Alter zeigen** ist aus und ohne Geburtsjahr gesperrt. Solange es aus ist, steht nichts davon im Quelltext der Karte, und die KI erfährt weder Alter noch Geburtsjahr. Notizen bekommt sie unverändert. Nennt ein Vorschlag trotzdem eine Zahl, fällt er weg.
+- **Plakate zum Alter**: Jahresringe, Lebensspirale, Linienstich und Zählwerk stehen erst mit „Alter zeigen“ unter „Stile“ zur Wahl, von allein kommt keines auf eine Karte. Schaltest du es aus, fallen sie weg und kommen beim Wiedereinschalten nicht von selbst zurück. Stehen sie in einer Grundgestaltung, fehlen sie auf allen Karten, die das Alter nicht zeigen. Die Folgekarte im nächsten Jahr beginnt ohne sie.
 
 - **Vorschläge zum Tag holen**: Der Server liest die Tagesseite der Wikipedia in der Sprache der Karte, etwa „28. Dezember“, und die KI wählt daraus Namen und Ereignisse. Sie muss zu jedem Vorschlag die Zeile der Quelle wörtlich nennen. Der Code vergleicht sie mit der Seite und verwirft, was dort nicht steht. In der Liste stehen Jahr und Beruf, auf die Karte kommt nur der Name.
 - **Selber Tag, selbes Jahr** ist eine eigene Gruppe. Es gibt sie nur mit Geburtsjahr und „Alter zeigen“. Schaltest du es aus, sind ihre Namen abgewählt. Nach einem Neuladen weiß die Seite nicht mehr, woher ein Stichwort kam, dann wählst du sie selbst ab.
@@ -497,6 +499,11 @@ Ohne Bildspeicher lässt sich kein Foto auf eine Karte setzen, und Karten mit Fo
 | Funkenflug | Layout | Nur bei Neujahr. Ein Raster aus Sternchen, in dem Explosionen den Namen schreiben. |
 | Feuerwerk | Bahnen | Nur bei Neujahr. Der Name platzt in Strahlen auseinander. |
 | Countdown | Layout | Nur bei Neujahr. Fünf Ziffern in fünf Schriften zählen herunter, danach stehen Gruß und Name. |
+| Kerzen | Layout | Nur zum Geburtstag. Der Name brennt ab, indem seine Buchstaben dünner werden, und wächst nach. Darunter steht der Gruß. |
+| Jahresringe | Bahnen | Nur zum Geburtstag mit „Alter zeigen“. Um das Alter liegt je Jahr ein Ring, höchstens 130. |
+| Lebensspirale | Bahnen | Nur zum Geburtstag mit „Alter zeigen“. Alle Jahre von der Geburt bis zum gefeierten Jahr, von fein bis fett. |
+| Linienstich | Layout | Nur zum Geburtstag mit „Alter zeigen“. Feine Linien, nur ihre Stärke formt das Alter. |
+| Zählwerk | Layout | Nur zum Geburtstag mit „Alter zeigen“. Zählt von eins bis zum Alter, jeder Schritt in einer anderen Schrift. |
 
 Eine Karte zeigt höchstens einen Umspringer. Wählst du einen zweiten, nimmt er im Ablauf den Platz des ersten ein.
 
@@ -504,9 +511,9 @@ Eine Karte zeigt höchstens einen Umspringer. Wählst du einen zweiten, nimmt er
 
 ### Musterbogen
 
-`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. „Fenster“ zeigt dort je Anlass ein gemeinfreies Testbild: Weihnachten und Neujahr die Landschaft im Raster, Geburtstag das Stillleben in Duoton, Urlaub das Bauwerk mit Schwelle. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`, den Tag einer Geburtstagskarte `geburtstag=28.12.1970`, `fuerjahr=2026` und `alter=1`. Das begrüßte Jahr einer Neujahrskarte nennt `jahr=2030`, ohne Angabe ist es das nächste Neujahr.
+`/versand/muster` zeigt alle Plakate gleichzeitig mit einem frei wählbaren Namen, ohne eine Karte anzulegen. Die Einstellungen stehen in der Adresse und lassen sich so weitergeben, zum Beispiel `/versand/muster?name=Familie+Weiß&schrift=fraunces`. Ein Klick auf ein Plakat öffnet es groß. „Fenster“ zeigt dort je Anlass ein gemeinfreies Testbild: Weihnachten und Neujahr die Landschaft im Raster, Geburtstag das Stillleben in Duoton, Urlaub das Bauwerk mit Schwelle. Unter „Format“ lässt sich die Höhe des Handys wählen (390 × 664, 750, 844 und 360 × 640), beim Anschreiben die Länge des Texts. Die Sprache steht mit in der Adresse (`sprache=en`), die Probetexte des Anschreibens bleiben deutsch. Auch Absender (`absender=thorsten`) und freie Seiten (`text1=Erste Zeile|zweite`, bis `text3`) lassen sich dort ausprobieren. Mit `anlass=probe` lässt sich ein anderer Anlass ansehen. Dort steht auch die Auswahl der Inhalte. Sie wandert mit in die Adresse, mehrere Werte trennt `|`: `gruss=Moin`, `worte=Ebbe|Flut`, `saetze=…`, `zahlen=hoehe|=42 Möwen`. Ein `=` steht vor einer getippten Zahl. Den Ort einer Urlaubskarte nennen `ort`, `region`, `land`, `ebene=region`, `lage=36.75|-3.88`, `hoehe`, `datum` und `entfernung`, den Tag einer Geburtstagskarte `geburtstag=28.12.1970`, `fuerjahr=2026` und `alter=1`. Nur mit `alter=1` erscheinen die vier Plakate zum Alter. Das begrüßte Jahr einer Neujahrskarte nennt `jahr=2030`, ohne Angabe ist es das nächste Neujahr.
 
-`/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist. Die Umspringer und „Zwischen den Jahren“ dürfen in der Bewegung unter die Kante, dort steht „erlaubt“ mit der Zahl der Pixel. Im Ruhefenster gilt auch für sie 0.
+`/versand/muster/fusskante` prüft für einen Namen und eine Schrift, ob ein Plakat in den vier Formaten unter den Fuß der Karte ragt, und nennt die Zahl der betroffenen Pixel je Station. Aufruf zum Beispiel mit `?name=Familie+Weiß&schrift=playfair`. Geprüft wird je Sprache (`&sprache=es`), weil der Gruß verschieden lang ist. Die Umspringer und „Zwischen den Jahren“ dürfen in der Bewegung unter die Kante, dort steht „erlaubt“ mit der Zahl der Pixel. Im Ruhefenster gilt auch für sie 0. Ringe und Linien der Plakate „Jahresringe“ und „Linienstich“ dürfen dort immer enden. Ob ihre Zahl darüber bleibt, zeigt nur das Bild.
 
 
 ### Typo-Labor
@@ -632,6 +639,7 @@ Karten, bei denen nie Szenen gespeichert wurden, zeigen danach sechs statt drei 
 - Aussehen: `app/globals.css` für die Karte, `app/versand/versand.css` für die Versandseite, `app/versand/tabelle.css` für die Tabelle der Übersicht
 - Spalten und Thema der Tabelle: `app/versand/Tabelle.tsx`. Nur diese Datei bindet AG Grid ein, und zwar die freie Fassung `ag-grid-community`. `VersandListe.tsx` lädt sie erst ab 720 px nach. Die Grenze steht dort und in beiden Stylesheets der Übersicht.
 - Eigene Bilder: Grenzen in `lib/bild.ts`, Verkleinern in `lib/verkleinern.ts`, Prüfung der Datei in `lib/jpeg.ts`, Speicher in `lib/bildspeicher.ts`. Auf der Karte: Route `app/[code]/bild/route.ts` mit der Marke aus `lib/etag.ts`, spätes Laden in `components/fensterplatz.ts`, Zeichenkern in `components/effekte/fenster.ts`, Testbilder des Musterbogens in `app/versand/muster/stand.ts`
+- Ziffern des Zählwerks: Umrisse in `components/effekte/zaehlwerkziffern.ts`, spätes Laden in `components/ziffernplatz.ts`
 - Miniaturen: `lib/miniatur.ts`. Wer den Auftakt oder die Zeichnung ändert, erhöht dort die Zahl `FASSUNG`. Sonst zeigen Browser weiter die alten Bilder.
 
 ### Neue Schrift
@@ -657,7 +665,7 @@ Die Plakate zeichnen keine Schriftdateien, sondern vorab berechnete Umrisse. Die
 
 1. In `lib/karte.ts` unter `BAUSTEINE` eintragen: `id`, `name`, `familie` und `text`. Dazu je Anlass in `lib/anlaesse/` unter `standardSpruch` die ID des vorbelegten Spruchs und in `HINWEISE` der Schlüssel eines Satzes unter dem Plakat, falls man etwas tun kann. Der Satz selbst steht je Sprache im Wörterbuch. Soll es den Effekt nur bei einem Anlass geben, kommt die `id` dort unter `eigene`.
 2. Eine Datei in `components/effekte/` anlegen, nach dem Vertrag in `components/effekte/vertrag.ts`. `baue` rechnet einmal vor, `zeichne` malt nur. Die Schleife dauert neun Sekunden und endet, wie sie beginnt. Was davon abweicht, steht im Vertrag unter „Ausnahmen“. In der Ruhezeit steht der Name lesbar, bei „Zahlen“ die große Zahl.
-3. In `components/szenen.ts` im `REGISTER` eintragen. Fehlt der Eintrag, schlägt der Build fehl. „Fenster“ steht als einziger Effekt nicht dort: Sein Zeichenkern lädt über `components/fensterplatz.ts`, damit Karten ohne Bild ihn nicht laden.
+3. In `components/szenen.ts` im `REGISTER` eintragen. Fehlt der Eintrag, schlägt der Build fehl. „Fenster“ steht als einziger Effekt nicht dort: Sein Zeichenkern lädt über `components/fensterplatz.ts`, damit Karten ohne Bild ihn nicht laden. Braucht ein Effekt mehr als 20 KB eigene Daten, laden sie genauso erst bei Bedarf, Vorbild ist `components/ziffernplatz.ts` für das Zählwerk.
 4. Im Musterbogen in mehreren Schriften, hoch und quer, ansehen.
 
 Die IDs tragen noch alte Namen, weil gespeicherte Karten darauf verweisen: `kugel` ist die Schwerkraft, `worte` die Kugel, `kranz` der Kreis.

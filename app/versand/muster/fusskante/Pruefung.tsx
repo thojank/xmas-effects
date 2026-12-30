@@ -5,7 +5,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { fuerKarte, type KartenDaten } from '@/lib/karte';
 import { schriftZu } from '@/lib/schriften';
 import { SPRACHEN, sprachName } from '@/lib/sprache';
-import { istErlaubt, istSchlecht, type Befund } from '../fusskante';
+import { erlaubnis, istSchlecht, type Befund } from '../fusskante';
 import Kartenbild from '../Kartenbild';
 import { FORMATE, MUSTERBILDER, alsAdresse, formatName, gezeigterName, musterkarte, stationenFuer, type Format, type Stand } from '../stand';
 import { useVorlage, type Vorlage } from '../useVorlage';
@@ -19,7 +19,8 @@ type Melde = (schluessel: string, befund: Befund) => void;
 
 /**
  * Jede Station der Karte in den vier Größen der Abnahme. Unter jedem Bild steht, wie viele Pixel das Plakat über
- * eine ganze Runde unter die Fußkante gezeichnet hätte. Verlangt ist überall 0, bei den Ausnahmen nur im Ruhefenster.
+ * eine ganze Runde unter die Fußkante gezeichnet hätte. Verlangt ist überall 0, bei den Ausnahmen für die Bewegung nur im
+ * Ruhefenster. Nur Ringe und Linien dürfen immer darunter.
  */
 export default function Pruefung({ stand }: { stand: Stand }) {
   const { schrift, sprache } = stand;
@@ -33,7 +34,8 @@ export default function Pruefung({ stand }: { stand: Stand }) {
   const melde = useCallback<Melde>((schluessel, befund) => setBefunde((bisher) => ({ ...bisher, [schluessel]: befund })), []);
   const erwartet = GROESSEN.length * stationen.length;
   const fertig = Object.keys(befunde).length;
-  const ausnahmen = stationen.some(({ id }) => istErlaubt(id));
+  const hat = (wann: ReturnType<typeof erlaubnis>) => stationen.some(({ id }) => erlaubnis(id) === wann);
+  const [bewegung, immer] = [hat('bewegung'), hat('immer')];
   const schlecht = GROESSEN.flatMap((format) => stationen.map(({ id }) => ({ id, befund: befunde[schluesselZu(format, id)] })))
     .filter(({ id, befund }) => befund && istSchlecht(id, befund)).length;
 
@@ -45,7 +47,8 @@ export default function Pruefung({ stand }: { stand: Stand }) {
         <p>
           {name} in {schriftZu(schrift).name}, Karte auf {sprachName(sprache)}. Jedes Plakat läuft einmal ganz durch, ohne dass an der Fußkante
           abgeschnitten wird. Gezählt sind die Pixel, die darunter gefallen wären.
-          {ausnahmen && ' „Erlaubt“ steht bei Plakaten, die in der Bewegung angeschnitten sein dürfen. Im Ruhefenster gilt auch für sie 0.'}
+          {bewegung && ' „Erlaubt“ steht bei Plakaten, die in der Bewegung angeschnitten sein dürfen. Im Ruhefenster gilt auch für sie 0.'}
+          {immer && ' Ringe und Linien dürfen immer an der Fußkante enden. Ob die Zahl darüber bleibt, bitte am Bild ansehen.'}
         </p>
         {/* Der Gruß ist je Sprache verschieden lang, deshalb gilt ein Ergebnis nur für eine Sprache. */}
         <div className="chips" role="group" aria-label="Sprache der Karte">
@@ -61,7 +64,7 @@ export default function Pruefung({ stand }: { stand: Stand }) {
             ? `Geprüft: ${fertig} von ${erwartet} …`
             : schlecht
               ? `${schlecht} von ${erwartet} Plakaten zeichnen unerlaubt unter die Fußkante.`
-              : `Alle ${erwartet} Plakate bleiben über der Fußkante${ausnahmen ? ' oder dürfen in der Bewegung darunter' : ''}.`}
+              : `Alle ${erwartet} Plakate bleiben über der Fußkante${bewegung ? ' oder dürfen in der Bewegung darunter' : immer ? ' oder dürfen darunter' : ''}.`}
         </p>
       </header>
       {GROESSEN.map((format) => (
@@ -81,7 +84,9 @@ export default function Pruefung({ stand }: { stand: Stand }) {
 const mitZeit = ({ pixel, t }: Pick<Befund, 'pixel' | 't'>) => `${pixel} Pixel${pixel ? ` bei t = ${t.toFixed(2).replace('.', ',')}` : ''}`;
 
 function befundtext(station: string, befund: Befund): string {
-  if (!istErlaubt(station)) return mitZeit(befund);
+  const darf = erlaubnis(station);
+  if (darf === 'nie') return mitZeit(befund);
+  if (darf === 'immer') return `erlaubt: ${mitZeit(befund)}, Ringe oder Linien`;
   return `erlaubt: ${befund.pixel} Pixel in der Bewegung, im Ruhefenster ${mitZeit(befund.ruhe)}`;
 }
 

@@ -4,7 +4,7 @@ import type { Kartenbild } from '@/lib/bild';
 import type { Uebersetzung } from '@/lib/eigentexte';
 import { ALTERSZAHLEN, ordneGeburtstag } from '@/lib/geburtstag';
 import { leseFreitext, leseZeilen } from '@/lib/freitext';
-import { UMSPRINGER, leseWorte, ordneSpruch, ordneTag, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
+import { ALTERSPLAKATE, UMSPRINGER, leseWorte, ordneSpruch, ordneTag, type Einstellung, type Kartenstand, type Spruchwahl } from '@/lib/karte';
 import { mitWohnort, type Ort, type Wohnort } from '@/lib/ort';
 import type { Sprache } from '@/lib/sprache';
 import { standardAnschreiben } from '@/lib/text';
@@ -124,11 +124,14 @@ export function mitStoff(f: Formular, { worte, ...teil }: Partial<Pick<Einstellu
   return { ...f, einstellung, ...(worte && { worte: worte.join(', ') }) };
 }
 
-/** Schaltet das Alter ein oder aus. Mit dem Ausschalten sind auch die Zahlen und Namen abgewählt, die es verraten. */
+/** Schaltet das Alter ein oder aus. Mit dem Ausschalten sind auch die Zahlen, Namen und Plakate abgewählt, die es verraten. */
 export function mitAlter(f: Formular, alterZeigen: boolean, jahrgang: readonly string[]): Formular {
   const neu = { ...f, einstellung: { ...f.einstellung, alterZeigen } };
   if (alterZeigen) return neu;
-  return mitStoff(neu, { zahlen: f.einstellung.zahlen.filter((wahl) => !('id' in wahl && ALTERSZAHLEN.includes(wahl.id))), worte: leseWorte(f.worte).filter((wort) => !jahrgang.includes(wort)) });
+  const ohne = mitStoff(neu, { zahlen: f.einstellung.zahlen.filter((wahl) => !('id' in wahl && ALTERSZAHLEN.includes(wahl.id))), worte: leseWorte(f.worte).filter((wort) => !jahrgang.includes(wort)) });
+  // Erst danach, denn mit der letzten Zahl kann auch die Seite „Zahlen“ schon weg sein.
+  const szenen = ohne.einstellung.szenen.filter((id) => !ALTERSPLAKATE.includes(id));
+  return { ...ohne, einstellung: { ...ohne.einstellung, szenen: szenen.length ? szenen : [...anlassZu(f.einstellung.anlass).szenen] } };
 }
 
 /**

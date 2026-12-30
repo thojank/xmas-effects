@@ -2,8 +2,8 @@
 // Breite und Höhe wachsen immer mit demselben Faktor. Schmaler oder breiter wird eine Zeile nur über die Breitenachse
 // der Schrift, kräftiger nur über die Stärkenachse.
 //
-// - `setzeBreit`, `setzeBlock` und `setzeKasten` messen und gehören nach `baue`. `zeichneSatz`, `satzpfad`, `formAuf`
-//   und `zeichneZeichen` laufen je Bild und legen keine Listen oder Formen an.
+// - `setzeBreit`, `setzeBlock`, `setzeKasten` und `feinsteLesbare` messen und gehören nach `baue`. `zeichneSatz`,
+//   `satzpfad`, `formAuf` und `zeichneZeichen` laufen je Bild und legen keine Listen oder Formen an.
 // - Alles in einer `Zeile` steht in px, gemessen ab ihrer linken oberen Ecke, y nach unten. Nur `Form` und `Umrisszeichen`
 //   bleiben in Einheiten des Gevierts mit y nach oben.
 // - Kanten sind immer die sichtbaren, nicht die Laufweite: Die Tinte beginnt genau bei x und y.
@@ -160,6 +160,38 @@ export function setzeKasten(u: Umriss, text: string, breite: number, hoehe: numb
   const flaeche = (mass: Mass) => passend(mass) ** 2 * mass.w * mass.h;
   const mass = vermessen.masse.reduce((beste, stufe) => (flaeche(stufe) > flaeche(beste) ? stufe : beste));
   return baueZeile(vermessen, mass, passend(mass));
+}
+
+const PUNKTE_JE_BEFEHL: Readonly<Record<string, number>> = { M: 1, L: 1, Q: 2, C: 3 };
+
+/** Dicke des Stamms auf halber Höhe in Einheiten des Gevierts. Gedacht für das I, dort trifft die Höhe nur ihn und nicht die Serifen. */
+function stammVon({ p, k, y0, y1 }: Form): number {
+  const hoehe = (y0 + y1) / 2;
+  let [links, rechts] = [Infinity, -Infinity];
+  let n = 0;
+  for (const kontur of p.split('Z')) {
+    const punkte = [...kontur].reduce((summe, befehl) => summe + (PUNKTE_JE_BEFEHL[befehl] ?? 0), 0);
+    for (let i = 0; i < punkte; i++) {
+      const a = n + 2 * i;
+      const b = n + 2 * ((i + 1) % punkte);
+      if (k[a + 1] < hoehe === k[b + 1] < hoehe) continue;
+      const x = k[a] + ((hoehe - k[a + 1]) / (k[b + 1] - k[a + 1])) * (k[b] - k[a]);
+      links = Math.min(links, x);
+      rechts = Math.max(rechts, x);
+    }
+    n += 2 * punkte;
+  }
+  return Math.max(0, rechts - links);
+}
+
+/** Die feinste Stärke, deren Stamm bei `s` px je Einheit mindestens `mindestens` px dick ist, höchstens die normale der Schrift. Für `baue`. */
+export function feinsteLesbare(u: Umriss, breite: number, s: number, mindestens: number): number {
+  const [i] = setzeText(u, 'I').zeichen;
+  const { staerke: normal } = u.normal;
+  for (let staerke = 0; i && staerke < normal; staerke += 0.02) {
+    if (stammVon(mischeZeichen(i, breite, staerke)) * s >= mindestens) return staerke;
+  }
+  return normal;
 }
 
 /**

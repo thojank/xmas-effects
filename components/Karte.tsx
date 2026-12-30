@@ -14,6 +14,7 @@ import {
   plakattexte, texteZumLaden, type Augenblick, type Plakat, type Plakattexte, type Schnee, type Zeiger,
 } from './szenen';
 import { ladeUmriss, type Umriss } from './umriss';
+import { neuesZiffernlager } from './ziffernplatz';
 
 type Props = {
   karte: KartenDaten;
@@ -39,7 +40,7 @@ const TIPP_WEG = 10;
 const KLICK_NACH_WISCH = 400;
 /**
  * So lange in Millisekunden wartet das Plakat auf seine Umrisse, dann erscheint das Ersatzplakat. Ebenso lange wartet
- * „Fenster“ auf seinen Zeichenkern, dann stehen volle Buchstaben da.
+ * „Fenster“ auf seinen Zeichenkern, dann stehen volle Buchstaben da, und das Zählwerk auf seine Ziffern.
  */
 const WARTEZEIT = 4000;
 /** So lange in Millisekunden bewegen sich die Buchstaben bei reduzierter Bewegung nach dem Rühren weiter. */
@@ -145,6 +146,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
   const jetzt = useRef({ station, stationen });
   const bild = useRef({ ...texte, look, wahl: karte.bild });
   const [fenster] = useState(neuesFensterlager);
+  const [ziffern] = useState(neuesZiffernlager);
   const buehne = useRef<Buehne>({
     station, umriss: undefined, breite: 0, hoehe: 0, fuss: 0, rueck: 0, auftritt: true, baue: true, offen: true,
   });
@@ -458,12 +460,19 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
 
   // Code und Bild des Fensters laden eine Station vorher, damit beim Betreten meist alles da ist. Der Auftakt lädt nie
   // etwas davon mit: Dort zählt, dass der Name schnell steht.
-  const fensterNaht = station === 'fenster' || (station !== 'auftakt' && stationen[stationen.indexOf(station) + 1] === 'fenster');
+  const naht = (ziel: string) => station === ziel || (station !== 'auftakt' && stationen[stationen.indexOf(station) + 1] === ziel);
+  const fensterNaht = naht('fenster');
   const holeVon = entwurf ? undefined : bildadresse;
   useEffect(() => {
     if (fensterNaht) fenster.brauche(holeVon);
   }, [fensterNaht, holeVon, fenster]);
   useEffect(() => () => fenster.schliesse(), [fenster]);
+  // Ebenso die Ziffern des Zählwerks.
+  const zaehlwerkNaht = naht('zaehlwerk');
+  useEffect(() => {
+    if (zaehlwerkNaht) ziffern.brauche();
+  }, [zaehlwerkNaht, ziffern]);
+  useEffect(() => () => ziffern.schliesse(), [ziffern]);
 
   useEffect(() => {
     const cv = leinwand.current;
@@ -499,9 +508,10 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       const { look: _, wahl, ...texteJetzt } = bild.current;
       ctx = richteLeinwand(cv, W, H);
       foto = fenster.foto;
+      const fremdziffern = b.station === 'zaehlwerk' ? ziffern.ziffern ?? null : undefined;
       plakat = bauePlakat(
         b.station,
-        { feld: plakatFeld(W, H, b.fuss), umriss, ...texteJetzt },
+        { feld: plakatFeld(W, H, b.fuss), umriss, fremdziffern, ...texteJetzt },
         wahl ? { kern: fenster.kern ?? null, wahl, foto } : null,
       );
       if (umriss && [W, H, umriss].some((wert, i) => wert !== schneeZu[i])) {
@@ -511,7 +521,10 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       if (!umriss) {
         schnee = null;
         schneeZu = [];
-        // Bei reduzierter Bewegung gibt es sonst kein weiteres Bild, wenn die Textschrift erst jetzt eintrifft.
+      }
+      if (!umriss || fremdziffern === null) {
+        // Hier steht das Ersatzplakat. Bei reduzierter Bewegung gibt es sonst kein weiteres Bild, wenn seine Schrift erst jetzt
+        // eintrifft.
         void ladeErsatzschrift(texteZumLaden(texteJetzt).join('')).then(() => {
           b.offen = true;
         });
@@ -558,10 +571,11 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       }
       // Ohne Umrisse steht das Ersatzplakat, das braucht den Zeichenkern des Fensters nicht.
       const fehltKern = b.station === 'fenster' && Boolean(b.umriss) && fenster.wartet(WARTEZEIT);
-      if (b.baue && b.umriss !== undefined && !fehltKern) {
+      const fehltZiffer = b.station === 'zaehlwerk' && Boolean(b.umriss) && ziffern.wartet(WARTEZEIT);
+      if (b.baue && b.umriss !== undefined && !fehltKern && !fehltZiffer) {
         b.baue = false;
         baue(b.umriss);
-        // Beim Warten auf den Zeichenkern liefen Bilder ohne Plakat durch. Bei reduzierter Bewegung käme sonst keines mehr.
+        // Beim Warten auf Zeichenkern oder Ziffern liefen Bilder ohne Plakat durch. Bei reduzierter Bewegung käme sonst keines mehr.
         b.offen = true;
       }
       if (!ctx) return;
@@ -637,6 +651,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
         zuletzt = performance.now();
         // Im Hintergrund hält iOS das Laden an. Diese Zeit zählt nicht als Warten.
         fenster.warteNeu();
+        ziffern.warteNeu();
         anfrage = requestAnimationFrame(rahmen);
       }
     };
@@ -676,7 +691,7 @@ export default function Karte({ karte: geladen, code, vorschau = false, rueckkan
       // Kommt die Schleife zurück, etwa im Strict Mode, braucht sie ein neues Plakat.
       b.auftritt = true;
     };
-  }, [messe, fenster]);
+  }, [messe, fenster, ziffern]);
 
   const nr = stationen.indexOf(station);
   const amSchluss = station === 'schluss';

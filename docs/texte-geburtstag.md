@@ -7,7 +7,7 @@ Gehört zu `docs/briefing-p0-geburtstag.md`.
 ## So ist die Datei zu lesen
 
 - Es gelten die Regeln aus `docs/texte-v2.md`: wortgetreu übernehmen, Platzhalter in geschweiften Klammern, Englisch britisch, Spanisch aus Spanien mit „tú“ und „vosotros“.
-- **Kein Text nennt das Alter oder spielt darauf an,** außer den Zeilen in Abschnitt 6, die nur mit „Alter zeigen“ erscheinen.
+- **Kein Text nennt das Alter oder spielt darauf an,** außer den Zeilen in Abschnitt 6, die nur mit „Alter zeigen“ erscheinen. Die Sprüche der vier Plakate zum Alter sprechen von den Jahren, ohne eine Zahl zu nennen.
 - Rückfrage, Dank, Knöpfe und Störungsmeldungen sind dieselben wie bei Weihnachten, siehe `docs/texte-v2.md` und `docs/texte-ich-form.md`.
 
 ## 1 Gruß
@@ -65,7 +65,7 @@ Die zehn Vorgaben für den Geburtstag. Sie gelten, solange die Karte keine eigen
 
 ## 5 Sprüche
 
-Zwölf Sprüche für den Geburtstag, mit eigenen IDs. Kein Spruch spricht den Empfänger an, und keiner sagt „wir“ oder „ich“.
+Sechzehn Sprüche für den Geburtstag, mit eigenen IDs. Die letzten vier kamen am 29.12.2026 mit den Plakaten zum Alter dazu, auch sie hat kein Muttersprachler geprüft. Kein Spruch spricht den Empfänger an, und keiner sagt „wir“ oder „ich“.
 
 | ID | Deutsch | English | Español |
 |---|---|---|---|
@@ -81,6 +81,10 @@ Zwölf Sprüche für den Geburtstag, mit eigenen IDs. Kein Spruch spricht den Em
 | `g-laut-leise` | Laut gratuliert, leise gewünscht. | Loud cheers. Quiet wishes. | Felicitado en voz alta, deseado en voz baja. |
 | `g-datum` | Ein gutes Datum. Schon immer. | A good date. Always was. | Una buena fecha. Desde siempre. |
 | `g-gesellschaft` | In bester Gesellschaft. | In excellent company. | En muy buena compañía. |
+| `g-ringe` | Für jedes Jahr ein Ring. Schön gewachsen. | A ring for every year. Beautifully grown. | Un anillo por cada año. Buena madera. |
+| `g-spirale` | Jedes Jahr zählt. Und weiter geht’s. | Every year counts. And on it goes. | Cada año cuenta. Y esto sigue. |
+| `g-linie` | Eine klare Linie. Von Anfang an. | A clear line. Right from the start. | Una línea clara. Desde el principio. |
+| `g-charakter` | Jahr für Jahr mehr Charakter. | More character, year after year. | Cada año, con más carácter. |
 
 ### Vorgabe je Baustein
 
@@ -92,6 +96,14 @@ Zwölf Sprüche für den Geburtstag, mit eigenen IDs. Kein Spruch spricht den Em
 | `kugel` | `g-konfetti` |
 | `finden` | `g-findet-sich` |
 | `baum` | `g-dazu` |
+| `fenster` | `g-geschenk` |
+| `kerzen` | `g-kerzen` |
+| `ringe` | `g-ringe` |
+| `spirale` | `g-spirale` |
+| `linien` | `g-linie` |
+| `zaehlwerk` | `g-charakter` |
+
+`ringe`, `spirale`, `linien` und `zaehlwerk` gibt es nur mit „Alter zeigen“.
 
 `g-gesellschaft` passt zur Kugel aus Namen bekannter Menschen, `g-datum` zur Seite „Zahlen“.
 
